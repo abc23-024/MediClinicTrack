@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MediClinicTrack.Data;
@@ -70,23 +69,7 @@ builder.Services.AddSingleton<MediClinicTrack.Services.AccessMatrixService>();
 
 builder.Services.AddControllersWithViews();
 
-// VS Code port forwarding (Dev Tunnels): the tunnel tells the app the public address it was
-// reached on, in X-Forwarded-Host / X-Forwarded-Proto. Using it makes links the app builds
-// (e.g. the staff set-password link) point at the tunnel instead of https://localhost:7248.
-// Trusted only when BOTH are true, so a faked header can't make a link point elsewhere:
-// - the request came from this machine (KnownProxies keeps its default: loopback only,
-//   which is where the VS Code tunnel program connects from)
-// - the forwarded host is a *.devtunnels.ms address
-builder.Services.Configure<ForwardedHeadersOptions>(o =>
-{
-    o.ForwardedHeaders = ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedProto;
-    o.AllowedHosts = new List<string> { "*.devtunnels.ms" };
-});
-
 var app = builder.Build();
-
-// First, so every later step (HTTPS redirect, link building) sees the tunnel address.
-app.UseForwardedHeaders();
 
 // Create roles and the first Admin. Skipped in tests so they run without MySQL.
 if (!app.Environment.IsEnvironment("Testing"))

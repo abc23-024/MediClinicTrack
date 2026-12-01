@@ -65,6 +65,48 @@ public class SetPasswordLinkTests : IClassFixture<TestAppFactory>
         Assert.Equal(HttpStatusCode.OK, (await staff.GetAsync("/Clinician")).StatusCode);
     }
 
+    // ---------- Links on https://localhost (moved here from the removed TunnelLinkTests) ----------
+
+    [Fact]
+    public async Task Link_PointsAtLocalhost_AndWorks()
+    {
+        var (_, link, _) = await StaffFlow.CreateWithLinkAsync(await AdminAsync(), "Clinician", NewSurname());
+
+        Assert.StartsWith("https://localhost/Identity/Account/SetPassword?userId=", link);
+        var set = await StaffFlow.SetPasswordAsync(TestUsers.CreateClient(_factory), link, NewPassword);
+        Assert.Equal("/Identity/Account/Login", set.Headers.Location!.OriginalString);
+    }
+
+    [Fact]
+    public async Task OnLocalhost_AdminIsWarnedLinkWorksOnThisComputerOnly()
+    {
+        var admin = await AdminAsync();
+        var created = await StaffFlow.PostFormAsync(admin, "/Admin/CreateStaff", new Dictionary<string, string>
+        {
+            ["FirstName"] = "Kagiso",
+            ["Surname"] = NewSurname(),
+            ["Role"] = "Clinician"
+        });
+
+        var html = await admin.GetStringAsync(created.Headers.Location!.OriginalString);
+
+        Assert.Contains("id=\"local-link-warning\"", html);
+        Assert.Contains("This link only works on this computer.", html);
+    }
+
+    [Theory]
+    [InlineData("https://localhost:7248/Identity/Account/SetPassword?userId=1", true)]
+    [InlineData("https://127.0.0.1:7248/Identity/Account/SetPassword?userId=1", true)]
+    [InlineData("https://[::1]:7248/Identity/Account/SetPassword?userId=1", true)]
+    [InlineData("https://clinic.example.org/Identity/Account/SetPassword?userId=1", false)]
+    [InlineData(null, false)]
+    public void LinkWorksOnThisComputerOnly_SpotsLocalAddresses(string? link, bool expected)
+    {
+        var model = new MediClinicTrack.Models.SetupLinkViewModel { Link = link };
+
+        Assert.Equal(expected, model.LinkWorksOnThisComputerOnly);
+    }
+
     [Fact]
     public async Task Link_WorksOnlyOnce()
     {
