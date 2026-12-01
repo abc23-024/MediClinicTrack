@@ -39,7 +39,7 @@
             <input asp-for="Input.Email" class="form-control" autocomplete="username" placeholder="Enter your email"
                    aria-required="true" aria-describedby="email-error" />
         </div>
-        <span asp-validation-for="Input.Email" id="email-error" class="text-danger small"></span>
+        <span asp-validation-for="Input.Email" id="email-error" class="text-danger small" aria-live="polite"></span>
     </div>
 
     <div class="mb-4">
@@ -47,10 +47,11 @@
         <div class="input-icon">
             <partial name="_Icon" model="@("key")" />
             <input asp-for="Input.Password" class="form-control has-toggle" autocomplete="current-password"
-                   placeholder="Enter your password" aria-required="true" aria-describedby="password-error" />
+                   placeholder="Enter your password" aria-required="true" aria-describedby="password-help password-error" />
             <partial name="_PasswordToggle" model="@("Input_Password")" />
         </div>
-        <span asp-validation-for="Input.Password" id="password-error" class="text-danger small"></span>
+        <div id="password-help" class="form-text">Passwords are at least 10 characters.</div>
+        <span asp-validation-for="Input.Password" id="password-error" class="text-danger small" aria-live="polite"></span>
     </div>
 
     <div class="form-check mb-4">

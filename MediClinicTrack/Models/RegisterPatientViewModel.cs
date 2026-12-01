@@ -24,7 +24,9 @@ public class RegisterPatientViewModel
     [Display(Name = "Date of birth")]
     public DateOnly? DateOfBirth { get; set; }
 
-    [Phone(ErrorMessage = "Enter a valid mobile number.")]
+    // Optional + then 7-15 digits or spaces (rule brought over from main's Register page).
+    [RegularExpression(@"^\+?[0-9\s]{7,15}$",
+        ErrorMessage = "Enter a valid mobile number, for example 71234567 or +267 71234567.")]
     [StringLength(20, ErrorMessage = "Mobile number must be 20 characters or fewer.")]
     [Display(Name = "Mobile number (optional)")]
     public string? MobileNumber { get; set; }

@@ -74,7 +74,7 @@ public class LoginTests : IClassFixture<TestAppFactory>
         var html = (await (await TestUsers.LogInAsync(TestUsers.CreateClient(_factory), "", ""))
             .Content.ReadAsStringAsync());
 
-        Assert.Contains("The Email field is required.", html);
-        Assert.Contains("The Password field is required.", html);
+        Assert.Contains("Enter your email address.", html);
+        Assert.Contains("Enter your password.", html);
     }
 }

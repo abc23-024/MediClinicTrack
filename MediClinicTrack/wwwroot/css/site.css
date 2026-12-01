@@ -1258,3 +1258,9 @@ html[data-bs-theme="dark"] .auth-logo img,
 html[data-bs-theme="dark"] .app-brand img {
   border-radius: 0.5rem;
 }
+
+/* ===== Validation messages: text cue, not colour alone (from main) ===== */
+.field-validation-error::before {
+  content: "Error: ";
+  font-weight: 600;
+}

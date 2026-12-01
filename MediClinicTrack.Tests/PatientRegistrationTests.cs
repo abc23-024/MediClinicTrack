@@ -160,6 +160,38 @@ public class PatientRegistrationTests : IClassFixture<TestAppFactory>
         await AssertNoAccountAsync(email);
     }
 
+    // Mobile number rule brought over from main's Register page: optional +, then 7-15 digits or spaces.
+    [Theory]
+    [InlineData("abc-defg")]
+    [InlineData("12345")]
+    [InlineData("(071) 234-567")]
+    public async Task InvalidMobileNumber_IsRejected(string mobile)
+    {
+        var email = NewEmail();
+        var form = ValidForm(email, NewIdNumber());
+        form["MobileNumber"] = mobile;
+
+        var response = await PostFormAsync(await ReceptionistAsync(), form);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        // Razor encodes "+" as &#x2B; in the page.
+        Assert.Contains("Enter a valid mobile number, for example 71234567 or &#x2B;267 71234567.", await response.Content.ReadAsStringAsync());
+        await AssertNoAccountAsync(email);
+    }
+
+    [Theory]
+    [InlineData("71234567")]
+    [InlineData("+267 71234567")]
+    public async Task ValidMobileNumber_IsAccepted(string mobile)
+    {
+        var form = ValidForm(NewEmail(), NewIdNumber());
+        form["MobileNumber"] = mobile;
+
+        var response = await PostFormAsync(await ReceptionistAsync(), form);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+    }
+
     [Fact]
     public async Task EmptyForm_ShowsAnErrorForEachRequiredField()
     {

@@ -60,7 +60,8 @@
 
             <div class="col-12 col-md-6">
                 <label asp-for="MobileNumber" class="form-label"></label>
-                <input asp-for="MobileNumber" type="tel" class="form-control" autocomplete="off" aria-describedby="MobileNumber-error" />
+                <input asp-for="MobileNumber" type="tel" class="form-control" autocomplete="off" aria-describedby="MobileNumber-hint MobileNumber-error" />
+                <div class="form-text" id="MobileNumber-hint">For example 71234567.</div>
                 <span asp-validation-for="MobileNumber" id="MobileNumber-error" class="text-danger small"></span>
             </div>
         </div>

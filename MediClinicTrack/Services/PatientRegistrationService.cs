@@ -106,7 +106,20 @@ public class PatientRegistrationService
             MobileNumber = string.IsNullOrWhiteSpace(input.MobileNumber) ? null : input.MobileNumber.Trim(),
             ApplicationUserId = user.Id
         });
-        await _db.SaveChangesAsync();
+
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // E.g. another desk saved the same ID a moment earlier (the unique index catches it).
+            // Don't leave a login with no patient record behind (check brought over from main).
+            // Not committing the transaction rolls back the new login as well when it is disposed.
+            _db.ChangeTracker.Clear();
+            result.AddError(nameof(input.IdNumber), "We could not save this patient. Check the details and try again.");
+            return result;
+        }
 
         if (transaction is not null)
             await transaction.CommitAsync();
