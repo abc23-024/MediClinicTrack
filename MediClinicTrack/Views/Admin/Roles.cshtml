@@ -1,0 +1,77 @@
+@model AccessMatrixViewModel
+@{
+    ViewData["Title"] = "Roles and access";
+}
+
+<partial name="_BackButton" model="@("Back to admin dashboard")" />
+
+<div class="dash-header">
+    <h1 class="h2 mb-1">Roles and access</h1>
+    <p class="mb-0">
+        What each role can open. This table is read from the checks the server really runs,
+        so it is always up to date. To change what someone can do, <a asp-action="Index">change their role</a>.
+    </p>
+</div>
+
+<section class="dash-panel" aria-labelledby="matrix-heading">
+    <h2 id="matrix-heading" class="h5">Access by role</h2>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0 access-table">
+            <caption class="visually-hidden">Which roles can open each part of MediClinicTrack</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Part of the system</th>
+                    @foreach (var role in Model.Roles)
+                    {
+                        <th scope="col" class="text-center">@role</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr data-path="@row.Path">
+                        <th scope="row">
+                            <code>@row.Path</code>
+                            @if (row.Description.Length > 0)
+                            {
+                                <span class="d-block small fw-normal">@row.Description</span>
+                            }
+                            @if (row.Rule == AccessRule.Everyone)
+                            {
+                                <span class="d-block small fw-normal">Open to everyone, no login needed</span>
+                            }
+                            else if (row.Rule == AccessRule.AnySignedIn)
+                            {
+                                <span class="d-block small fw-normal">Any logged-in user</span>
+                            }
+                        </th>
+                        @foreach (var role in Model.Roles)
+                        {
+                            <td class="text-center">
+                                @if (row.Allows(role))
+                                {
+                                    <span class="status status-on">Yes</span>
+                                }
+                                else
+                                {
+                                    <span class="status status-off">No</span>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="info-box mt-4" aria-labelledby="rules-heading">
+    <h2 id="rules-heading" class="h6">Rules every page follows</h2>
+    <ul class="small mb-0">
+        <li>Each account has exactly one role.</li>
+        <li>The server checks the role on every request. Hiding a menu link is never the only protection.</li>
+        <li>A signed-out person who opens a protected page is sent to the login page.</li>
+        <li>Role changes and deactivations apply on the person's next click.</li>
+    </ul>
+</section>

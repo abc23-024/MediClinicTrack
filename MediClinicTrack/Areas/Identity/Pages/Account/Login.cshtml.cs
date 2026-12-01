@@ -55,6 +55,10 @@ namespace MediClinicTrack.Areas.Identity.Pages.Account
         [TempData]
         public string ErrorMessage { get; set; }
 
+        // Green message from another page, e.g. "Your password is set." after the set-password link.
+        [TempData]
+        public string LoginStatusMessage { get; set; }
+
         /// <summary>
         ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
         ///     directly from your code. This API may change or be removed in future releases.
@@ -81,7 +85,7 @@ namespace MediClinicTrack.Areas.Identity.Pages.Account
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Display(Name = "Remember me?")]
+            [Display(Name = "Remember me on this device")]
             public bool RememberMe { get; set; }
         }
 
@@ -92,7 +96,7 @@ namespace MediClinicTrack.Areas.Identity.Pages.Account
                 ModelState.AddModelError(string.Empty, ErrorMessage);
             }
 
-            returnUrl ??= Url.Content("~/");
+            returnUrl ??= Url.Content("~/Dashboard");
 
             // Clear the existing external cookie to ensure a clean login process
             await HttpContext.SignOutAsync(IdentityConstants.ExternalScheme);
@@ -104,7 +108,7 @@ namespace MediClinicTrack.Areas.Identity.Pages.Account
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
-            returnUrl ??= Url.Content("~/");
+            returnUrl ??= Url.Content("~/Dashboard");
 
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
 
@@ -128,7 +132,9 @@ namespace MediClinicTrack.Areas.Identity.Pages.Account
                 }
                 else
                 {
-                    ModelState.AddModelError(string.Empty, "Invalid login attempt.");
+                    // Same message for wrong password, unknown email and deactivated account,
+                    // so the page never reveals whether an account exists (US01-3).
+                    ModelState.AddModelError(string.Empty, "Email or password is incorrect.");
                     return Page();
                 }
             }

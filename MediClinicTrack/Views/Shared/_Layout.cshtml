@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - MediClinicTrack</title>
+    <partial name="_ThemeInit" />
     <script type="importmap"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -33,8 +34,18 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
                         </li>
+                        @* Convenience only: each dashboard's controller checks the role on the server. *@
+                        @if (User.IsInRole("Admin") || User.IsInRole("Manager") || User.IsInRole("Clinician") || User.IsInRole("Receptionist"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Dashboard" asp-action="Index">My dashboard</a>
+                            </li>
+                        }
                     </ul>
-                    <partial name="_LoginPartial" />
+                    <div class="d-flex align-items-center gap-2">
+                        <partial name="_ThemeToggle" />
+                        <partial name="_LoginPartial" />
+                    </div>
                 </div>
             </div>
         </nav>

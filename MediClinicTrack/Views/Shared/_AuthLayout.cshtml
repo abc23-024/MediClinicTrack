@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MediClinicTrack</title>
+    <partial name="_ThemeInit" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Lexend:wght@400;600&display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+@* Layout for every sign-in screen (login, forgot/reset/set password, lockout, access denied).
+   No menu bar: one centred card with the logo, like the agreed design. *@
+<body class="auth-body">
+    <a class="skip-link visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+    <main id="main-content" tabindex="-1" class="auth-main">
+        <div class="auth-tools">
+            <partial name="_ThemeToggle" />
+        </div>
+        <div class="auth-card">
+            <div class="auth-logo">
+                <img src="~/img/logo.svg" alt="MediClinicTrack" width="300" height="55" />
+            </div>
+            @RenderBody()
+        </div>
+
+        <p class="auth-help">
+            @if (IsSectionDefined("Help"))
+            {
+                @RenderSection("Help")
+            }
+            else
+            {
+                <text>Can't sign in? Patients: contact your clinic's reception. Staff: contact your system administrator.</text>
+            }
+        </p>
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

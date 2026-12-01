@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MediClinicTrack.Data;
@@ -17,7 +18,15 @@ builder.Services.AddDefaultIdentity<ApplicationUser>(o => o.SignIn.RequireConfir
     .AddUserManager<AppUserManager>()
     .AddSignInManager<AppSignInManager>()
     .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>()
-    .AddPasswordValidator<CommonPasswordValidator>();   // US07-2
+    .AddPasswordValidator<CommonPasswordValidator>()    // US07-2
+    .AddTokenProvider<SetPasswordTokenProvider>(SetPasswordTokenProvider.ProviderName);
+
+// New staff "set your password" links: valid 15 minutes, one use (see SetPasswordTokenProvider).
+builder.Services.Configure<SetPasswordTokenProviderOptions>(o =>
+{
+    o.Name = SetPasswordTokenProvider.ProviderName;
+    o.TokenLifespan = TimeSpan.FromMinutes(15);
+});
 
 // US06-5 / US07-3 / US08-2: re-check the user on every request, so a role change,
 // deactivation or logout takes effect at the next request instead of after 30 minutes.
@@ -51,9 +60,33 @@ builder.Services.Configure<DataProtectionTokenProviderOptions>(o =>
 // US07: bcrypt instead of the default PBKDF2 hasher
 builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, BcryptPasswordHasher>();
 
+// App services (rules and queries live here, not in controllers)
+builder.Services.AddScoped<MediClinicTrack.Services.AdminDashboardService>();
+builder.Services.AddScoped<MediClinicTrack.Services.StaffDashboardService>();
+builder.Services.AddScoped<MediClinicTrack.Services.PatientRegistrationService>();
+builder.Services.AddScoped<MediClinicTrack.Services.StaffAccountService>();
+builder.Services.AddScoped<MediClinicTrack.Services.AuditService>();
+builder.Services.AddSingleton<MediClinicTrack.Services.AccessMatrixService>();
+
 builder.Services.AddControllersWithViews();
 
+// VS Code port forwarding (Dev Tunnels): the tunnel tells the app the public address it was
+// reached on, in X-Forwarded-Host / X-Forwarded-Proto. Using it makes links the app builds
+// (e.g. the staff set-password link) point at the tunnel instead of https://localhost:7248.
+// Trusted only when BOTH are true, so a faked header can't make a link point elsewhere:
+// - the request came from this machine (KnownProxies keeps its default: loopback only,
+//   which is where the VS Code tunnel program connects from)
+// - the forwarded host is a *.devtunnels.ms address
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedProto;
+    o.AllowedHosts = new List<string> { "*.devtunnels.ms" };
+});
+
 var app = builder.Build();
+
+// First, so every later step (HTTPS redirect, link building) sees the tunnel address.
+app.UseForwardedHeaders();
 
 // Create roles and the first Admin. Skipped in tests so they run without MySQL.
 if (!app.Environment.IsEnvironment("Testing"))

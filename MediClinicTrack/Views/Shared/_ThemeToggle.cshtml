@@ -1,0 +1,11 @@
+@* Dark mode switch: a sliding toggle with no text. The knob shows a sun (off) or moon (on).
+   role="switch" + aria-checked: screen readers say "Dark mode, switch, on/off".
+   aria-label gives it its name; title shows the same words on hover.
+   site.js keeps aria-checked up to date and saves the choice. Used in every layout. *@
+<button type="button" class="theme-switch" role="switch" aria-checked="false"
+        aria-label="Dark mode" title="Dark mode" data-theme-toggle>
+    <span class="theme-switch-knob" aria-hidden="true">
+        <span class="theme-switch-sun"><partial name="_Icon" model="@("sun")" /></span>
+        <span class="theme-switch-moon"><partial name="_Icon" model="@("moon")" /></span>
+    </span>
+</button>
