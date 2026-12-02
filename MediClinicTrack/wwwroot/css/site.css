@@ -153,55 +153,1113 @@ a:focus-visible,
   color: var(--neutral);
   padding: 1rem 0;
 }
-
-/* ===== Auth pages (login, lockout) ===== */
-.auth-card {
-  max-width: 32rem;
-  margin: 2rem auto;
-  padding: 2rem;
-  background: var(--surface);
-  border: 1px solid #E2E8F0;
-  border-radius: 1rem;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+/* ===== Auth screens (login, forgot / reset / set password, lockout) ===== */
+.auth-body {
+  background: #F1F5FD;
+  min-height: 100vh;
+  margin-bottom: 0;
 }
 
-.auth-card h1 {
-  font-size: 1.75rem;
-  margin-bottom: 0.25rem;
+.auth-main {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 2.5rem 1rem 2rem;
+}
+
+.auth-main:focus {
+  outline: none;
+}
+
+/* Dark mode switch above the sign-in card */
+.auth-tools {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
+}
+
+/* Name on the set-password card */
+.identity-name {
+  color: var(--secondary);
+}
+
+.auth-card {
+  background: var(--surface);
+  border-radius: 1.25rem;
+  padding: 2.5rem 2.5rem 2rem;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+}
+
+.auth-logo {
+  text-align: center;
+  margin-bottom: 1.25rem;
+}
+
+.auth-logo img {
+  max-width: 100%;
+  height: auto;
+}
+
+.auth-title {
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--secondary);
+  margin-bottom: 0.5rem;
 }
 
 .auth-subtitle {
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+
+.auth-card .form-label {
+  color: var(--secondary);
+  font-weight: 600;
+  margin-bottom: 0.6rem;
+}
+
+/* Field with an icon on the left (and optionally a show/hide button on the right) */
+.input-icon {
+  position: relative;
+}
+
+.input-icon > .icon {
+  position: absolute;
+  left: 1.1rem;
+  top: 50%;
+  transform: translateY(-50%);
   color: var(--neutral);
+  pointer-events: none;
+}
+
+.input-icon > .form-control {
+  padding-left: 3.25rem;
+  border-radius: 0.6rem;
+  min-height: 3.5rem;
+}
+
+.input-icon > .form-control.has-toggle {
+  padding-right: 3.5rem;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--neutral);
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+  line-height: 0;
+}
+
+.password-toggle:hover {
+  color: var(--primary);
+}
+
+.password-toggle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.field-hint {
+  font-size: 0.85rem;
+  margin-top: 0.4rem;
+  margin-bottom: 0;
+}
+
+/* Big pill button with arrow, as in the design */
+.btn-auth {
+  width: 100%;
+  min-height: 3.5rem;
+  font-size: 1.05rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.25);
+}
+
+.auth-links {
+  text-align: center;
+  margin-top: 1.5rem;
+  margin-bottom: 0;
+}
+
+.auth-links a {
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.auth-help {
+  margin-top: 1.5rem;
+  text-align: center;
+  color: var(--neutral);
+}
+
+/* Message boxes at the top of a card */
+.auth-alert {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+  border-radius: 0.75rem;
+  padding: 1rem 1.1rem;
   margin-bottom: 1.5rem;
 }
 
-/* Summary errors (wrong password, etc.): visible box, hidden when empty */
-.login-alert.validation-summary-valid {
-  display: none;
+.auth-alert .icon {
+  flex: none;
+  margin-top: 0.15rem;
 }
 
-.login-alert.validation-summary-errors {
-  background: #FEF2F2;
-  border: 1px solid var(--danger);
-  border-radius: 0.5rem;
-  color: var(--danger);
-  padding: 0.75rem 1rem;
+.auth-alert p {
+  margin: 0;
+}
+
+.auth-alert-error   { background: #FEE2E2; color: #991B1B; }
+.auth-alert-info    { background: var(--surface-tint); color: var(--secondary); }
+.auth-alert-success { background: #CCFBF1; color: #115E59; }
+
+.auth-alert ul { margin: 0; padding-left: 1.1rem; }
+
+/* Email / Phone choice (forgot password) */
+.segmented {
+  display: flex;
+  background: #EEF2F7;
+  border: 1px solid #CBD5E1;
+  border-radius: 0.75rem;
+  padding: 0.3rem;
+  gap: 0.3rem;
+}
+
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmented label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  border-radius: 0.55rem;
+  font-weight: 600;
+  color: var(--secondary);
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.segmented input:checked + label {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+}
+
+.segmented input:focus-visible + label {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.segmented input:disabled + label {
+  cursor: not-allowed;
+  color: var(--neutral);
+}
+
+.segmented .soon {
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: #E2E8F0;
+  border-radius: 999px;
+  padding: 0.1rem 0.5rem;
+}
+
+/* Badge above a heading (set-password page) */
+.auth-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--surface-tint);
+  color: var(--secondary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
   margin-bottom: 1rem;
 }
 
-.login-alert.validation-summary-errors::before {
-  content: "Error";
-  display: block;
+/* "Who this account is for" card (set-password page) */
+.identity-card {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  border: 1px solid #CBD5E1;
+  border-radius: 0.9rem;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1.5rem;
+}
+
+.avatar {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.role-chip {
+  display: inline-block;
+  background: var(--secondary);
+  color: #FFFFFF;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: 0.35rem;
+  padding: 0.1rem 0.5rem;
+}
+
+/* Narrow phones (360 px): less padding so fields keep their width */
+@media (max-width: 480px) {
+  .auth-main { padding-top: 1rem; }
+  .auth-card { padding: 1.75rem 1.1rem 1.5rem; }
+  .segmented label { font-size: 0.9rem; }
+}
+
+/* ===== Staff workspace shell (sidebar + top bar), from the wireframes ===== */
+.app-body {
+  background: #F1F5FD;
+  margin-bottom: 0;
+}
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.app-sidebar {
+  background: var(--surface);
+  border-right: 1px solid #E2E8F0;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 992px) {
+  .app-sidebar {
+    width: 17rem;
+    flex: none;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+}
+
+.app-sidebar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.25rem 1.25rem 1rem;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.app-brand img {
+  max-width: 100%;
+  height: auto;
+}
+
+.app-nav {
+  padding: 1.25rem 0.75rem;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.app-nav-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--neutral);
+  padding: 0 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.app-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 0.6rem;
+  color: var(--secondary);
+  font-weight: 600;
+  text-decoration: none;
+  margin-bottom: 0.25rem;
+}
+
+.app-nav-link .icon {
+  color: var(--primary);
+  flex: none;
+}
+
+.app-nav-link:hover {
+  background: var(--surface-tint);
+  color: var(--secondary);
+}
+
+.app-nav-link.active {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.app-nav-link.active .icon {
+  color: #FFFFFF;
+}
+
+.app-help {
+  display: flex;
+  gap: 0.75rem;
+  margin: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid #E2E8F0;
+  border-radius: 0.75rem;
+  background: #F8FAFF;
+  color: var(--secondary);
+}
+
+.app-help .icon {
+  color: var(--tertiary-text);
+  flex: none;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.app-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  background: var(--surface);
+  border-bottom: 1px solid #E2E8F0;
+  padding: 0.75rem 1.5rem;
+}
+
+.app-topbar-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.app-icon-btn {
+  --bs-btn-padding-x: 0.6rem;
+  --bs-btn-padding-y: 0.6rem;
+  color: var(--secondary);
+  line-height: 0;
+}
+
+.app-icon-btn:hover {
+  background: var(--surface-tint);
+}
+
+/* Dark mode switch (Views/Shared/_ThemeToggle): a track with a sliding knob.
+   Off: grey track, knob on the left showing a sun. On: blue track, knob on the right
+   showing a moon. The track edge is 3:1+ against the page so the switch is easy to see. */
+.theme-switch {
+  position: relative;
+  flex: none;
+  width: 3.5rem;
+  height: 2rem;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  background: #E2E8F0;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.theme-switch-knob {
+  position: absolute;
+  top: 0.15rem;
+  left: 0.15rem;
+  width: 1.45rem;
+  height: 1.45rem;
+  border-radius: 50%;
+  background: #FFFFFF;
+  color: #B45309;                 /* sun: amber, 5:1 on white */
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease;
+}
+
+.theme-switch-knob .icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.theme-switch-moon { display: none; line-height: 0; }
+.theme-switch-sun { line-height: 0; }
+
+.theme-switch[aria-checked="true"] {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+.theme-switch[aria-checked="true"] .theme-switch-knob {
+  transform: translateX(1.5rem);
+  color: #1E40AF;                 /* moon: dark blue on the white knob */
+}
+
+.theme-switch[aria-checked="true"] .theme-switch-sun { display: none; }
+.theme-switch[aria-checked="true"] .theme-switch-moon { display: inline; }
+
+.theme-switch:hover {
+  border-color: var(--primary);
+}
+
+.theme-switch:hover .theme-switch-knob {
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2), 0 1px 3px rgba(15, 23, 42, 0.35);
+}
+
+.theme-switch:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-switch,
+  .theme-switch-knob {
+    transition: none;
+  }
+}
+
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--surface-tint);
+  border-radius: 999px;
+  padding: 0.3rem 1rem 0.3rem 0.3rem;
+}
+
+.user-chip-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.user-chip-name {
+  font-weight: 700;
+  color: var(--secondary);
+  font-size: 0.85rem;
+}
+
+.user-chip-role {
+  font-size: 0.75rem;
+  color: var(--neutral);
+}
+
+.avatar-sm {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.8rem;
+}
+
+.app-content {
+  padding: 1.5rem;
+  max-width: 84rem;
+}
+
+.app-content:focus {
+  outline: none;
+}
+
+/* Phones: keep the top bar tidy */
+@media (max-width: 575.98px) {
+  .app-topbar { padding: 0.6rem 0.75rem; }
+  .app-content { padding: 1rem 0.75rem; }
+  .user-chip-text { display: none; }
+
+  .user-chip { padding: 0.3rem; }
+}
+
+/* ===== Page parts (header card, stat cards, panels, list rows) ===== */
+.dash-header {
+  background: var(--surface);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+.dash-header h1 {
+  color: var(--secondary);
   font-weight: 700;
 }
 
-.login-alert ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.eyebrow {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary-active);
+  margin-bottom: 0.35rem;
 }
 
-/* ===== Validation messages: text cue, not colour alone ===== */
+.chip {
+  display: inline-block;
+  border-radius: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.chip-dark { background: var(--secondary); color: #FFFFFF; }
+.chip-soft { background: var(--surface-tint); color: var(--secondary); }
+.chip-teal { background: #CCFBF1; color: #115E59; }
+
+.stat-tile,
+.dash-panel {
+  background: var(--surface);
+  border: 1px solid #E2E8F0;
+  border-radius: 1rem;
+  height: 100%;
+}
+
+.stat-tile {
+  padding: 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.stat-label {
+  margin: 0 0 0.5rem;
+  color: var(--neutral);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.stat-value {
+  margin: 0;
+  color: var(--secondary);
+  font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.stat-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+}
+
+.stat-icon {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--surface-tint);
+  color: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat-icon.teal { background: #CCFBF1; color: var(--tertiary-text); }
+.stat-icon.danger { background: #FEE2E2; color: var(--danger); }
+
+/* Clickable tiles (Admin dashboard): the whole tile is one link */
+/* Hover / keyboard focus: the tile lifts, gets a blue edge and shadow, and its icon fills in. */
+.stat-link {
+  color: inherit;
+  text-decoration: none;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.stat-link .stat-icon {
+  transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+}
+
+.stat-link:hover,
+.stat-link:focus-visible {
+  color: inherit;
+  transform: translateY(-4px);
+  border-color: var(--primary);
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.18);
+}
+
+.stat-link:hover .stat-icon,
+.stat-link:focus-visible .stat-icon {
+  transform: scale(1.08);
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.stat-link:active {
+  transform: translateY(-1px);
+}
+
+.stat-link:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Back arrow at the top of inner pages (Views/Shared/_BackButton) */
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 1rem;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--secondary);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.back-button .icon {
+  transition: transform 0.18s ease;
+}
+
+.back-button:hover,
+.back-button:focus-visible {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.3);
+}
+
+.back-button:hover .icon,
+.back-button:focus-visible .icon {
+  transform: translateX(-3px);
+}
+
+.back-button:active {
+  transform: scale(0.94);
+}
+
+/* People who ask their device for less motion get the colour change without the movement. */
+@media (prefers-reduced-motion: reduce) {
+  .stat-link,
+  .stat-link .stat-icon,
+  .back-button,
+  .back-button .icon {
+    transition: none;
+  }
+
+  .stat-link:hover,
+  .stat-link:focus-visible,
+  .stat-link:active,
+  .stat-link:hover .stat-icon,
+  .stat-link:focus-visible .stat-icon,
+  .back-button:hover .icon,
+  .back-button:focus-visible .icon,
+  .back-button:active {
+    transform: none;
+  }
+}
+
+/* Tabs on /Admin/Accounts */
+.account-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.account-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--secondary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.account-tab:hover {
+  background: var(--surface-tint);
+  color: var(--secondary);
+}
+
+.account-tab.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.account-tab-count {
+  font-size: 0.8rem;
+  background: var(--surface-tint);
+  color: var(--secondary);
+  border-radius: 999px;
+  padding: 0 0.5rem;
+}
+
+.account-tab.active .account-tab-count {
+  background: #FFFFFF;
+  color: #1E40AF;   /* fixed, not a token: it sits on white in light AND dark mode */
+}
+
+.dash-panel {
+  padding: 1.5rem;
+}
+
+.dash-panel h2 {
+  color: var(--secondary);
+  font-weight: 700;
+}
+
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.panel-head .stat-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* List rows (staff directory, recent patients) */
+.row-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.row-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  background: #F8FAFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 0.8rem;
+  padding: 0.85rem 1rem;
+}
+
+.row-main {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.row-title {
+  font-weight: 700;
+  color: var(--secondary);
+  margin: 0;
+}
+
+.row-sub {
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+/* Audit log rows (Admin dashboard and /Admin/AuditLog) */
+.audit-row {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid #E2E8F0;
+}
+.audit-row:last-child { border-bottom: 0; }
+.audit-row .row-title { font-weight: 400; }
+.audit-row .chip { margin-right: 0.35rem; }
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.avatar.avatar-muted {
+  background: var(--surface-tint);
+  color: var(--secondary);
+}
+
+.role-list li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.role-list li:last-child {
+  border-bottom: 0;
+}
+
+.role-list strong {
+  color: var(--secondary);
+}
+
+/* Status chips: always text + colour, never colour alone */
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.status::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-on { background: #CCFBF1; color: #115E59; }
+.status-wait { background: #E0EAFF; color: var(--primary-active); }
+.status-off { background: #F1F5F9; color: var(--neutral); }
+
+/* Panels for parts the prototype does not have yet (appointments, audit log) */
+.not-built {
+  border: 2px dashed #CBD5E1;
+  border-radius: 0.8rem;
+  padding: 1.25rem;
+  display: flex;
+  gap: 0.75rem;
+  color: var(--neutral);
+}
+
+.not-built .icon {
+  flex: none;
+}
+
+.not-built p {
+  margin: 0;
+}
+
+/* Simple bar list (Manager dashboard). The number is always shown as text. */
+.bar-list li {
+  display: grid;
+  grid-template-columns: 5.5rem 1fr 2.5rem;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+}
+
+.bar-label {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.bar-track {
+  display: block;
+  height: 0.75rem;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: 999px;
+}
+
+.bar-value {
+  color: var(--secondary);
+  text-align: right;
+}
+
+/* Light blue note box (rules, hints) */
+.info-box {
+  background: var(--surface-tint);
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem;
+  color: var(--secondary);
+}
+
+.dash-panel .form-label {
+  color: var(--secondary);
+  font-weight: 600;
+}
+
+/* ===== Dark mode (top-bar / sign-in switch, or the device's own setting) =====
+   Bootstrap 5.3 darkens its own parts (fields, alerts, tables, close buttons) when
+   <html data-bs-theme="dark">. These rules darken OUR colours. Text colours were picked
+   for at least 4.5:1 contrast on the dark panels (#131C2E); borders and icons at least 3:1. */
+html[data-bs-theme="dark"] {
+  --secondary: #F1F5F9;        /* headings, strong text */
+  --neutral: #94A3B8;          /* quieter text */
+  --tertiary-text: #5EEAD4;
+  --primary-active: #93C5FD;   /* used as text (eyebrows, status) */
+  --bg: #0B1220;
+  --surface: #131C2E;
+  --surface-tint: #1E2B48;
+  --border: #7C8BA1;
+  --line: #2A3754;             /* light dividers between rows and panels */
+  --focus: #93C5FD;
+
+  --bs-body-color: #CBD5E1;
+  --bs-body-bg: #0B1220;
+  --bs-heading-color: #F1F5F9;
+  --bs-link-color: #93C5FD;
+  --bs-link-color-rgb: 147, 197, 253;
+  --bs-link-hover-color: #BFDBFE;
+  --bs-link-hover-color-rgb: 191, 219, 254;
+  --bs-danger: #FCA5A5;
+  --bs-danger-rgb: 252, 165, 165;   /* error messages next to fields */
+}
+
+/* Page backgrounds */
+html[data-bs-theme="dark"] .auth-body,
+html[data-bs-theme="dark"] .app-body {
+  background: var(--bg);
+}
+
+/* Dividers and panel edges that were light grey */
+html[data-bs-theme="dark"] .app-sidebar,
+html[data-bs-theme="dark"] .app-sidebar-top,
+html[data-bs-theme="dark"] .app-topbar,
+html[data-bs-theme="dark"] .stat-tile,
+html[data-bs-theme="dark"] .dash-panel,
+html[data-bs-theme="dark"] .row-item,
+html[data-bs-theme="dark"] .audit-row,
+html[data-bs-theme="dark"] .role-list li,
+html[data-bs-theme="dark"] .app-help,
+html[data-bs-theme="dark"] .identity-card,
+html[data-bs-theme="dark"] .not-built,
+html[data-bs-theme="dark"] .segmented {
+  border-color: var(--line);
+}
+
+html[data-bs-theme="dark"] .row-item,
+html[data-bs-theme="dark"] .app-help {
+  background: #0F1930;
+}
+
+html[data-bs-theme="dark"] .auth-card {
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+
+html[data-bs-theme="dark"] .bar-track,
+html[data-bs-theme="dark"] .segmented .soon {
+  background: var(--line);
+}
+
+html[data-bs-theme="dark"] .segmented {
+  background: #0F1930;
+}
+
+/* Light-on-dark chips: --secondary is now light, so their text must go dark */
+html[data-bs-theme="dark"] .chip-dark,
+html[data-bs-theme="dark"] .role-chip {
+  color: #0B1220;
+}
+
+/* Icons in the brand blue are too dim on dark panels */
+html[data-bs-theme="dark"] .app-nav-link .icon,
+html[data-bs-theme="dark"] .stat-icon,
+html[data-bs-theme="dark"] .password-toggle:hover {
+  color: #93C5FD;
+}
+
+html[data-bs-theme="dark"] .app-nav-link.active .icon {
+  color: #FFFFFF;
+}
+
+/* Soft coloured backgrounds: dark versions of the same colours */
+html[data-bs-theme="dark"] .chip-teal,
+html[data-bs-theme="dark"] .status-on,
+html[data-bs-theme="dark"] .auth-alert-success,
+html[data-bs-theme="dark"] .stat-icon.teal {
+  background: #134E4A;
+  color: #99F6E4;
+}
+
+html[data-bs-theme="dark"] .status-wait {
+  background: var(--surface-tint);
+  color: #93C5FD;
+}
+
+html[data-bs-theme="dark"] .status-off {
+  background: #1E293B;
+  color: #CBD5E1;
+}
+
+html[data-bs-theme="dark"] .auth-alert-error,
+html[data-bs-theme="dark"] .stat-icon.danger {
+  background: #450A0A;
+  color: #FCA5A5;
+}
+
+html[data-bs-theme="dark"] .btn-secondary {
+  --bs-btn-hover-bg: #2A3A63;
+  --bs-btn-hover-border-color: #2A3A63;
+  --bs-btn-active-bg: #2A3A63;
+  --bs-btn-active-border-color: #2A3A63;
+  --bs-btn-active-color: var(--secondary);
+}
+
+/* Bootstrap's outline buttons use fixed colours that are too dark on dark panels */
+html[data-bs-theme="dark"] .btn-outline-primary {
+  --bs-btn-color: #93C5FD;
+  --bs-btn-border-color: #93C5FD;
+  --bs-btn-hover-color: #0B1220;
+  --bs-btn-hover-bg: #93C5FD;
+  --bs-btn-hover-border-color: #93C5FD;
+  --bs-btn-active-color: #0B1220;
+  --bs-btn-active-bg: #BFDBFE;
+  --bs-btn-active-border-color: #BFDBFE;
+}
+
+html[data-bs-theme="dark"] .btn-outline-danger {
+  --bs-btn-color: #FCA5A5;
+  --bs-btn-border-color: #FCA5A5;
+  --bs-btn-hover-color: #0B1220;
+  --bs-btn-hover-bg: #FCA5A5;
+  --bs-btn-hover-border-color: #FCA5A5;
+  --bs-btn-active-color: #0B1220;
+  --bs-btn-active-bg: #FECACA;
+  --bs-btn-active-border-color: #FECACA;
+}
+
+/* The logo is drawn on white: show it as a rounded white badge */
+html[data-bs-theme="dark"] .auth-logo img,
+html[data-bs-theme="dark"] .app-brand img {
+  border-radius: 0.5rem;
+}
+
+/* ===== Validation messages: text cue, not colour alone (from main) ===== */
 .field-validation-error::before {
   content: "Error: ";
   font-weight: 600;

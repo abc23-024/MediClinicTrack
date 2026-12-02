@@ -1,0 +1,84 @@
+@model ManagerDashboardViewModel
+@{
+    ViewData["Title"] = "Manager dashboard";
+    var maxMonth = Math.Max(1, Model.RegistrationsByMonth.Select(m => m.Count).DefaultIfEmpty(0).Max());
+    var totalStaff = Model.StaffByRole.Sum(r => r.Count);
+}
+
+<div class="dash-header">
+    <span class="eyebrow">Executive overview · Manager dashboard</span>
+    <h1 class="h2 mb-1">Clinic operational performance</h1>
+    <p class="mb-0">Registrations and staffing across the clinic network. Totals only: no individual patient details are shown here.</p>
+</div>
+
+<section aria-labelledby="summary-heading" class="mb-4">
+    <span class="eyebrow">Metrics snapshot</span>
+    <h2 id="summary-heading" class="h5 mb-3">Summary</h2>
+    <div class="row g-3">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <partial name="_StatTile" model="@(new StatTile("All patients", Model.TotalPatients, "Registered patient records", "users", "stat-patients"))" />
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <partial name="_StatTile" model="@(new StatTile("New this month", Model.NewPatientsThisMonth, "Since the 1st of the month", "trend", "stat-new-month", "teal"))" />
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <partial name="_StatTile" model="@(new StatTile("Active clinic staff", Model.ActiveStaff, "Reception, clinicians, managers", "id-card", "stat-staff"))" />
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <partial name="_StatTile" model="@(new StatTile("Deactivated patients", Model.DeactivatedPatientAccounts, "Patient accounts switched off", "x-circle", "stat-deactivated", "danger"))" />
+        </div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <section class="col-xl-7" aria-labelledby="months-heading">
+        <div class="dash-panel">
+            <div class="panel-head">
+                <div>
+                    <span class="eyebrow">Comparative analytics</span>
+                    <h2 id="months-heading" class="h5 mb-0">New patients per month</h2>
+                </div>
+                <span class="stat-icon"><partial name="_Icon" model="@("chart")" /></span>
+            </div>
+            <ul class="list-unstyled mb-0 bar-list">
+                @foreach (var m in Model.RegistrationsByMonth)
+                {
+                    <li>
+                        <span class="bar-label">@m.Month</span>
+                        <span class="bar-track" aria-hidden="true">
+                            <span class="bar-fill" style="width: @(m.Count * 100 / maxMonth)%"></span>
+                        </span>
+                        <strong class="bar-value">@m.Count</strong>
+                    </li>
+                }
+            </ul>
+        </div>
+    </section>
+
+    <section class="col-xl-5" aria-labelledby="staff-heading">
+        <div class="dash-panel">
+            <div class="panel-head">
+                <div>
+                    <span class="eyebrow">Staffing</span>
+                    <h2 id="staff-heading" class="h5 mb-0">Active staff by role</h2>
+                </div>
+                <span class="stat-icon teal"><partial name="_Icon" model="@("id-card")" /></span>
+            </div>
+            <ul class="list-unstyled mb-0 role-list">
+                @foreach (var r in Model.StaffByRole)
+                {
+                    <li><span>@r.Role</span> <strong>@r.Count</strong></li>
+                }
+                <li><span class="fw-semibold">Total</span> <strong>@totalStaff</strong></li>
+            </ul>
+        </div>
+    </section>
+
+    <section class="col-12" aria-labelledby="appt-heading">
+        <div class="dash-panel">
+            <span class="eyebrow">Attendance</span>
+            <h2 id="appt-heading" class="h5 mb-3">Appointments, attendance and no-shows</h2>
+            <partial name="_NotBuilt" model="@(new NotBuiltPanel("Appointment figures", "Booked, attended, missed and no-show rates per clinic need an appointments table, which the team hasn't agreed yet."))" />
+        </div>
+    </section>
+</div>

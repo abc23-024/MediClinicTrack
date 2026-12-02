@@ -1,0 +1,7 @@
+@model string
+@* Round back arrow to this area's dashboard (the current controller's Index page).
+   Model = what it does, e.g. "Back to admin dashboard". There is no visible text, so the
+   words go in aria-label (read by screen readers) and title (tooltip on hover). *@
+<a asp-action="Index" class="back-button" aria-label="@Model" title="@Model" data-back-button>
+    <partial name="_Icon" model="@("arrow-left")" />
+</a>

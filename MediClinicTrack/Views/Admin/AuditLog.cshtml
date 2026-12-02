@@ -1,0 +1,19 @@
+@model IReadOnlyList<AuditRow>
+@{
+    ViewData["Title"] = "Audit log";
+}
+
+<partial name="_BackButton" model="@("Back to admin dashboard")" />
+
+<div class="dash-header">
+    <h1 class="h2 mb-1">Audit log</h1>
+    <p class="mb-0">
+        Every change an Admin makes to a staff account: created, details edited, role changed,
+        deactivated, reactivated, and set-password links made. Newest first, latest @MediClinicTrack.Controllers.AdminController.AuditLogShown shown.
+        Entries can't be edited or deleted.
+    </p>
+</div>
+
+<section class="dash-panel" aria-label="Account changes">
+    <partial name="_AuditList" model="Model" />
+</section>

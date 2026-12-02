@@ -1,16 +1,25 @@
-﻿@page
+@page
 @model LockoutModel
 @{
     ViewData["Title"] = "Account locked";
+    Layout = "/Views/Shared/_AuthLayout.cshtml";
 }
 
-<div class="auth-card" role="alert">
-    <h1>Account locked</h1>
-    <p>
-        Your account is locked because of too many failed login attempts.
-        Please try again in 15 minutes.
-    </p>
-    <p class="mb-0">
-        <a asp-page="./Login">Back to login</a>
-    </p>
+<div class="auth-alert auth-alert-error" role="alert">
+    <partial name="_Icon" model="@("lock")" />
+    <div>
+        <p class="fw-semibold">Account temporarily locked</p>
+        <p>There were 5 wrong passwords in a row, so this account is locked for <strong>15 minutes</strong> to keep it safe.</p>
+    </div>
 </div>
+
+<h1 class="auth-title">Try again in 15 minutes</h1>
+<p class="auth-subtitle">If you've forgotten your password, you can reset it instead.</p>
+
+<a asp-page="./ForgotPassword" class="btn btn-primary btn-auth">
+    Reset my password <partial name="_Icon" model="@("arrow-right")" />
+</a>
+
+<p class="auth-links">
+    <a asp-page="./Login"><partial name="_Icon" model="@("arrow-left")" /> Back to sign in</a>
+</p>

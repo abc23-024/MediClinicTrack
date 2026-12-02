@@ -1,0 +1,116 @@
+@model AdminDashboardViewModel
+@using MediClinicTrack.Services
+@{
+    ViewData["Title"] = "Admin dashboard";
+    var byRole = Model.RoleCounts.ToDictionary(r => r.Role, r => r.Count);
+    var staffBreakdown = string.Join(", ", AdminDashboardService.StaffRoles
+        .Select(r => $"{byRole.GetValueOrDefault(r)} {r.ToLowerInvariant()}{(byRole.GetValueOrDefault(r) == 1 ? "" : "s")}"));
+}
+
+@if (ViewData["StatusMessage"] is string status && status.Length > 0)
+{
+    <div class="alert alert-success" role="status">@status</div>
+}
+@if (ViewData["ErrorMessage"] is string error && error.Length > 0)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="dash-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3">
+    <div>
+        <span class="eyebrow">Security and identity management</span>
+        <h1 class="h2 mb-1">System administration</h1>
+        <p class="mb-0">Staff accounts, roles and account status across all clinics.</p>
+    </div>
+    <div class="d-flex flex-column flex-sm-row gap-2">
+        <a asp-action="Roles" class="btn btn-secondary" id="roles-access">
+            <partial name="_Icon" model="@("shield")" /> Roles and access
+        </a>
+        <a asp-action="CreateStaff" class="btn btn-primary" id="create-staff">
+            <partial name="_Icon" model="@("user-plus")" /> Create staff account
+        </a>
+    </div>
+</div>
+
+<section aria-labelledby="summary-heading" class="mb-4">
+    <h2 id="summary-heading" class="visually-hidden">Summary</h2>
+    <div class="row g-3">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <partial name="_StatTile" model="@(new StatTile("All accounts", Model.TotalAccounts, $"{Model.PatientRecords} patient records", "users", "stat-total", Href: Url.Action("Accounts", new { show = AccountFilter.All })))" />
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <partial name="_StatTile" model="@(new StatTile("Active staff", Model.ActiveStaff, staffBreakdown, "id-card", "stat-active-staff", "teal", Url.Action("Accounts", new { show = AccountFilter.ActiveStaff })))" />
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <partial name="_StatTile" model="@(new StatTile("Yet to set password", Model.WaitingToSetPassword, "New staff who haven't used their link", "key", "stat-waiting", Href: Url.Action("Accounts", new { show = AccountFilter.WaitingToSetPassword })))" />
+        </div>
+        <div class="col-12 col-sm-6 col-xl-3">
+            <partial name="_StatTile" model="@(new StatTile("Deactivated", Model.DeactivatedAccounts, "Accounts are never deleted", "x-circle", "stat-deactivated", "danger", Url.Action("Accounts", new { show = AccountFilter.Deactivated })))" />
+        </div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <section class="col-xl-7" aria-labelledby="staff-heading">
+        <div class="dash-panel">
+            <div class="panel-head">
+                <div>
+                    <span class="eyebrow">Identity management</span>
+                    <h2 id="staff-heading" class="h5 mb-1">Staff directory</h2>
+                    <p class="small mb-0">Change roles, send password links, deactivate or reactivate.</p>
+                </div>
+                <span class="stat-icon"><partial name="_Icon" model="@("users")" /></span>
+            </div>
+
+            @if (Model.Staff.Count == 0)
+            {
+                <p class="mb-0">There are no staff accounts yet.</p>
+            }
+            else
+            {
+                <ul class="row-list" aria-label="Staff accounts">
+                    @foreach (var s in Model.Staff)
+                    {
+                        <partial name="_AccountRow" model="s" />
+                    }
+                </ul>
+            }
+        </div>
+    </section>
+
+    <div class="col-xl-5 d-flex flex-column gap-4">
+        <section class="dash-panel" aria-labelledby="roles-heading">
+            <div class="panel-head">
+                <div>
+                    <span class="eyebrow">Role-based access</span>
+                    <h2 id="roles-heading" class="h5 mb-0">Accounts by role</h2>
+                </div>
+                <span class="stat-icon teal"><partial name="_Icon" model="@("shield")" /></span>
+            </div>
+            <ul class="list-unstyled mb-3 role-list">
+                @foreach (var item in Model.RoleCounts)
+                {
+                    <li>
+                        <span>@item.Role</span>
+                        <strong>@item.Count</strong>
+                    </li>
+                }
+            </ul>
+            @if (Model.RoleCounts.Any(r => r.Role == AdminDashboardService.NoRole))
+            {
+                <p class="small">
+                    "No role" accounts were made before self-registration was switched off.
+                    They cannot open any staff or patient page.
+                </p>
+            }
+            <a asp-action="Roles" class="btn btn-secondary btn-sm">See what each role can open</a>
+        </section>
+
+        <section class="dash-panel" aria-labelledby="audit-heading">
+            <span class="eyebrow">Audit integrity</span>
+            <h2 id="audit-heading" class="h5 mb-3">Recent account changes</h2>
+            <partial name="_AuditList" model="Model.RecentChanges" />
+            <a asp-action="AuditLog" class="btn btn-secondary btn-sm mt-3">See the full audit log</a>
+        </section>
+    </div>
+</div>

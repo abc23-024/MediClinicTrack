@@ -1,21 +1,30 @@
-﻿@page
+@page
 @model LogoutModel
 @{
-    ViewData["Title"] = "Log out";
+    ViewData["Title"] = "Signed out";
+    Layout = "/Views/Shared/_AuthLayout.cshtml";
 }
 
-<header>
-    <h1>@ViewData["Title"]</h1>
-    @{
-        if (User.Identity?.IsAuthenticated ?? false)
-        {
-            <form class="form-inline" asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/", new { area = "" })" method="post">
-                <button type="submit" class="nav-link btn btn-link text-dark">Click here to Logout</button>
-            </form>
-        }
-        else
-        {
-            <p>You have successfully logged out of the application.</p>
-        }
-    }
-</header>
+@if (User.Identity?.IsAuthenticated ?? false)
+{
+    <h1 class="auth-title">Sign out?</h1>
+    <p class="auth-subtitle">You'll need your password to sign in again.</p>
+    <form asp-area="Identity" asp-page="/Account/Logout" asp-route-returnUrl="@Url.Page("/Account/Logout", new { area = "Identity" })" method="post">
+        <button type="submit" class="btn btn-primary btn-auth">Sign out</button>
+    </form>
+}
+else
+{
+    <div class="auth-alert auth-alert-success" role="status">
+        <partial name="_Icon" model="@("check")" />
+        <div>
+            <p class="fw-semibold">You've signed out</p>
+            <p>Your session has ended on this device.</p>
+        </div>
+    </div>
+    <h1 class="auth-title">See you next time</h1>
+    <p class="auth-subtitle">On a shared computer, close the browser too.</p>
+    <a asp-page="./Login" class="btn btn-primary btn-auth">
+        Sign in again <partial name="_Icon" model="@("arrow-right")" />
+    </a>
+}

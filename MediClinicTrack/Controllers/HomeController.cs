@@ -13,9 +13,14 @@ public class HomeController : Controller
         _logger = logger;
     }
 
+    // GET / : there is no public landing page. Signed-out visitors go straight to the login
+    // screen; signed-in users go to their own dashboard (DashboardController picks it by role).
     public IActionResult Index()
     {
-        return View();
+        if (User.Identity?.IsAuthenticated == true)
+            return RedirectToAction("Index", "Dashboard");
+
+        return RedirectToPage("/Account/Login", new { area = "Identity" });
     }
 
     public IActionResult Privacy()

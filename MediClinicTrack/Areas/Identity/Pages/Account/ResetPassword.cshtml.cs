@@ -41,17 +41,18 @@ namespace MediClinicTrack.Areas.Identity.Pages.Account
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Required]
-            [EmailAddress]
+            [Required(ErrorMessage = "Enter the email address on your account.")]
+            [EmailAddress(ErrorMessage = "Enter a valid email address.")]
+            [Display(Name = "Email address")]
             public string Email { get; set; }
 
             /// <summary>
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Required]
-            [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
+            [Required(ErrorMessage = "Enter a new password.")]
             [DataType(DataType.Password)]
+            [Display(Name = "New password")]
             public string Password { get; set; }
 
             /// <summary>
@@ -59,8 +60,9 @@ namespace MediClinicTrack.Areas.Identity.Pages.Account
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
             [DataType(DataType.Password)]
-            [Display(Name = "Confirm password")]
-            [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
+            [Required(ErrorMessage = "Type the new password again.")]
+            [Display(Name = "Confirm new password")]
+            [Compare("Password", ErrorMessage = "The two passwords do not match.")]
             public string ConfirmPassword { get; set; }
 
             /// <summary>
@@ -108,9 +110,15 @@ namespace MediClinicTrack.Areas.Identity.Pages.Account
                 return RedirectToPage("./ResetPasswordConfirmation");
             }
 
+            // Password-rule errors go next to the password field; others (e.g. an expired
+            // link, "Invalid token.") go in the box at the top of the form.
             foreach (var error in result.Errors)
             {
-                ModelState.AddModelError(string.Empty, error.Description);
+                var field = error.Code.StartsWith("Password") ? "Input.Password" : string.Empty;
+                var message = error.Code == "InvalidToken"
+                    ? "This reset link has expired or has already been used. Ask for a new one."
+                    : error.Description;
+                ModelState.AddModelError(field, message);
             }
             return Page();
         }

@@ -1,0 +1,81 @@
+@model StaffAccountRow
+@using MediClinicTrack.Services
+@* One account in a list (staff directory on the dashboard, and /Admin/Accounts).
+   Staff accounts get the Admin's buttons. Patient accounts are shown but not managed here:
+   reception registers patients and the Admin never sees their ID number or date of birth. *@
+@{
+    var s = Model;
+    var isStaff = AdminDashboardService.IsStaffRole(s.Role);
+}
+<li class="row-item" data-account-id="@s.Id">
+    <span class="avatar @(s.IsActive ? "" : "avatar-muted")" aria-hidden="true">@WorkspaceNav.Initials(s.DisplayName)</span>
+    <div class="row-main text-break">
+        <p class="row-title">
+            @if (s.DisplayName != s.Email)
+            {
+                <span>@s.DisplayName</span>
+            }
+            else
+            {
+                <span>@s.Email</span>
+            }
+            <span class="chip chip-dark ms-1">@s.Role</span>
+        </p>
+        <p class="row-sub">
+            @if (s.DisplayName != s.Email) { <span>@s.Email · </span> }
+            Created <time datetime="@s.CreatedAt.ToString("yyyy-MM-dd")">@s.CreatedAt.ToString("d MMM yyyy")</time>
+        </p>
+    </div>
+    <div>
+        @if (!s.IsActive)
+        {
+            <span class="status status-off">Deactivated</span>
+        }
+        else if (s.MustChangePassword)
+        {
+            <span class="status status-wait">Must set password</span>
+        }
+        else
+        {
+            <span class="status status-on">Active</span>
+        }
+    </div>
+    @if (isStaff)
+    {
+        <div class="row-actions">
+            <a asp-action="EditDetails" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary">
+                Edit details<span class="visually-hidden"> for @s.Email</span>
+            </a>
+            <a asp-action="ChangeRole" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary">
+                Change role<span class="visually-hidden"> for @s.Email</span>
+            </a>
+            @if (s.IsActive && s.MustChangePassword)
+            {
+                <a asp-action="SetupLink" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary">
+                    Password link<span class="visually-hidden"> for @s.Email</span>
+                </a>
+            }
+            @if (s.IsActive)
+            {
+                <form asp-action="Deactivate" asp-route-id="@s.Id" method="post"
+                      data-confirm="Deactivate @s.Email? They will be signed out and unable to log in.">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                        Deactivate<span class="visually-hidden"> @s.Email</span>
+                    </button>
+                </form>
+            }
+            else
+            {
+                <form asp-action="Reactivate" asp-route-id="@s.Id" method="post">
+                    <button type="submit" class="btn btn-sm btn-outline-primary">
+                        Reactivate<span class="visually-hidden"> @s.Email</span>
+                    </button>
+                </form>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="row-sub row-actions mb-0">@(s.Role == "Patient" ? "Managed by reception" : "No role: can't open any page")</p>
+    }
+</li>

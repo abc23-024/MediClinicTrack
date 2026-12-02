@@ -1,0 +1,30 @@
+@model StatTile
+@* A number tile. With Href it becomes one big link (keyboard: Tab to it, Enter to open). *@
+@if (Model.Href is not null)
+{
+    <a class="stat-tile stat-link" href="@Model.Href" data-tile="@Model.Id">
+        <div>
+            <p class="stat-label">@Model.Label</p>
+            <p class="stat-value" id="@Model.Id">@Model.Value</p>
+            @if (Model.Note.Length > 0)
+            {
+                <p class="stat-note">@Model.Note</p>
+            }
+        </div>
+        <span class="stat-icon @Model.IconTone"><partial name="_Icon" model="@Model.Icon" /></span>
+    </a>
+}
+else
+{
+    <div class="stat-tile">
+        <div>
+            <p class="stat-label">@Model.Label</p>
+            <p class="stat-value" id="@Model.Id">@Model.Value</p>
+            @if (Model.Note.Length > 0)
+            {
+                <p class="stat-note">@Model.Note</p>
+            }
+        </div>
+        <span class="stat-icon @Model.IconTone"><partial name="_Icon" model="@Model.Icon" /></span>
+    </div>
+}

@@ -1,0 +1,95 @@
+@model ReceptionDashboardViewModel
+@using MediClinicTrack.Services
+@{
+    ViewData["Title"] = "Reception dashboard";
+    var today = DateTime.Now;
+}
+
+@if (ViewData["StatusMessage"] is string status && status.Length > 0)
+{
+    <div class="alert alert-success" role="status">@status</div>
+}
+
+<div class="dash-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3">
+    <div>
+        <span class="eyebrow">Front desk · Intake</span>
+        <h1 class="h2 mb-1">Reception dashboard</h1>
+        <p class="mb-0">
+            <partial name="_Icon" model="@("calendar")" />
+            <time datetime="@today.ToString("yyyy-MM-dd")">Today · @today.ToString("dddd d MMMM yyyy")</time>
+        </p>
+    </div>
+    <a asp-action="Register" class="btn btn-primary" id="register-patient">
+        <partial name="_Icon" model="@("user-plus")" /> New patient registration
+    </a>
+</div>
+
+<section aria-labelledby="summary-heading" class="mb-4">
+    <h2 id="summary-heading" class="visually-hidden">Summary</h2>
+    <div class="row g-3">
+        <div class="col-12 col-md-4">
+            <partial name="_StatTile" model="@(new StatTile("Registered today", Model.RegisteredToday, "New patients at the desk", "user-plus", "stat-today"))" />
+        </div>
+        <div class="col-12 col-md-4">
+            <partial name="_StatTile" model="@(new StatTile("Last 7 days", Model.RegisteredLast7Days, "Including today", "trend", "stat-week", "teal"))" />
+        </div>
+        <div class="col-12 col-md-4">
+            <partial name="_StatTile" model="@(new StatTile("All patients", Model.TotalPatients, "Across the clinic network", "users", "stat-total"))" />
+        </div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <section class="col-xl-8" aria-labelledby="recent-heading">
+        <div class="dash-panel">
+            <div class="panel-head">
+                <div>
+                    <span class="eyebrow">Intake queue</span>
+                    <h2 id="recent-heading" class="h5 mb-1">Recently registered patients</h2>
+                    <p class="small mb-0">The 10 most recent. ID numbers show only their last 4 characters.</p>
+                </div>
+                <span class="stat-icon"><partial name="_Icon" model="@("id-card")" /></span>
+            </div>
+
+            @if (Model.RecentPatients.Count == 0)
+            {
+                <p class="mb-0">No patients have been registered yet.</p>
+            }
+            else
+            {
+                <ul class="row-list" aria-label="Recently registered patients">
+                    @foreach (var p in Model.RecentPatients)
+                    {
+                        <li class="row-item">
+                            <span class="avatar avatar-muted" aria-hidden="true">@WorkspaceNav.Initials(p.FullName)</span>
+                            <div class="row-main">
+                                <p class="row-title">@p.FullName</p>
+                                <p class="row-sub">
+                                    Born <time datetime="@p.DateOfBirth.ToString("yyyy-MM-dd")">@p.DateOfBirth.ToString("d MMM yyyy")</time>
+                                    · <span class="text-nowrap">@p.IdType @p.IdNumberMasked</span>
+                                </p>
+                            </div>
+                            <span class="chip chip-soft">
+                                Registered <time datetime="@p.RegisteredAt.ToString("yyyy-MM-dd")">@p.RegisteredAt.ToString("d MMM")</time>
+                            </span>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </section>
+
+    <div class="col-xl-4 d-flex flex-column gap-4">
+        <section class="dash-panel" aria-labelledby="schedule-heading">
+            <span class="eyebrow">Daily clinic schedule</span>
+            <h2 id="schedule-heading" class="h5 mb-3">Today's appointments</h2>
+            <partial name="_NotBuilt" model="@(new NotBuiltPanel("Appointment booking", "Booking, check-in and open slots need an appointments table, which the team hasn't agreed yet."))" />
+        </section>
+
+        <section class="dash-panel" aria-labelledby="followup-heading">
+            <span class="eyebrow">Recalls</span>
+            <h2 id="followup-heading" class="h5 mb-3">Overdue follow-ups</h2>
+            <partial name="_NotBuilt" model="@(new NotBuiltPanel("Follow-ups", "Follow-up tracking arrives with appointments."))" />
+        </section>
+    </div>
+</div>

@@ -1,0 +1,42 @@
+@model ClinicianDashboardViewModel
+@using MediClinicTrack.Services
+@{
+    ViewData["Title"] = "Clinician dashboard";
+}
+
+<div class="dash-header">
+    <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="chip chip-dark">Clinician</span>
+        <span class="chip chip-soft">
+            <time datetime="@Model.Today.ToString("yyyy-MM-dd")">@Model.Today.ToString("dddd d MMMM yyyy")</time>
+        </span>
+    </div>
+    <h1 class="h2 mb-1">@StaffNames.DisplayName(User)</h1>
+    <p class="mb-0">Clinician dashboard · your clinical workspace for today.</p>
+</div>
+
+<section aria-labelledby="summary-heading" class="mb-4">
+    <h2 id="summary-heading" class="visually-hidden">Summary</h2>
+    <div class="row g-3">
+        <div class="col-12 col-md-6 col-xl-4">
+            <partial name="_StatTile" model="@(new StatTile("Active patients", Model.ActivePatients, "Registered across the clinic network", "users", "stat-active-patients", "teal"))" />
+        </div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <section class="col-xl-8" aria-labelledby="appointments-heading">
+        <div class="dash-panel">
+            <span class="eyebrow">Today's schedule and encounters</span>
+            <h2 id="appointments-heading" class="h5 mb-3">My appointments today</h2>
+            <partial name="_NotBuilt" model="@(new NotBuiltPanel("Appointments", "Your daily schedule, check-ins and consultation notes need an appointments table, which the team hasn't agreed yet."))" />
+        </div>
+    </section>
+    <section class="col-xl-4" aria-labelledby="followups-heading">
+        <div class="dash-panel">
+            <span class="eyebrow">Recalls</span>
+            <h2 id="followups-heading" class="h5 mb-3">Follow-ups due</h2>
+            <partial name="_NotBuilt" model="@(new NotBuiltPanel("Follow-ups", "Due and upcoming follow-ups arrive with appointments."))" />
+        </div>
+    </section>
+</div>

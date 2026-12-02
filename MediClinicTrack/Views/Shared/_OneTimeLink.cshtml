@@ -1,0 +1,25 @@
+@model SetupLinkViewModel
+@* The one-time set-password link with its Copy button and rules.
+   Used by Admin (staff links) and Reception (patient links). Only shown when Model.Link is set. *@
+
+<label for="setup-link" class="form-label fw-semibold">One-time link</label>
+<div class="d-flex flex-column flex-sm-row gap-2 mb-2">
+    <input id="setup-link" class="form-control" value="@Model.Link" readonly aria-describedby="link-rules" />
+    <button type="button" class="btn btn-primary text-nowrap" data-copy-target="setup-link">Copy link</button>
+</div>
+<p class="small mb-1" role="status" aria-live="polite" id="copy-status"></p>
+@if (Model.LinkWorksOnThisComputerOnly)
+{
+    <div class="alert alert-warning small" id="local-link-warning">
+        <strong>This link only works on this computer.</strong>
+        It starts with <code>localhost</code> because the app is running on this computer,
+        so it can only be opened here.
+    </div>
+}
+<ul class="small mb-0" id="link-rules">
+    <li>Works <strong>once</strong>, and only until
+        <strong><time datetime="@Model.ExpiresAt!.Value.ToString("O")">@Model.ExpiresAt.Value.ToLocalTime().ToString("HH:mm")</time></strong>
+        (15 minutes).</li>
+    <li>This page shows the link only this once. If you lose it, make a new one.</li>
+    <li>Send it only to @(Model.Role == "Patient" ? "the patient" : "the staff member"), never in a group chat.</li>
+</ul>

@@ -1,0 +1,73 @@
+@model CreateStaffViewModel
+@{
+    ViewData["Title"] = "Create staff account";
+    var roles = (IReadOnlyList<string>)ViewData["Roles"]!;
+}
+
+<partial name="_BackButton" model="@("Back to admin dashboard")" />
+
+<div class="dash-header">
+    <h1 class="h2 mb-1">Create staff account</h1>
+    <p class="mb-0">Patients are not created here: reception registers them.</p>
+</div>
+
+<form asp-action="CreateStaff" method="post" class="dash-panel form-panel" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-3">
+            <label asp-for="Title" class="form-label"></label>
+            <select asp-for="Title" class="form-select" aria-describedby="Title-error">
+                <option value="">None</option>
+                @foreach (var t in MediClinicTrack.Services.StaffNames.Titles)
+                {
+                    <option value="@t">@t</option>
+                }
+            </select>
+            <span asp-validation-for="Title" id="Title-error" class="text-danger small"></span>
+        </div>
+
+        <div class="col-12 col-md-4">
+            <label asp-for="FirstName" class="form-label"></label>
+            <input asp-for="FirstName" class="form-control" autocomplete="off" aria-describedby="FirstName-error" />
+            <span asp-validation-for="FirstName" id="FirstName-error" class="text-danger small"></span>
+        </div>
+
+        <div class="col-12 col-md-5">
+            <label asp-for="Surname" class="form-label"></label>
+            <input asp-for="Surname" class="form-control" autocomplete="off" aria-describedby="Surname-error" />
+            <span asp-validation-for="Surname" id="Surname-error" class="text-danger small"></span>
+        </div>
+
+        <div class="col-12 col-md-5">
+            <label asp-for="Role" class="form-label"></label>
+            <select asp-for="Role" class="form-select" aria-describedby="Role-error email-rule">
+                <option value="">Choose…</option>
+                @foreach (var r in roles)
+                {
+                    <option value="@r">@r</option>
+                }
+            </select>
+            <span asp-validation-for="Role" id="Role-error" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="info-box mb-4" id="email-rule">
+        <p class="fw-semibold mb-1">Work email and password</p>
+        <ul class="mb-0 small">
+            <li>Clinicians get <strong>dr + surname</strong>, e.g. @("drmicheals@" + MediClinicTrack.Services.StaffNames.EmailDomain)</li>
+            <li>Other staff get <strong>first initial + surname</strong>, e.g. @("kmicheals@" + MediClinicTrack.Services.StaffNames.EmailDomain)</li>
+            <li>If the email is taken, a number is added, e.g. @("drmicheals2@" + MediClinicTrack.Services.StaffNames.EmailDomain).</li>
+            <li>Next you'll get a one-time link to send them. It lets them set their own password and lasts 15 minutes.</li>
+        </ul>
+    </div>
+
+    <div class="d-flex flex-column flex-sm-row gap-2">
+        <button type="submit" class="btn btn-primary">Create account</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

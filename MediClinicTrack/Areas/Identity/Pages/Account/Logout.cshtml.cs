@@ -13,6 +13,10 @@ using Microsoft.Extensions.Logging;
 
 namespace MediClinicTrack.Areas.Identity.Pages.Account
 {
+    // AllowAnonymous so the "You've signed out" page can be shown after signing out.
+    // (ASP.NET Identity otherwise requires login for this page.) Viewing it changes nothing;
+    // signing out still needs the POST with an anti-forgery token.
+    [AllowAnonymous]
     public class LogoutModel : PageModel
     {
         private readonly SignInManager<ApplicationUser> _signInManager;

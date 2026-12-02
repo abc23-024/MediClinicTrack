@@ -13,6 +13,8 @@ namespace MediClinicTrack.Data
 
         public DbSet<Patient> Patients { get; set; }
 
+        public DbSet<AuditEntry> AuditEntries { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
@@ -29,6 +31,18 @@ namespace MediClinicTrack.Data
                 // Deleting a user must not silently delete their patient record (US08-3:
                 // accounts with history are deactivated, not deleted).
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Audit log: newest first is the usual question, so index the time.
+            // Restrict: deleting an account must never wipe its history.
+            builder.Entity<AuditEntry>(e =>
+            {
+                e.HasIndex(a => a.OccurredAt);
+                e.Property(a => a.Action).HasConversion<string>().HasMaxLength(40);
+                e.HasOne(a => a.ActorUser).WithMany().HasForeignKey(a => a.ActorUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(a => a.TargetUser).WithMany().HasForeignKey(a => a.TargetUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
         }
     }
 }
