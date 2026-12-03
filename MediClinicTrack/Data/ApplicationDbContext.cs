@@ -13,6 +13,10 @@ namespace MediClinicTrack.Data
 
         public DbSet<Patient> Patients { get; set; }
 
+        public DbSet<Facility> Facilities { get; set; }
+        public DbSet<Practitioner> Practitioners { get; set; }
+        public DbSet<WorkingHours> WorkingHours { get; set; }
+
         public DbSet<AuditEntry> AuditEntries { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
