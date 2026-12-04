@@ -33,7 +33,11 @@ public static class WorkspaceNav
             new("Patient registration", "Reception", "Register", "user-plus")
         },
         "Clinician" => new NavItem[] { new("Dashboard", "Clinician", "Index", "grid") },
-        "Manager" => new NavItem[] { new("Dashboard", "Manager", "Index", "grid") },
+        "Manager" => new NavItem[]
+        {
+            new("Dashboard", "Manager", "Index", "grid"),
+            new("Facilities", "Facility", "Index", "activity")
+        },
         _ => Array.Empty<NavItem>()
     };
 

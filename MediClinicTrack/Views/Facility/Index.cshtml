@@ -1,0 +1,85 @@
+@model FacilityIndexViewModel
+@{
+    ViewData["Title"] = "Manage facilities";
+}
+
+<div class="dash-header">
+    <h1 class="h2 mb-1">Manage facilities</h1>
+    <p class="mb-0">Clinics in the network. Facilities are deactivated, never deleted.</p>
+</div>
+
+<form asp-action="Create" method="post" class="dash-panel form-panel mb-4" novalidate aria-labelledby="add-heading">
+    <h2 id="add-heading" class="h5 mb-3">Add new facility</h2>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+    <div class="row g-3">
+        <div class="col-12 col-md-5">
+            <label asp-for="Form.Name" class="form-label">Facility name</label>
+            <input asp-for="Form.Name" class="form-control" autocomplete="off" aria-describedby="Form_Name-error" />
+            <span asp-validation-for="Form.Name" id="Form_Name-error" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-md-5">
+            <label asp-for="Form.Location" class="form-label">Location</label>
+            <input asp-for="Form.Location" class="form-control" autocomplete="off" aria-describedby="Form_Location-error" />
+            <span asp-validation-for="Form.Location" id="Form_Location-error" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-md-2 d-flex align-items-md-end">
+            <button type="submit" class="btn btn-primary w-100">Add facility</button>
+        </div>
+    </div>
+</form>
+
+<section class="dash-panel" aria-labelledby="list-heading">
+    <h2 id="list-heading" class="h5 mb-3">Facilities</h2>
+    @if (Model.Facilities.Count == 0)
+    {
+        <p class="mb-0" id="facilities-empty">No facilities yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Location</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var facility in Model.Facilities)
+                    {
+                        <tr>
+                            <td>@facility.Name</td>
+                            <td>@facility.Location</td>
+                            <td>
+                                @if (facility.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (facility.IsActive)
+                                {
+                                    <form asp-action="Deactivate" asp-route-id="@facility.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                aria-label="Deactivate @facility.Name">Deactivate</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
