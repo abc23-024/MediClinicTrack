@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using MediClinicTrack.Models; // Patient o koo
+using MediClinicTrack.Models;
 
 namespace MediClinicTrack.Data
 {
@@ -11,24 +11,42 @@ namespace MediClinicTrack.Data
         {
         }
 
-        
         public DbSet<Patient> Patients { get; set; }
 
-        //Patient table rules: IdType + IdNumber must be unique, one-to-one relationship with ApplicationUser
+        public DbSet<Facility> Facilities { get; set; }
+        public DbSet<Practitioner> Practitioners { get; set; }
+        public DbSet<WorkingHours> WorkingHours { get; set; }
+
+        public DbSet<AuditEntry> AuditEntries { get; set; }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
             base.OnModelCreating(builder);
 
-            
+            // Your Patient Table Rules
             builder.Entity<Patient>()
                 .HasIndex(p => new { p.IdType, p.IdNumber })
                 .IsUnique();
 
-            // Rule: One-to-one relationship
             builder.Entity<Patient>()
                 .HasOne(p => p.ApplicationUser)
                 .WithOne()
-                .HasForeignKey<Patient>(p => p.ApplicationUserId);
+                .HasForeignKey<Patient>(p => p.ApplicationUserId)
+                // Deleting a user must not silently delete their patient record (US08-3:
+                // accounts with history are deactivated, not deleted).
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // Audit log: newest first is the usual question, so index the time.
+            // Restrict: deleting an account must never wipe its history.
+            builder.Entity<AuditEntry>(e =>
+            {
+                e.HasIndex(a => a.OccurredAt);
+                e.Property(a => a.Action).HasConversion<string>().HasMaxLength(40);
+                e.HasOne(a => a.ActorUser).WithMany().HasForeignKey(a => a.ActorUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(a => a.TargetUser).WithMany().HasForeignKey(a => a.TargetUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
         }
     }
 }

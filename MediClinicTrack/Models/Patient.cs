@@ -9,7 +9,6 @@ namespace MediClinicTrack.Models
         public int Id { get; set; }
 
         [Required]
-<<<<<<< HEAD
         public string FullName { get; set; }
 
         [Required]
@@ -27,7 +26,6 @@ namespace MediClinicTrack.Models
         // One-to-one relationship with ApplicationUser
         public string ApplicationUserId { get; set; }
         public ApplicationUser ApplicationUser { get; set; }
-=======
         [StringLength(200)]
         public string FullName { get; set; } = string.Empty;
 
@@ -50,6 +48,6 @@ namespace MediClinicTrack.Models
         // One-to-one relationship with ApplicationUser
         public string ApplicationUserId { get; set; } = string.Empty;
         public ApplicationUser ApplicationUser { get; set; } = null!;
->>>>>>> 84a2a973845647563f92712270d5513484148245
+
     }
 }
