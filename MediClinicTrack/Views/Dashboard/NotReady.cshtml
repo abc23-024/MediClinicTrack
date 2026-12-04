@@ -15,6 +15,11 @@
 <h1 class="auth-title">Hello, @User.Identity?.Name</h1>
 <p class="auth-subtitle">Your appointments and follow-ups will appear here when the patient dashboard is built.</p>
 
+<p class="d-grid gap-2">
+    <a asp-controller="AppointmentRequests" asp-action="Create" class="btn btn-primary btn-auth">Request an appointment</a>
+    <a asp-controller="AppointmentRequests" asp-action="Index" class="btn btn-primary btn-auth">My requests</a>
+</p>
+
 <form asp-area="Identity" asp-page="/Account/Logout" method="post"
       asp-route-returnUrl="@Url.Page("/Account/Logout", new { area = "Identity" })">
     <button type="submit" class="btn btn-primary btn-auth">

@@ -18,6 +18,19 @@ namespace MediClinicTrack.Controllers
             _db = db;
         }
 
+        // Task 2.5: the patient's own requests, newest first.
+        [HttpGet]
+        public async Task<IActionResult> Index()
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var requests = await _db.AppointmentRequests
+                .Include(r => r.Facility)
+                .Where(r => r.Patient.ApplicationUserId == userId)
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync();
+            return View(requests);
+        }
+
         [HttpGet]
         public async Task<IActionResult> Create()
         {
