@@ -1,0 +1,51 @@
+@model SetupLinkViewModel
+@{
+    ViewData["Title"] = "Set-password link";
+}
+
+<partial name="_BackButton" model="@("Back to admin dashboard")" />
+
+@if (ViewData["StatusMessage"] is string status && status.Length > 0)
+{
+    <div class="alert alert-success" role="status">@status</div>
+}
+@if (ViewData["ErrorMessage"] is string error && error.Length > 0)
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+
+<div class="dash-header">
+    <h1 class="h2 mb-1">Set-password link</h1>
+    <p class="mb-0">Send this link to the staff member so they can choose their own password.</p>
+</div>
+
+<div class="dash-panel form-panel">
+    <dl class="row mb-4">
+        <dt class="col-sm-3">Name</dt>
+        <dd class="col-sm-9">@Model.DisplayName</dd>
+        <dt class="col-sm-3">Work email</dt>
+        <dd class="col-sm-9 text-break" id="staff-email">@Model.Email</dd>
+        <dt class="col-sm-3">Role</dt>
+        <dd class="col-sm-9">@Model.Role</dd>
+    </dl>
+
+    @if (Model.Link is not null && Model.ExpiresAt is not null)
+    {
+        <partial name="_OneTimeLink" model="Model" />
+    }
+    else if (Model.CanMakeNewLink)
+    {
+        <p>The link is shown only once, when it is made. If the staff member didn't get it, or it has expired, make a new one. The old link will stop working.</p>
+    }
+    else
+    {
+        <p class="mb-0">This staff member has already set their password, or the account is deactivated, so no link is needed.</p>
+    }
+
+    @if (Model.CanMakeNewLink)
+    {
+        <form asp-action="NewSetupLink" asp-route-id="@Model.UserId" method="post" class="mt-4">
+            <button type="submit" class="btn btn-secondary">Make a new link</button>
+        </form>
+    }
+</div>

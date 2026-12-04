@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using MediClinicTrack.Models; 
+using MediClinicTrack.Models;
 
 namespace MediClinicTrack.Data
 {
@@ -12,11 +12,11 @@ namespace MediClinicTrack.Data
         }
 
         public DbSet<Patient> Patients { get; set; }
-        
-        // ADD THESE THREE LINES HERE:
         public DbSet<Facility> Facilities { get; set; }
         public DbSet<Practitioner> Practitioners { get; set; }
         public DbSet<WorkingHours> WorkingHours { get; set; }
+
+        public DbSet<AuditEntry> AuditEntries { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -26,7 +26,6 @@ namespace MediClinicTrack.Data
                 .HasIndex(p => new { p.IdType, p.IdNumber })
                 .IsUnique();
 
-            // Rule: One-to-one relationship
             builder.Entity<Patient>()
                 .HasOne(p => p.ApplicationUser)
                 .WithOne()

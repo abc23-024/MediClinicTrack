@@ -14,7 +14,23 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddDefaultIdentity<ApplicationUser>(o => o.SignIn.RequireConfirmedAccount = false)
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
-    .AddSignInManager<LockoutSignInManager>();
+    .AddUserManager<AppUserManager>()
+    .AddSignInManager<AppSignInManager>()
+    .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>()
+    .AddPasswordValidator<CommonPasswordValidator>()    // US07-2
+    .AddTokenProvider<SetPasswordTokenProvider>(SetPasswordTokenProvider.ProviderName);
+
+// New staff "set your password" links: valid 15 minutes, one use (see SetPasswordTokenProvider).
+builder.Services.Configure<SetPasswordTokenProviderOptions>(o =>
+{
+    o.Name = SetPasswordTokenProvider.ProviderName;
+    o.TokenLifespan = TimeSpan.FromMinutes(15);
+});
+
+// US06-5 / US07-3 / US08-2: re-check the user on every request, so a role change,
+// deactivation or logout takes effect at the next request instead of after 30 minutes.
+builder.Services.Configure<SecurityStampValidatorOptions>(o =>
+    o.ValidationInterval = TimeSpan.Zero);
 
 // US07 / US01 acceptance criteria: password, lockout and account rules
 builder.Services.Configure<IdentityOptions>(o =>
@@ -43,6 +59,14 @@ builder.Services.Configure<DataProtectionTokenProviderOptions>(o =>
 // US07: bcrypt instead of the default PBKDF2 hasher
 builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, BcryptPasswordHasher>();
 
+// App services (rules and queries live here, not in controllers)
+builder.Services.AddScoped<MediClinicTrack.Services.AdminDashboardService>();
+builder.Services.AddScoped<MediClinicTrack.Services.StaffDashboardService>();
+builder.Services.AddScoped<MediClinicTrack.Services.PatientRegistrationService>();
+builder.Services.AddScoped<MediClinicTrack.Services.StaffAccountService>();
+builder.Services.AddScoped<MediClinicTrack.Services.AuditService>();
+builder.Services.AddSingleton<MediClinicTrack.Services.AccessMatrixService>();
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -69,6 +93,7 @@ app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseAuthentication();
+app.UseMiddleware<MustChangePasswordMiddleware>();
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -82,3 +107,6 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 app.Run();
+
+// Lets the test project (MediClinicTrack.Tests) start the app.
+public partial class Program { }

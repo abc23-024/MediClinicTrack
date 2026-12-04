@@ -1,0 +1,112 @@
+@model RegisterPatientViewModel
+@{
+    ViewData["Title"] = "Register a patient";
+    var idTypes = (string[])ViewData["IdTypes"]!;
+    var today = DateTime.UtcNow.ToString("yyyy-MM-dd");
+}
+
+<div class="dash-header d-flex gap-3 align-items-start">
+    <span class="stat-icon d-none d-sm-flex"><partial name="_Icon" model="@("user-plus")" /></span>
+    <div>
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            <span class="chip chip-soft">Front desk</span>
+            <span class="chip chip-teal">Walk-in intake</span>
+        </div>
+        <h1 class="h2 mb-1">Register a patient</h1>
+        <p class="mb-0">Creates the patient record and their login. All fields are required unless marked optional.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+<div class="col-xl-8">
+<form asp-action="Register" method="post" class="dash-panel form-panel" novalidate>
+    @* Errors that don't belong to one field (rare). Field errors show next to each field. *@
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+    <fieldset class="mb-4">
+        <legend class="h5">Patient details</legend>
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="FullName" class="form-label"></label>
+                <input asp-for="FullName" class="form-control" autocomplete="off" aria-describedby="FullName-error" />
+                <span asp-validation-for="FullName" id="FullName-error" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12 col-md-4">
+                <label asp-for="IdType" class="form-label"></label>
+                <select asp-for="IdType" class="form-select" aria-describedby="IdType-error">
+                    <option value="">Choose…</option>
+                    @foreach (var t in idTypes)
+                    {
+                        <option value="@t">@t</option>
+                    }
+                </select>
+                <span asp-validation-for="IdType" id="IdType-error" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12 col-md-8">
+                <label asp-for="IdNumber" class="form-label"></label>
+                <input asp-for="IdNumber" class="form-control" autocomplete="off" aria-describedby="IdNumber-hint IdNumber-error" />
+                <div class="form-text" id="IdNumber-hint">National ID: exactly 9 digits. Passport: as printed in the passport.</div>
+                <span asp-validation-for="IdNumber" id="IdNumber-error" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <label asp-for="DateOfBirth" class="form-label"></label>
+                <input asp-for="DateOfBirth" type="date" asp-format="{0:yyyy-MM-dd}" max="@today"
+                       class="form-control" aria-describedby="DateOfBirth-error" />
+                <span asp-validation-for="DateOfBirth" id="DateOfBirth-error" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <label asp-for="MobileNumber" class="form-label"></label>
+                <input asp-for="MobileNumber" type="tel" class="form-control" autocomplete="off" aria-describedby="MobileNumber-hint MobileNumber-error" />
+                <div class="form-text" id="MobileNumber-hint">For example 71234567.</div>
+                <span asp-validation-for="MobileNumber" id="MobileNumber-error" class="text-danger small"></span>
+            </div>
+        </div>
+    </fieldset>
+
+    <fieldset class="mb-4">
+        <legend class="h5">Login account</legend>
+        <p class="small" id="password-hint">
+            No password is needed here. Next you'll get a one-time link to send the patient.
+            They open it to choose their own password, so nobody at the desk ever knows it.
+        </p>
+        <div class="row g-3">
+            <div class="col-12">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" autocomplete="off" aria-describedby="password-hint Email-error" />
+                <span asp-validation-for="Email" id="Email-error" class="text-danger small"></span>
+            </div>
+        </div>
+    </fieldset>
+
+    <div class="d-flex flex-column flex-sm-row gap-2">
+        <button type="submit" class="btn btn-primary">Register patient</button>
+        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+</div>
+
+<aside class="col-xl-4" aria-labelledby="checks-heading">
+    <div class="dash-panel">
+        <div class="panel-head">
+            <h2 id="checks-heading" class="h5 mb-0">What gets checked</h2>
+            <span class="stat-icon teal"><partial name="_Icon" model="@("shield")" /></span>
+        </div>
+        <ul class="small mb-4">
+            <li class="mb-2"><strong>National ID</strong> must be exactly 9 digits.</li>
+            <li class="mb-2"><strong>No duplicates:</strong> the same ID type and number can't be registered twice. Spaces and lower case don't matter.</li>
+            <li class="mb-2"><strong>Date of birth</strong> can't be in the future.</li>
+            <li class="mb-2"><strong>Email</strong> can't already have an account.</li>
+            <li><strong>Password:</strong> the patient chooses their own through a one-time link that lasts 15 minutes.</li>
+        </ul>
+        <partial name="_NotBuilt" model="@(new NotBuiltPanel("Sending the link by SMS", "For now you copy the link and send it yourself. Sending it automatically by SMS needs an SMS service, which needs the team's OK."))" />
+    </div>
+</aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

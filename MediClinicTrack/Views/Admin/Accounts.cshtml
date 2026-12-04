@@ -1,0 +1,45 @@
+@model AccountListViewModel
+@{
+    var title = AccountListViewModel.Title(Model.Filter);
+    ViewData["Title"] = title;
+}
+
+<partial name="_BackButton" model="@("Back to admin dashboard")" />
+
+<div class="dash-header">
+    <span class="eyebrow">Accounts</span>
+    <h1 class="h2 mb-1">@title <span class="text-nowrap">(@Model.Accounts.Count)</span></h1>
+    <p class="mb-0">@AccountListViewModel.Description(Model.Filter)</p>
+</div>
+
+@* The four dashboard tiles as tabs, so the Admin can switch lists without going back. *@
+<nav aria-label="Account lists" class="mb-3">
+    <ul class="account-tabs list-unstyled mb-0">
+        @foreach (var f in Enum.GetValues<AccountFilter>())
+        {
+            var current = f == Model.Filter;
+            <li>
+                <a asp-action="Accounts" asp-route-show="@f" class="@(current ? "account-tab active" : "account-tab")"
+                   aria-current="@(current ? "page" : null)">
+                    @AccountListViewModel.Title(f) <span class="account-tab-count">@Model.Counts[f]</span>
+                </a>
+            </li>
+        }
+    </ul>
+</nav>
+
+<section class="dash-panel" aria-label="@title">
+    @if (Model.Accounts.Count == 0)
+    {
+        <p class="mb-0" id="accounts-empty">No accounts in this list.</p>
+    }
+    else
+    {
+        <ul class="row-list" aria-label="@title">
+            @foreach (var account in Model.Accounts)
+            {
+                <partial name="_AccountRow" model="account" />
+            }
+        </ul>
+    }
+</section>
