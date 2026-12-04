@@ -1,0 +1,14 @@
+@* Put in <head> of every layout, BEFORE the stylesheets: picks the theme before the page
+   draws, so it never flashes white first. The choice is remembered on this device only.
+   - The saved choice ("dark" / "light"), or the device's own setting if none saved.
+   data-bs-theme="dark" switches Bootstrap's dark colours; site.css adds ours.
+   The removeItem line clears the setting of the old High contrast switch (now removed). *@
+<script>
+    (function () {
+        var root = document.documentElement;
+        localStorage.removeItem("mct-high-contrast");
+        var saved = localStorage.getItem("mct-theme");
+        var deviceDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (saved === null && deviceDark)) root.setAttribute("data-bs-theme", "dark");
+    })();
+</script>

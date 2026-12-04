@@ -1,0 +1,25 @@
+@model IReadOnlyList<AuditRow>
+@* Audit log rows, newest first. Used on the Admin dashboard and the full Audit log page. *@
+
+@if (Model.Count == 0)
+{
+    <p class="mb-0" id="audit-empty">No account changes recorded yet.</p>
+}
+else
+{
+    <ol class="list-unstyled mb-0 audit-list">
+        @foreach (var row in Model)
+        {
+            <li class="audit-row" data-audit-id="@row.Id">
+                <p class="row-title mb-0">
+                    <span class="chip chip-dark">@row.Action</span>
+                    <span class="text-break">@row.Summary</span>
+                </p>
+                <p class="row-sub mb-0">
+                    By @row.ByName ·
+                    <time datetime="@row.OccurredAtUtc.ToString("O")">@row.OccurredAtUtc.ToLocalTime().ToString("d MMM yyyy, HH:mm")</time>
+                </p>
+            </li>
+        }
+    </ol>
+}

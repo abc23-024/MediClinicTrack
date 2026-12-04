@@ -1,0 +1,8 @@
+@model NotBuiltPanel
+<div class="not-built">
+    <partial name="_Icon" model="@("clock")" />
+    <div>
+        <p class="fw-semibold">@Model.Heading: not part of this prototype yet</p>
+        <p class="small">@Model.Text</p>
+    </div>
+</div>

@@ -1,0 +1,58 @@
+@model IEnumerable<MediClinicTrack.Models.Facility>
+
+@{
+    ViewData["Title"] = "Manage Facilities";
+}
+
+<h2>Manage Facilities</h2>
+
+<!-- Form to add a new facility -->
+<div class="card mb-4">
+    <div class="card-body">
+        <h4 class="card-title">Add New Facility</h4>
+        <form asp-action="Create" method="post">
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label>Facility Name</label>
+                    <input type="text" name="Name" class="form-control" required />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Location</label>
+                    <input type="text" name="Location" class="form-control" />
+                </div>
+                <div class="col-md-4 mb-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary">Add Facility</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Table showing existing facilities -->
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Location</th>
+            <th>Status</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var facility in Model)
+        {
+            <tr>
+                <td>@facility.Name</td>
+                <td>@facility.Location</td>
+                <td>
+                    @if (facility.IsActive) { <span class="badge bg-success">Active</span> }
+                    else { <span class="badge bg-danger">Inactive</span> }
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-warning">Edit</button>
+                    <button class="btn btn-sm btn-secondary">Deactivate</button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>

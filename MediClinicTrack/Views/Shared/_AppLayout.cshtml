@@ -1,0 +1,104 @@
+@using MediClinicTrack.Services
+@{
+    // Staff workspace shell (Admin, Receptionist, Clinician, Manager), from the wireframes:
+    // sidebar with this role's pages, top bar with Dark mode and who's signed in.
+    var displayName = StaffNames.DisplayName(User);
+    var role = WorkspaceNav.RoleOf(User);
+    var nav = WorkspaceNav.For(User);
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MediClinicTrack</title>
+
+    <partial name="_ThemeInit" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Lexend:wght@400;600&display=swap" rel="stylesheet" />
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="app-body">
+    <a class="skip-link visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+    <div class="app-shell">
+        @* Sidebar: always visible on large screens, a slide-out menu on phones and tablets. *@
+        <aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="app-sidebar" aria-labelledby="sidebar-label">
+            <div class="app-sidebar-top">
+                <a asp-controller="Dashboard" asp-action="Index" class="app-brand">
+                    <img src="~/img/logo.svg" alt="MediClinicTrack home" width="190" height="35" />
+                </a>
+                <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#app-sidebar" aria-label="Close menu"></button>
+            </div>
+
+            <nav class="app-nav" aria-label="Main navigation">
+                <p class="app-nav-label" id="sidebar-label">@WorkspaceNav.WorkspaceName(User)</p>
+                <ul class="list-unstyled mb-0">
+                    @foreach (var item in nav)
+                    {
+                        var active = item.Controller == currentController && item.Action == currentAction;
+                        <li>
+                            <a asp-controller="@item.Controller" asp-action="@item.Action"
+                               class="@(active ? "app-nav-link active" : "app-nav-link")" aria-current="@(active ? "page" : null)">
+                                <partial name="_Icon" model="@item.Icon" />
+                                <span>@item.Label</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+
+            <div class="app-help">
+                <partial name="_Icon" model="@("help")" />
+                <div>
+                    <p class="fw-semibold mb-0">Need help?</p>
+                    <p class="small mb-0">Contact your system administrator.</p>
+                </div>
+            </div>
+        </aside>
+
+        <div class="app-main">
+            <header class="app-topbar">
+                <button class="btn app-icon-btn d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#app-sidebar"
+                        aria-controls="app-sidebar" aria-label="Open menu">
+                    <partial name="_Icon" model="@("menu")" />
+                </button>
+
+                <div class="app-topbar-end">
+                    <partial name="_ThemeToggle" />
+
+                    <div class="user-chip">
+                        <span class="avatar avatar-sm" aria-hidden="true">@WorkspaceNav.Initials(displayName)</span>
+                        <span class="user-chip-text">
+                            <span class="user-chip-name">@displayName</span>
+                            <span class="user-chip-role">@role</span>
+                        </span>
+                    </div>
+
+                    <form asp-area="Identity" asp-page="/Account/Logout" method="post"
+                          asp-route-returnUrl="@Url.Page("/Account/Logout", new { area = "Identity" })">
+                        <button type="submit" class="btn app-icon-btn" aria-label="Sign out" title="Sign out">
+                            <partial name="_Icon" model="@("logout")" />
+                        </button>
+                    </form>
+                </div>
+            </header>
+
+            <main id="main-content" tabindex="-1" class="app-content">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

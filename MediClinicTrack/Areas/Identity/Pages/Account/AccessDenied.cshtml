@@ -1,0 +1,30 @@
+@page
+@model AccessDeniedModel
+@{
+    ViewData["Title"] = "No access";
+    Layout = "/Views/Shared/_AuthLayout.cshtml";
+}
+
+<div class="auth-alert auth-alert-error" role="alert">
+    <partial name="_Icon" model="@("shield")" />
+    <div>
+        <p class="fw-semibold">You don't have access to this page</p>
+        <p>Your role doesn't include this part of MediClinicTrack.</p>
+    </div>
+</div>
+
+<h1 class="auth-title">Access denied</h1>
+<p class="auth-subtitle">If you think you need access, ask your system administrator to check your role.</p>
+
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <a asp-area="" asp-controller="Dashboard" asp-action="Index" class="btn btn-primary btn-auth">
+        Go to my dashboard <partial name="_Icon" model="@("arrow-right")" />
+    </a>
+}
+else
+{
+    <a asp-page="./Login" class="btn btn-primary btn-auth">
+        Sign in <partial name="_Icon" model="@("arrow-right")" />
+    </a>
+}

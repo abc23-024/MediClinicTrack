@@ -1,0 +1,27 @@
+@{
+    ViewData["Title"] = "Your account";
+    Layout = "/Views/Shared/_AuthLayout.cshtml";
+}
+
+@* Holding page for patients until the patient dashboard is built. *@
+<div class="auth-alert auth-alert-info" role="status">
+    <partial name="_Icon" model="@("clock")" />
+    <div>
+        <p class="fw-semibold">You're signed in</p>
+        <p>Your patient dashboard isn't ready yet in this prototype.</p>
+    </div>
+</div>
+
+<h1 class="auth-title">Hello, @User.Identity?.Name</h1>
+<p class="auth-subtitle">Your appointments and follow-ups will appear here when the patient dashboard is built.</p>
+
+<form asp-area="Identity" asp-page="/Account/Logout" method="post"
+      asp-route-returnUrl="@Url.Page("/Account/Logout", new { area = "Identity" })">
+    <button type="submit" class="btn btn-primary btn-auth">
+        Sign out <partial name="_Icon" model="@("logout")" />
+    </button>
+</form>
+
+@section Help {
+    Questions about your record? Contact your clinic's reception.
+}
