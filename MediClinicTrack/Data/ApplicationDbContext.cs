@@ -12,6 +12,7 @@ namespace MediClinicTrack.Data
         }
 
         public DbSet<Patient> Patients { get; set; }
+        public DbSet<AppointmentRequest> AppointmentRequests { get; set; }
 
         public DbSet<Facility> Facilities { get; set; }
         public DbSet<Practitioner> Practitioners { get; set; }
@@ -35,6 +36,18 @@ namespace MediClinicTrack.Data
                 // Deleting a user must not silently delete their patient record (US08-3:
                 // accounts with history are deactivated, not deleted).
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // AppointmentRequest Table Rules (US02)
+            builder.Entity<AppointmentRequest>(e =>
+            {
+                e.HasIndex(r => r.TrackingReference)
+                    .IsUnique();
+
+                e.HasOne(r => r.Patient)
+                    .WithMany()
+                    .HasForeignKey(r => r.PatientId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
 
             // Audit log: newest first is the usual question, so index the time.
             // Restrict: deleting an account must never wipe its history.
