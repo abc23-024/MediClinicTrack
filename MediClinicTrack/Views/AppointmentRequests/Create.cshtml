@@ -1,0 +1,33 @@
+@model MediClinicTrack.Models.AppointmentRequestInput
+@{
+    ViewData["Title"] = "Request an appointment";
+}
+
+<h1>Request an appointment</h1>
+
+<form asp-action="Create" method="post" style="max-width: 600px;">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="FacilityId" class="form-label"></label>
+        <select asp-for="FacilityId" asp-items="Model.Facilities" class="form-select">
+            <option value="">Select a facility</option>
+        </select>
+        <span asp-validation-for="FacilityId" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="TargetDate" class="form-label"></label>
+        <input asp-for="TargetDate" class="form-control" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        <span asp-validation-for="TargetDate" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Reason" class="form-label"></label>
+        <textarea asp-for="Reason" class="form-control" rows="5" maxlength="500"></textarea>
+        <div class="form-text">Up to 500 characters.</div>
+        <span asp-validation-for="Reason" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Submit request</button>
+</form>

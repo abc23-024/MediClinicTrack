@@ -1,0 +1,20 @@
+@model MediClinicTrack.Models.AppointmentRequest
+@{
+    ViewData["Title"] = "Request submitted";
+}
+
+<h1>Request submitted</h1>
+<p>Thank you. Your request has been received and is waiting for review by our staff.</p>
+
+<div class="card" style="max-width: 600px;">
+    <div class="card-body">
+        <p class="mb-1">Your tracking reference</p>
+        <h2>@Model.TrackingReference</h2>
+        <p class="mb-1">Please keep this reference, as you can use it to follow your request.</p>
+        <p class="mb-0">Status: @Model.Status</p>
+        <p class="mb-0">Facility: @Model.Facility?.Name</p>
+        <p class="mb-0">Preferred date: @Model.TargetDate.ToString("dd MMM yyyy")</p>
+    </div>
+</div>
+
+<p class="mt-3"><a asp-controller="Home" asp-action="Index">Back to home</a></p>
