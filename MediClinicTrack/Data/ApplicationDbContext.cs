@@ -47,6 +47,20 @@ namespace MediClinicTrack.Data
                 e.HasOne(a => a.TargetUser).WithMany().HasForeignKey(a => a.TargetUserId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
+
+            // US03: facilities and practitioners are deactivated (IsActive = false), never
+            // deleted, so a delete must not silently wipe practitioners or their working hours.
+            builder.Entity<Practitioner>()
+                .HasOne(p => p.Facility)
+                .WithMany()
+                .HasForeignKey(p => p.FacilityId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<WorkingHours>()
+                .HasOne(w => w.Practitioner)
+                .WithMany()
+                .HasForeignKey(w => w.PractitionerId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }
