@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace MediClinicTrack.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261205001633_AddAppointments")]
+    [Migration("20261205132535_AddAppointments")]
     partial class AddAppointments
     {
         /// <inheritdoc />
@@ -112,6 +112,13 @@ namespace MediClinicTrack.Migrations
                     b.Property<DateTime>("EndTime")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<DateTime?>("OccupiedStartTime")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime(6)")
+                        .HasComputedColumnSql("CASE WHEN `Status` = 'Cancelled' THEN NULL ELSE `StartTime` END", true);
+
+                    MySqlPropertyBuilderExtensions.UseMySqlComputedColumn(b.Property<DateTime?>("OccupiedStartTime"));
+
                     b.Property<int>("PatientId")
                         .HasColumnType("int");
 
@@ -121,15 +128,28 @@ namespace MediClinicTrack.Migrations
                     b.Property<DateTime>("StartTime")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("Scheduled");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PatientId");
 
-                    b.HasIndex("PractitionerId", "StartTime")
+                    b.HasIndex("PractitionerId", "OccupiedStartTime")
                         .IsUnique()
-                        .HasDatabaseName("UX_Appointments_Practitioner_StartTime");
+                        .HasDatabaseName("UX_Appointments_Practitioner_OccupiedStartTime");
 
-                    b.ToTable("Appointments");
+                    b.HasIndex("PractitionerId", "StartTime")
+                        .HasDatabaseName("IX_Appointments_Practitioner_StartTime");
+
+                    b.ToTable("Appointments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Appointments_Status", "`Status` IN ('Scheduled', 'Completed', 'Missed', 'Cancelled')");
+                        });
                 });
 
             modelBuilder.Entity("MediClinicTrack.Models.AuditEntry", b =>

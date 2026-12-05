@@ -22,11 +22,16 @@ namespace MediClinicTrack.Migrations
                     PractitionerId = table.Column<int>(type: "int", nullable: false),
                     StartTime = table.Column<DateTime>(type: "datetime(6)", nullable: false),
                     EndTime = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
+                    CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
+                    Status = table.Column<string>(type: "varchar(20)", maxLength: 20, nullable: false, defaultValue: "Scheduled")
+                        .Annotation("MySql:CharSet", "utf8mb4"),
+                    OccupiedStartTime = table.Column<DateTime>(type: "datetime(6)", nullable: true, computedColumnSql: "CASE WHEN `Status` = 'Cancelled' THEN NULL ELSE `StartTime` END", stored: true)
+                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.ComputedColumn)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Appointments", x => x.Id);
+                    table.CheckConstraint("CK_Appointments_Status", "`Status` IN ('Scheduled', 'Completed', 'Missed', 'Cancelled')");
                     table.ForeignKey(
                         name: "FK_Appointments_Patients_PatientId",
                         column: x => x.PatientId,
@@ -48,9 +53,14 @@ namespace MediClinicTrack.Migrations
                 column: "PatientId");
 
             migrationBuilder.CreateIndex(
-                name: "UX_Appointments_Practitioner_StartTime",
+                name: "IX_Appointments_Practitioner_StartTime",
                 table: "Appointments",
-                columns: new[] { "PractitionerId", "StartTime" },
+                columns: new[] { "PractitionerId", "StartTime" });
+
+            migrationBuilder.CreateIndex(
+                name: "UX_Appointments_Practitioner_OccupiedStartTime",
+                table: "Appointments",
+                columns: new[] { "PractitionerId", "OccupiedStartTime" },
                 unique: true);
         }
 
