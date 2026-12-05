@@ -63,30 +63,65 @@ namespace MediClinicTrack.Data
                 .HasForeignKey(w => w.PractitionerId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // US04.1: Prevent duplicate bookings for the same
-            // practitioner and appointment start time.
+            // US04.1: Prevent duplicate bookings for the same practitioner and appointment start time.
             builder.Entity<Appointment>(e =>
             {
+                // Configure appointment status.
+                e.Property(a => a.Status)
+                    .HasMaxLength(20)
+                    .IsRequired()
+                    .HasDefaultValue(AppointmentStatuses.Scheduled);
+
+                // Cancelled appointments do not occupy booking slots.
+                // MySQL allows multiple NULL values in a unique index.
+                e.Property(a => a.OccupiedStartTime)
+                    .HasComputedColumnSql(
+                        "CASE WHEN `Status` = 'Cancelled' " +
+                        "THEN NULL ELSE `StartTime` END",
+                        stored: true);
+
+                // Prevent duplicate non-cancelled appointments
+                // for the same practitioner and start time.
+                e.HasIndex(a => new
+                {
+                    a.PractitionerId,
+                    a.OccupiedStartTime
+                })
+                .IsUnique()
+                .HasDatabaseName(
+                    "UX_Appointments_Practitioner_OccupiedStartTime");
+
+                // Non-unique index for efficient schedule queries.
                 e.HasIndex(a => new
                 {
                     a.PractitionerId,
                     a.StartTime
                 })
-                .IsUnique()
+                .IsUnique(false)
                 .HasDatabaseName(
-                    "UX_Appointments_Practitioner_StartTime");
+                    "IX_Appointments_Practitioner_StartTime");
 
+                // Restrict appointment status to supported values.
+                e.ToTable("Appointments", table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_Appointments_Status",
+                        "`Status` IN ('Scheduled', 'Completed', " +
+                        "'Missed', 'Cancelled')");
+                });
+
+                // Existing patient relationship - unchanged.
                 e.HasOne(a => a.Patient)
                     .WithMany()
                     .HasForeignKey(a => a.PatientId)
                     .OnDelete(DeleteBehavior.Restrict);
 
+                // Existing practitioner relationship - unchanged.
                 e.HasOne(a => a.Practitioner)
                     .WithMany()
                     .HasForeignKey(a => a.PractitionerId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
-
         }
     }
 }
