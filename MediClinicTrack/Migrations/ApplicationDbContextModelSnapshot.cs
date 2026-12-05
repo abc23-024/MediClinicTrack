@@ -149,6 +149,58 @@ namespace MediClinicTrack.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MediClinicTrack.Models.AppointmentRequest", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("FacilityId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PatientId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("Pending");
+
+                    b.Property<DateOnly>("TargetDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("TrackingReference")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FacilityId");
+
+                    b.HasIndex("PatientId");
+
+                    b.HasIndex("TrackingReference")
+                        .IsUnique();
+
+                    b.ToTable("AppointmentRequests", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AppointmentRequests_Status", "`Status` IN ('Pending', 'Booked', 'Declined', 'Cancelled')");
+                        });
+                });
+
             modelBuilder.Entity("MediClinicTrack.Models.AuditEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -473,6 +525,25 @@ namespace MediClinicTrack.Migrations
                     b.Navigation("Patient");
 
                     b.Navigation("Practitioner");
+                });
+
+            modelBuilder.Entity("MediClinicTrack.Models.AppointmentRequest", b =>
+                {
+                    b.HasOne("MediClinicTrack.Models.Facility", "Facility")
+                        .WithMany()
+                        .HasForeignKey("FacilityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MediClinicTrack.Models.Patient", "Patient")
+                        .WithMany()
+                        .HasForeignKey("PatientId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Facility");
+
+                    b.Navigation("Patient");
                 });
 
             modelBuilder.Entity("MediClinicTrack.Models.AuditEntry", b =>
