@@ -16,6 +16,7 @@ namespace MediClinicTrack.Data
         public DbSet<Facility> Facilities { get; set; }
         public DbSet<Practitioner> Practitioners { get; set; }
         public DbSet<WorkingHours> WorkingHours { get; set; }
+        public DbSet<Appointment> Appointments { get; set; } //for the Appointments
 
         public DbSet<AuditEntry> AuditEntries { get; set; }
 
@@ -61,6 +62,31 @@ namespace MediClinicTrack.Data
                 .WithMany()
                 .HasForeignKey(w => w.PractitionerId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // US04.1: Prevent duplicate bookings for the same
+            // practitioner and appointment start time.
+            builder.Entity<Appointment>(e =>
+            {
+                e.HasIndex(a => new
+                {
+                    a.PractitionerId,
+                    a.StartTime
+                })
+                .IsUnique()
+                .HasDatabaseName(
+                    "UX_Appointments_Practitioner_StartTime");
+
+                e.HasOne(a => a.Patient)
+                    .WithMany()
+                    .HasForeignKey(a => a.PatientId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(a => a.Practitioner)
+                    .WithMany()
+                    .HasForeignKey(a => a.PractitionerId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
         }
     }
 }
