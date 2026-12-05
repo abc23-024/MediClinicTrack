@@ -1,0 +1,107 @@
+@using MediClinicTrack.Services
+@model WorkingHoursPageViewModel
+@{
+    ViewData["Title"] = "Working hours";
+}
+
+<div class="dash-header">
+    <a asp-action="Index" class="d-inline-block mb-2">&larr; Back to practitioners</a>
+    <h1 class="h2 mb-1">Working hours: @Model.PractitionerName</h1>
+    <p class="mb-0">
+        @Model.FacilityName
+        @if (!Model.PractitionerIsActive)
+        {
+            <span class="badge bg-secondary ms-1">Inactive</span>
+        }
+    </p>
+</div>
+
+@if (Model.PractitionerIsActive)
+{
+    <form asp-action="AddHours" asp-route-id="@Model.PractitionerId" method="post" class="dash-panel form-panel mb-4" novalidate aria-labelledby="add-heading">
+        <h2 id="add-heading" class="h5 mb-1">Add working hours</h2>
+        <p class="small mb-3">The slot length must divide the time evenly, e.g. 08:00 to 12:00 in 20-minute slots.</p>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+        <div class="row g-3">
+            <div class="col-12 col-sm-6 col-md-3">
+                <label asp-for="Form.DayOfWeek" class="form-label">Day</label>
+                <select asp-for="Form.DayOfWeek" class="form-select" aria-describedby="Form_DayOfWeek-error">
+                    <option value="">Choose a day</option>
+                    @foreach (var day in PractitionerService.DaysMondayFirst)
+                    {
+                        <option value="@day">@day</option>
+                    }
+                </select>
+                <span asp-validation-for="Form.DayOfWeek" id="Form_DayOfWeek-error" class="text-danger small"></span>
+            </div>
+            <div class="col-6 col-md-2">
+                <label asp-for="Form.StartTime" class="form-label">Start time</label>
+                <input asp-for="Form.StartTime" type="time" asp-format="{0:hh\:mm}" class="form-control" aria-describedby="Form_StartTime-error" />
+                <span asp-validation-for="Form.StartTime" id="Form_StartTime-error" class="text-danger small"></span>
+            </div>
+            <div class="col-6 col-md-2">
+                <label asp-for="Form.EndTime" class="form-label">End time</label>
+                <input asp-for="Form.EndTime" type="time" asp-format="{0:hh\:mm}" class="form-control" aria-describedby="Form_EndTime-error" />
+                <span asp-validation-for="Form.EndTime" id="Form_EndTime-error" class="text-danger small"></span>
+            </div>
+            <div class="col-12 col-sm-6 col-md-3">
+                <label asp-for="Form.SlotLengthMinutes" class="form-label">Slot length (minutes)</label>
+                <input asp-for="Form.SlotLengthMinutes" type="number" min="10" max="120" class="form-control" aria-describedby="Form_SlotLengthMinutes-error" />
+                <span asp-validation-for="Form.SlotLengthMinutes" id="Form_SlotLengthMinutes-error" class="text-danger small"></span>
+            </div>
+            <div class="col-12 col-md-2 d-flex align-items-md-end">
+                <button type="submit" class="btn btn-primary w-100">Add hours</button>
+            </div>
+        </div>
+    </form>
+}
+else
+{
+    <p class="alert alert-secondary" id="practitioner-inactive">This practitioner is deactivated, so no new working hours can be added.</p>
+}
+
+<section class="dash-panel" aria-labelledby="list-heading">
+    <h2 id="list-heading" class="h5 mb-3">Weekly hours</h2>
+    @if (Model.Rows.Count == 0)
+    {
+        <p class="mb-0" id="hours-empty">No working hours yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Day</th>
+                        <th scope="col">Start</th>
+                        <th scope="col">End</th>
+                        <th scope="col">Slot length</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <td>@row.Day</td>
+                            <td>@row.Start.ToString(@"hh\:mm")</td>
+                            <td>@row.End.ToString(@"hh\:mm")</td>
+                            <td>@row.SlotLengthMinutes min</td>
+                            <td class="text-end">
+                                @* Opens the confirm page; nothing is removed until "Yes, remove" there. *@
+                                <a asp-action="RemoveHours" asp-route-id="@Model.PractitionerId" asp-route-hoursId="@row.Id"
+                                   class="btn btn-sm btn-outline-danger"
+                                   aria-label="Remove @row.Day @row.Start.ToString(@"hh\:mm") to @row.End.ToString(@"hh\:mm")">Remove</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

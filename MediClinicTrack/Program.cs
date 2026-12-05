@@ -65,6 +65,7 @@ builder.Services.AddScoped<MediClinicTrack.Services.StaffDashboardService>();
 builder.Services.AddScoped<MediClinicTrack.Services.PatientRegistrationService>();
 builder.Services.AddScoped<MediClinicTrack.Services.StaffAccountService>();
 builder.Services.AddScoped<MediClinicTrack.Services.AuditService>();
+builder.Services.AddScoped<MediClinicTrack.Services.PractitionerService>();
 builder.Services.AddSingleton<MediClinicTrack.Services.AccessMatrixService>();
 
 builder.Services.AddControllersWithViews();
