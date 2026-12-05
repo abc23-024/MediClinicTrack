@@ -75,6 +75,9 @@ builder.Services.AddSingleton<TimeProvider>(
 builder.Services.AddSingleton<
     MediClinicTrack.Services.ClinicTime>();
 
+builder.Services.AddScoped<
+    MediClinicTrack.Services.SlotService>();
+
 // US02: patient appointment requests.
 builder.Services.AddScoped<MediClinicTrack.Services.AppointmentRequestService>();
 
