@@ -1,0 +1,104 @@
+@model PractitionerIndexViewModel
+@{
+    ViewData["Title"] = "Manage practitioners";
+}
+
+<div class="dash-header">
+    <h1 class="h2 mb-1">Manage practitioners</h1>
+    <p class="mb-0">Clinicians who see patients at each facility. Practitioners are deactivated, never deleted.</p>
+</div>
+
+<form asp-action="Create" method="post" class="dash-panel form-panel mb-4" novalidate aria-labelledby="add-heading">
+    <h2 id="add-heading" class="h5 mb-3">Add new practitioner</h2>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+    @if (Model.ActiveFacilities.Count == 0)
+    {
+        <p class="alert alert-warning" id="no-active-facilities">
+            There are no active facilities yet. <a asp-controller="Facility" asp-action="Index">Add a facility</a> first.
+        </p>
+    }
+
+    <div class="row g-3">
+        <div class="col-12 col-md-4">
+            <label asp-for="Form.FullName" class="form-label">Full name</label>
+            <input asp-for="Form.FullName" class="form-control" autocomplete="off" aria-describedby="Form_FullName-error" />
+            <span asp-validation-for="Form.FullName" id="Form_FullName-error" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-md-3">
+            <label asp-for="Form.Specialty" class="form-label">Specialty</label>
+            <input asp-for="Form.Specialty" class="form-control" autocomplete="off" aria-describedby="Form_Specialty-error" />
+            <span asp-validation-for="Form.Specialty" id="Form_Specialty-error" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-md-3">
+            <label asp-for="Form.FacilityId" class="form-label">Facility</label>
+            <select asp-for="Form.FacilityId" class="form-select" aria-describedby="Form_FacilityId-error"
+                    asp-items="@(new SelectList(Model.ActiveFacilities, nameof(FacilityOption.Id), nameof(FacilityOption.Name)))">
+                <option value="">Choose a facility</option>
+            </select>
+            <span asp-validation-for="Form.FacilityId" id="Form_FacilityId-error" class="text-danger small"></span>
+        </div>
+        <div class="col-12 col-md-2 d-flex align-items-md-end">
+            <button type="submit" class="btn btn-primary w-100">Add practitioner</button>
+        </div>
+    </div>
+</form>
+
+<section class="dash-panel" aria-labelledby="list-heading">
+    <h2 id="list-heading" class="h5 mb-3">Practitioners</h2>
+    @if (Model.Practitioners.Count == 0)
+    {
+        <p class="mb-0" id="practitioners-empty">No practitioners yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Specialty</th>
+                        <th scope="col">Facility</th>
+                        <th scope="col">Status</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var practitioner in Model.Practitioners)
+                    {
+                        <tr>
+                            <td>@practitioner.FullName</td>
+                            <td>@practitioner.Specialty</td>
+                            <td>@practitioner.FacilityName</td>
+                            <td>
+                                @if (practitioner.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Hours" asp-route-id="@practitioner.Id" class="btn btn-sm btn-outline-primary"
+                                   aria-label="Working hours for @practitioner.FullName">Working hours</a>
+                                @if (practitioner.IsActive)
+                                {
+                                    <form asp-action="Deactivate" asp-route-id="@practitioner.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                aria-label="Deactivate @practitioner.FullName">Deactivate</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

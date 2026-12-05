@@ -1,0 +1,21 @@
+@model RemoveHoursViewModel
+@{
+    ViewData["Title"] = "Remove working hours";
+    var period = $"{Model.Day} {Model.Start:hh\\:mm} to {Model.End:hh\\:mm}";
+}
+
+<div class="dash-header">
+    <h1 class="h2 mb-1">Remove working hours?</h1>
+    <p class="mb-0">@Model.PractitionerName</p>
+</div>
+
+<section class="dash-panel form-panel" aria-labelledby="confirm-heading">
+    <h2 id="confirm-heading" class="h5 mb-2">@period</h2>
+    <p>@Model.SlotLengthMinutes-minute slots. This removes these hours for good. Other hours are not changed.</p>
+
+    <form asp-action="RemoveHours" asp-route-id="@Model.PractitionerId" method="post" class="d-flex flex-wrap gap-2">
+        <input type="hidden" name="hoursId" value="@Model.HoursId" />
+        <button type="submit" class="btn btn-danger" id="confirm-remove">Yes, remove</button>
+        <a asp-action="Hours" asp-route-id="@Model.PractitionerId" class="btn btn-outline-secondary">Cancel, keep them</a>
+    </form>
+</section>
