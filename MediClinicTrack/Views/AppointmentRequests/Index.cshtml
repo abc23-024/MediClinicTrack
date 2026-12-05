@@ -1,0 +1,41 @@
+@model List<MediClinicTrack.Models.AppointmentRequest>
+@{
+    ViewData["Title"] = "My requests";
+}
+
+<h1>My requests</h1>
+
+@if (!Model.Any())
+{
+    <p>You have not made any requests yet.</p>
+}
+else
+{
+    <div style="overflow-x: auto;">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Reference</th>
+                    <th>Facility</th>
+                    <th>Preferred date</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td>@r.TrackingReference</td>
+                        <td>@r.Facility?.Name</td>
+                        <td>@r.TargetDate.ToString("dd MMM yyyy")</td>
+                        <td>@r.Status</td>
+                        <td>@r.CreatedAt.ToString("dd MMM yyyy")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<a asp-action="Create" class="btn btn-primary">Request an appointment</a>
