@@ -1,0 +1,43 @@
+@model MediClinicTrack.Models.AppointmentRequestInput
+@{
+    ViewData["Title"] = "Request an appointment";
+}
+
+<h1>Request an appointment</h1>
+<p>Choose a clinic and a day within the next 90 days. Reception will contact you to confirm a time.</p>
+
+<form asp-action="Create" method="post" style="max-width: 600px;" novalidate>
+    <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+    <div class="mb-3">
+        <label asp-for="FacilityId" class="form-label"></label>
+        <select asp-for="FacilityId" asp-items="Model.Facilities" class="form-select"
+                aria-describedby="FacilityId-error">
+            <option value="">Select a facility</option>
+        </select>
+        <span asp-validation-for="FacilityId" id="FacilityId-error" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="TargetDate" class="form-label"></label>
+        <input asp-for="TargetDate" class="form-control"
+               min="@Model.EarliestDate.ToString("yyyy-MM-dd")"
+               max="@Model.LatestDate.ToString("yyyy-MM-dd")"
+               aria-describedby="TargetDate-help TargetDate-error" />
+        <div id="TargetDate-help" class="form-text">
+            From today up to @Model.LatestDate.ToString("dd MMM yyyy").
+        </div>
+        <span asp-validation-for="TargetDate" id="TargetDate-error" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Reason" class="form-label"></label>
+        <textarea asp-for="Reason" class="form-control" rows="5" maxlength="500"
+                  aria-describedby="Reason-help Reason-error"></textarea>
+        <div id="Reason-help" class="form-text">Up to 500 characters.</div>
+        <span asp-validation-for="Reason" id="Reason-error" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Submit request</button>
+    <a asp-action="Index" class="btn btn-link">My requests</a>
+</form>

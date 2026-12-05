@@ -17,6 +17,7 @@ namespace MediClinicTrack.Data
         public DbSet<Practitioner> Practitioners { get; set; }
         public DbSet<WorkingHours> WorkingHours { get; set; }
         public DbSet<Appointment> Appointments { get; set; } //for the Appointments
+        public DbSet<AppointmentRequest> AppointmentRequests { get; set; }
 
         public DbSet<AuditEntry> AuditEntries { get; set; }
 
@@ -120,6 +121,38 @@ namespace MediClinicTrack.Data
                 e.HasOne(a => a.Practitioner)
                     .WithMany()
                     .HasForeignKey(a => a.PractitionerId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // US02: appointment requests (original table by Munashe, PR #22).
+            builder.Entity<AppointmentRequest>(e =>
+            {
+                // Patients quote this at reception, so it must point to one request only.
+                e.HasIndex(r => r.TrackingReference).IsUnique();
+
+                e.Property(r => r.Status)
+                    .HasMaxLength(20)
+                    .IsRequired()
+                    .HasDefaultValue(AppointmentRequestStatuses.Pending);
+
+                // Restrict request status to supported values (same style as Appointments).
+                e.ToTable("AppointmentRequests", table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_AppointmentRequests_Status",
+                        "`Status` IN ('Pending', 'Booked', 'Declined', 'Cancelled')");
+                });
+
+                // Restrict: patients and facilities are deactivated, never deleted, and
+                // deleting one must not silently wipe request history.
+                e.HasOne(r => r.Patient)
+                    .WithMany()
+                    .HasForeignKey(r => r.PatientId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                e.HasOne(r => r.Facility)
+                    .WithMany()
+                    .HasForeignKey(r => r.FacilityId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
         }
