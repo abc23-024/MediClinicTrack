@@ -17,6 +17,22 @@ jobs:
     name: build
     runs-on: ubuntu-latest
 
+    # Throwaway MySQL for the migration check below. It only exists for the
+    # length of the CI run, so this password is not a real secret.
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci_only_password
+          MYSQL_DATABASE: mediclinictrack_ci
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pci_only_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -31,6 +47,18 @@ jobs:
 
       - name: Build application
         run: dotnet build --configuration Release --no-restore
+
+      # The tests use an in-memory database, so they never run the migrations.
+      # This applies every migration to an empty MySQL database (catches a
+      # migration that fails on MySQL), then checks that no model change is
+      # missing its migration.
+      - name: Apply all migrations to an empty MySQL database
+        env:
+          ConnectionStrings__DefaultConnection: "Server=127.0.0.1;Port=3306;Database=mediclinictrack_ci;User=root;Password=ci_only_password;"
+        run: |
+          dotnet tool install --global dotnet-ef --version 9.0.23
+          dotnet ef database update --project MediClinicTrack --configuration Release --no-build
+          dotnet ef migrations has-pending-model-changes --project MediClinicTrack --configuration Release --no-build
 
       - name: Run tests
         run: dotnet test --configuration Release --no-build
