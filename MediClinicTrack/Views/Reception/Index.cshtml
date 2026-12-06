@@ -83,7 +83,8 @@
         <section class="dash-panel" aria-labelledby="schedule-heading">
             <span class="eyebrow">Daily clinic schedule</span>
             <h2 id="schedule-heading" class="h5 mb-3">Today's appointments</h2>
-            <partial name="_NotBuilt" model="@(new NotBuiltPanel("Appointment booking", "Booking, check-in and open slots need an appointments table, which the team hasn't agreed yet."))" />
+            <p>See each practitioner's free and booked slots for any day.</p>
+            <a asp-controller="Schedule" asp-action="Index" class="btn btn-primary">Open daily schedule</a>
         </section>
 
         <section class="dash-panel" aria-labelledby="followup-heading">

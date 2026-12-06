@@ -1,0 +1,106 @@
+@using MediClinicTrack.Services
+@model ScheduleBoardViewModel
+
+@if (Model.Facilities.Count == 0)
+{
+    <p class="schedule-empty">No practitioners are scheduled to work on @Model.Date.ToString("dddd d MMMM yyyy").</p>
+}
+else
+{
+    <p class="small mb-3">
+        <strong>@Model.FreeCount</strong> free ·
+        <strong>@Model.BookedCount</strong> booked ·
+        <strong>@Model.UnavailableCount</strong> unavailable
+    </p>
+
+    @foreach (var facility in Model.Facilities)
+    {
+        var headingId = $"facility-{facility.FacilityId}";
+        <section class="schedule-facility mb-4" aria-labelledby="@headingId">
+            <h2 id="@headingId" class="h5 mb-2">
+                @facility.FacilityName
+                @if (!string.IsNullOrWhiteSpace(facility.Location))
+                {
+                    <span class="schedule-location"> · @facility.Location</span>
+                }
+            </h2>
+
+            <div class="table-responsive schedule-scroll" tabindex="0" role="region" aria-labelledby="@headingId">
+                <table class="table schedule-table">
+                    <caption class="visually-hidden">
+                        Appointments at @facility.FacilityName on @Model.Date.ToString("d MMMM yyyy").
+                        Each column is a practitioner and each row is a time slot.
+                    </caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Time</th>
+                            @foreach (var column in facility.Columns)
+                            {
+                                <th scope="col">
+                                    @column.FullName
+                                    @if (!string.IsNullOrWhiteSpace(column.Specialty))
+                                    {
+                                        <span class="d-block small fw-normal">@column.Specialty</span>
+                                    }
+                                    @if (!column.IsActive)
+                                    {
+                                        <span class="d-block small fw-normal">(inactive)</span>
+                                    }
+                                </th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var time in facility.Times)
+                        {
+                            <tr>
+                                <th scope="row">@time.ToString("HH:mm")</th>
+                                @foreach (var column in facility.Columns)
+                                {
+                                    var cell = column.Cells.TryGetValue(time, out var found) ? found : ScheduleCell.None;
+                                    switch (cell.State)
+                                    {
+                                        case CellState.Free:
+                                            <td class="slot slot-free">
+                                                <span aria-hidden="true">&#9675;</span>
+                                                <span class="slot-label">Free</span>
+                                            </td>
+                                            break;
+                                        case CellState.Booked:
+                                            <td class="slot slot-booked">
+                                                <span aria-hidden="true">&#9679;</span>
+                                                <span class="slot-label">Booked</span>
+                                                <span class="slot-detail">@cell.PatientName</span>
+                                                @if (!string.IsNullOrEmpty(cell.AppointmentStatus) && cell.AppointmentStatus != "Scheduled")
+                                                {
+                                                    <span class="slot-detail">(@cell.AppointmentStatus)</span>
+                                                }
+                                            </td>
+                                            break;
+                                        case CellState.Unavailable:
+                                            <td class="slot slot-unavailable">
+                                                <span aria-hidden="true">&#10005;</span>
+                                                <span class="slot-label">Unavailable</span>
+                                            </td>
+                                            break;
+                                        default:
+                                            <td class="slot slot-none">
+                                                <span aria-hidden="true">&mdash;</span>
+                                                <span class="visually-hidden">Not scheduled</span>
+                                            </td>
+                                            break;
+                                    }
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (facility.NotWorking.Count > 0)
+            {
+                <p class="small mt-2 mb-0">Not working on this date: @string.Join(", ", facility.NotWorking)</p>
+            }
+        </section>
+    }
+}

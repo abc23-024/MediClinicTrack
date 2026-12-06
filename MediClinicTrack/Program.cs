@@ -78,6 +78,8 @@ builder.Services.AddSingleton<
 builder.Services.AddScoped<
     MediClinicTrack.Services.SlotService>();
 
+builder.Services.AddScoped<
+    MediClinicTrack.Services.ScheduleService>();
 
 builder.Services.AddControllersWithViews();
 
