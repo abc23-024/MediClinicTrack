@@ -70,9 +70,17 @@ builder.Services.AddSingleton<MediClinicTrack.Services.AccessMatrixService>();
 
 // US04: Clinic time, appointment scheduling and booking services.
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+
 builder.Services.AddSingleton<MediClinicTrack.Services.ClinicTime>();
+
 builder.Services.AddScoped<MediClinicTrack.Services.SlotService>();
+
+builder.Services.AddScoped<MediClinicTrack.Services.ScheduleService>();
+
 builder.Services.AddScoped<MediClinicTrack.Services.BookingService>();
+
+// US02: Patient appointment requests.
+builder.Services.AddScoped<MediClinicTrack.Services.AppointmentRequestService>();
 
 builder.Services.AddControllersWithViews();
 
