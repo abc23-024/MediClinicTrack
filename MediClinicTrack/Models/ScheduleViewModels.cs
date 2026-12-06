@@ -1,0 +1,43 @@
+namespace MediClinicTrack.Models
+{
+    public enum CellState { NotScheduled, Free, Booked, Unavailable }
+
+    public class ScheduleCell
+    {
+        public static readonly ScheduleCell None = new() { State = CellState.NotScheduled };
+
+        public CellState State { get; init; }
+        public string? PatientName { get; init; }
+        public string? AppointmentStatus { get; init; }
+    }
+
+    public class ScheduleColumn
+    {
+        public int PractitionerId { get; init; }
+        public string FullName { get; init; } = string.Empty;
+        public string Specialty { get; init; } = string.Empty;
+        public bool IsActive { get; init; }
+        public Dictionary<DateTime, ScheduleCell> Cells { get; } = new();
+    }
+
+    public class FacilityScheduleViewModel
+    {
+        public int FacilityId { get; init; }
+        public string FacilityName { get; init; } = string.Empty;
+        public string Location { get; init; } = string.Empty;
+        public List<ScheduleColumn> Columns { get; } = new();
+        public List<DateTime> Times { get; set; } = new();
+        public List<string> NotWorking { get; } = new();
+    }
+
+    public class ScheduleBoardViewModel
+    {
+        public DateOnly Date { get; init; }
+        public DateOnly Today { get; init; }
+        public DateTime GeneratedAt { get; init; }
+        public List<FacilityScheduleViewModel> Facilities { get; } = new();
+        public int FreeCount { get; set; }
+        public int BookedCount { get; set; }
+        public int UnavailableCount { get; set; }
+    }
+}
