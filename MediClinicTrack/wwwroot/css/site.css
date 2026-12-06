@@ -1264,3 +1264,31 @@ html[data-bs-theme="dark"] .app-brand img {
   content: "Error: ";
   font-weight: 600;
 }
+
+/* ===== Daily schedule ===== */
+.schedule-toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+.schedule-date { min-width: 12rem; }
+
+.schedule-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; padding: 0; margin: 0 0 1rem; font-size: 0.9rem; }
+
+.schedule-scroll { border: 1px solid #CBD5E1; border-radius: 0.5rem; background: var(--surface); }
+.schedule-table { margin-bottom: 0; min-width: 32rem; }
+.schedule-table th, .schedule-table td { vertical-align: middle; padding: 0.5rem 0.75rem; }
+.schedule-table thead th { background: var(--surface-tint); color: var(--secondary); white-space: nowrap; }
+.schedule-table tbody th { white-space: nowrap; color: var(--secondary); font-variant-numeric: tabular-nums; }
+.schedule-table td { min-width: 9rem; border-left: 1px solid #E2E8F0; }
+
+/* State = symbol + word + colour. Colour is never the only cue. */
+.schedule-table td.slot-free, .slot-chip.slot-free { background: #F0FDFA; color: var(--tertiary-text); }
+.schedule-table td.slot-booked, .slot-chip.slot-booked { background: var(--surface-tint); color: var(--secondary); }
+.schedule-table td.slot-unavailable, .slot-chip.slot-unavailable { background: #F1F5F9; color: var(--neutral); }
+.schedule-table td.slot-none { color: var(--neutral); text-align: center; }
+
+.slot-chip { display: inline-block; padding: 0.15rem 0.6rem; border-radius: 999px; font-weight: 600; }
+.slot-label { font-weight: 600; }
+.slot-detail { display: block; font-size: 0.85rem; overflow-wrap: anywhere; }
+
+.schedule-location { font-weight: 400; color: var(--neutral); font-size: 0.95rem; }
+.schedule-empty { padding: 1.5rem; background: var(--surface); border: 1px dashed var(--border); border-radius: 0.5rem; }
+.schedule-error { color: var(--danger); font-weight: 600; }
+.schedule-error:empty { display: none; }
