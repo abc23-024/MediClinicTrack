@@ -38,5 +38,6 @@ public enum AuditAction
     RoleChanged,
     Deactivated,
     Reactivated,
-    SetPasswordLinkMade
+    SetPasswordLinkMade,
+    ScheduleViewed
 }

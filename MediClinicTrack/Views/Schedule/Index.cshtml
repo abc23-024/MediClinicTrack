@@ -1,0 +1,49 @@
+@using MediClinicTrack.Services
+@model ScheduleBoardViewModel
+@{
+    ViewData["Title"] = "Daily schedule";
+    var iso = Model.Date.ToString("yyyy-MM-dd");
+    var prev = Model.Date.AddDays(-1).ToString("yyyy-MM-dd");
+    var next = Model.Date.AddDays(1).ToString("yyyy-MM-dd");
+    var today = Model.Today.ToString("yyyy-MM-dd");
+}
+
+<div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-3">
+    <div>
+        <span class="eyebrow">Front desk · Schedule</span>
+        <h1 class="h2 mb-1">Daily clinic schedule</h1>
+        <p class="mb-0"><time datetime="@iso">@Model.Date.ToString("dddd d MMMM yyyy")</time></p>
+    </div>
+    <a asp-controller="Reception" asp-action="Index" class="btn btn-secondary">Back to reception dashboard</a>
+</div>
+
+<form method="get" asp-controller="Schedule" asp-action="Index" class="schedule-toolbar mb-3">
+    <div class="schedule-date">
+        <label for="schedule-date" class="form-label mb-1">Date</label>
+        <input id="schedule-date" name="date" type="date" class="form-control" value="@iso" required />
+    </div>
+    <button type="submit" class="btn btn-primary">Show schedule</button>
+    <a class="btn btn-secondary" asp-action="Index" asp-route-date="@prev">Previous day</a>
+    <a class="btn btn-secondary" asp-action="Index" asp-route-date="@today">Today</a>
+    <a class="btn btn-secondary" asp-action="Index" asp-route-date="@next">Next day</a>
+</form>
+
+<ul class="schedule-legend" aria-label="Key to slot states">
+    <li><span class="slot-chip slot-free"><span aria-hidden="true">&#9675;</span> Free</span> open for booking</li>
+    <li><span class="slot-chip slot-booked"><span aria-hidden="true">&#9679;</span> Booked</span> appointment made</li>
+    <li><span class="slot-chip slot-unavailable"><span aria-hidden="true">&#10005;</span> Unavailable</span> time has passed, or the practitioner or facility is inactive</li>
+</ul>
+
+<div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+    <span class="small">Updated <span id="last-updated">@Model.GeneratedAt.ToString("HH:mm:ss")</span> (clinic time) · refreshes every 5 seconds</span>
+    <button type="button" id="refresh-toggle" class="btn btn-secondary btn-sm">Pause auto-refresh</button>
+</div>
+<p id="refresh-error" class="small schedule-error" role="status"></p>
+
+<div id="schedule-board" data-url="@Url.Action("Data", "Schedule", new { date = iso })">
+    <partial name="_ScheduleTables" model="Model" />
+</div>
+
+@section Scripts {
+    <script src="~/js/schedule.js" asp-append-version="true"></script>
+}
