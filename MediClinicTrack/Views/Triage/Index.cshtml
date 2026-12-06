@@ -1,0 +1,50 @@
+@model IEnumerable<MediClinicTrack.Models.AppointmentRequest>
+
+@{
+    ViewData["Title"] = "Triage & Confirm";
+}
+
+<h2>Pending Appointment Requests</h2>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No pending requests at the moment.</div>
+}
+else
+{
+    <table class="table table-hover">
+        <thead class="table-light">
+            <tr>
+                <th>Tracking Ref</th>
+                <th>Patient</th>
+                <th>Facility</th>
+                <th>Target Date</th>
+                <th>Reason</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var req in Model)
+            {
+                <tr>
+                    <td class="fw-bold">@req.TrackingReference</td>
+                    <td>@req.Patient.FullName</td>
+                    <td>@req.Facility.Name</td>
+                    <td>@req.TargetDate.ToString("dd MMM yyyy")</td>
+                    <td>@req.Reason</td>
+                    <td>
+                        <!-- Simplified form for Task 5.2 (You can replace inputs with dropdowns later) -->
+                        <form asp-action="Confirm" method="post" class="d-flex gap-2">
+                            <input type="hidden" name="requestId" value="@req.Id" />
+                            
+                            <input type="number" name="practitionerId" class="form-control form-control-sm" placeholder="Practitioner ID" required style="width: 120px;" />
+                            <input type="datetime-local" name="startTime" class="form-control form-control-sm" required />
+                            
+                            <button type="submit" class="btn btn-sm btn-success">Confirm</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
