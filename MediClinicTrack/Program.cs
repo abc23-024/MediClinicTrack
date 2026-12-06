@@ -80,6 +80,8 @@ builder.Services.AddScoped<
 
 builder.Services.AddScoped<
     MediClinicTrack.Services.ScheduleService>();
+// US02: patient appointment requests.
+builder.Services.AddScoped<MediClinicTrack.Services.AppointmentRequestService>();
 
 builder.Services.AddControllersWithViews();
 
