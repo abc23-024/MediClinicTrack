@@ -68,6 +68,7 @@ public class AuditService
         AuditAction.Reactivated => "Reactivated",
         AuditAction.SetPasswordLinkMade => "Password link made",
         AuditAction.ScheduleViewed => "Schedule viewed",
+        AuditAction.TriageViewed => "Triage viewed",
         _ => action.ToString()
     };
 }

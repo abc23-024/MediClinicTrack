@@ -1292,3 +1292,22 @@ html[data-bs-theme="dark"] .app-brand img {
 .schedule-empty { padding: 1.5rem; background: var(--surface); border: 1px dashed var(--border); border-radius: 0.5rem; }
 .schedule-error { color: var(--danger); font-weight: 600; }
 .schedule-error:empty { display: none; }
+
+/* ===== Triage list ===== */
+.triage-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+.triage-filters .form-select,
+.triage-filters .form-control { min-width: 12rem; }
+
+.triage-scroll { overflow-x: auto; }
+.triage-table {
+  --bs-table-bg: transparent;
+  --bs-table-color: inherit;
+  --bs-table-border-color: rgba(128, 128, 128, 0.35);
+  margin-bottom: 0;
+  min-width: 52rem;
+}
+.triage-table th,
+.triage-table td { vertical-align: top; padding: 0.65rem 0.75rem; }
+.triage-table thead th { white-space: nowrap; }
+.triage-reason { max-width: 22rem; overflow-wrap: anywhere; }
+.triage-wait { display: block; font-size: 0.85rem; }
