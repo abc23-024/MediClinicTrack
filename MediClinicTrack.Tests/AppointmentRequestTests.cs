@@ -368,6 +368,8 @@ public class AppointmentRequestTests : IClassFixture<TestAppFactory>
     {
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-        return db.AppointmentRequests.Count(filter);
+        // Reason is encrypted in the database (task 2.4), so a query like r.Reason == x can
+        // never match. Load the rows (EF decrypts them) and filter in memory instead.
+        return db.AppointmentRequests.AsNoTracking().AsEnumerable().Count(filter.Compile());
     }
 }

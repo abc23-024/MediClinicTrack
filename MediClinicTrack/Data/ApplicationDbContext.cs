@@ -1,14 +1,28 @@
-﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using MediClinicTrack.Models;
+using MediClinicTrack.Security;
 
 namespace MediClinicTrack.Data
 {
     public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     {
-        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
+        // US02 task 2.4: purpose string for the reason-for-visit encryption. Changing it
+        // makes every saved reason unreadable, so don't.
+        public const string ReasonProtectionPurpose = "MediClinicTrack.AppointmentRequest.Reason.v1";
+
+        private readonly IDataProtectionProvider _dataProtection;
+
+        // The app always passes the real Data Protection provider (from dependency injection).
+        // Only tests create the context by hand; they get throwaway keys that last as long
+        // as the test run.
+        public ApplicationDbContext(
+            DbContextOptions<ApplicationDbContext> options,
+            IDataProtectionProvider? dataProtection = null)
             : base(options)
         {
+            _dataProtection = dataProtection ?? new EphemeralDataProtectionProvider();
         }
 
         public DbSet<Patient> Patients { get; set; }
@@ -134,6 +148,14 @@ namespace MediClinicTrack.Data
                     .HasMaxLength(20)
                     .IsRequired()
                     .HasDefaultValue(AppointmentRequestStatuses.Pending);
+
+                // US02 task 2.4: the reason is encrypted at rest. The patient still types at
+                // most 500 characters (AppointmentRequestInput), but the encrypted form is
+                // longer: up to about 2,100 characters for 500 non-English characters.
+                e.Property(r => r.Reason)
+                    .HasConversion(new ProtectedTextConverter(
+                        _dataProtection.CreateProtector(ReasonProtectionPurpose)))
+                    .HasMaxLength(4000);
 
                 // Restrict request status to supported values (same style as Appointments).
                 e.ToTable("AppointmentRequests", table =>

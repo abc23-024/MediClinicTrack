@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MediClinicTrack.Data;
@@ -9,6 +10,13 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+
+// US02 task 2.4: Data Protection encrypts the reason for visit (and already protects login
+// cookies and set-password links). Keys are kept per computer in the user profile
+// (%LOCALAPPDATA%\ASP.NET\DataProtection-Keys on Windows). A fixed application name keeps
+// them valid if the project folder is moved or renamed; without it, saved reasons would
+// become unreadable.
+builder.Services.AddDataProtection().SetApplicationName("MediClinicTrack");
 
 // 2. Identity (ApplicationUser + roles, email confirmation off)
 builder.Services.AddDefaultIdentity<ApplicationUser>(o => o.SignIn.RequireConfirmedAccount = false)
