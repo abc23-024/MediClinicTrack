@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MediClinicTrack.Data;
@@ -9,6 +10,13 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
+
+// US02 task 2.4: Data Protection encrypts the reason for visit (and already protects login
+// cookies and set-password links). Keys are kept per computer in the user profile
+// (%LOCALAPPDATA%\ASP.NET\DataProtection-Keys on Windows). A fixed application name keeps
+// them valid if the project folder is moved or renamed; without it, saved reasons would
+// become unreadable.
+builder.Services.AddDataProtection().SetApplicationName("MediClinicTrack");
 
 // 2. Identity (ApplicationUser + roles, email confirmation off)
 builder.Services.AddDefaultIdentity<ApplicationUser>(o => o.SignIn.RequireConfirmedAccount = false)
@@ -68,18 +76,24 @@ builder.Services.AddScoped<MediClinicTrack.Services.AuditService>();
 builder.Services.AddScoped<MediClinicTrack.Services.PractitionerService>();
 builder.Services.AddSingleton<MediClinicTrack.Services.AccessMatrixService>();
 
-// US04: Clinic time and appointment scheduling services.
-builder.Services.AddSingleton<TimeProvider>(
-    TimeProvider.System);
+// US04: Clinic time, appointment scheduling and booking services.
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 
-builder.Services.AddSingleton<
-    MediClinicTrack.Services.ClinicTime>();
+builder.Services.AddSingleton<MediClinicTrack.Services.ClinicTime>();
 
-builder.Services.AddScoped<
-    MediClinicTrack.Services.SlotService>();
+builder.Services.AddScoped<MediClinicTrack.Services.SlotService>();
 
-// US02: patient appointment requests.
+builder.Services.AddScoped<MediClinicTrack.Services.ScheduleService>();
+
+builder.Services.AddScoped<MediClinicTrack.Services.TriageService>();
+
+builder.Services.AddScoped<MediClinicTrack.Services.BookingService>();
+
+// US02: Patient appointment requests.
 builder.Services.AddScoped<MediClinicTrack.Services.AppointmentRequestService>();
+
+// US05 (5.4): the patient's own dashboard.
+builder.Services.AddScoped<MediClinicTrack.Services.PatientDashboardService>();
 
 builder.Services.AddControllersWithViews();
 

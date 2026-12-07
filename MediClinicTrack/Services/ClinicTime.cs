@@ -25,5 +25,11 @@ namespace MediClinicTrack.Services
         {
             return _timeProvider.GetUtcNow().UtcDateTime;
         }
+
+        // Turns a stored UTC time (e.g. a CreatedAt) into clinic time, for display.
+        public static DateTime FromUtc(DateTime utc)
+        {
+            return utc.Add(ClinicOffset);
+        }
     }
 }

@@ -26,8 +26,9 @@ namespace MediClinicTrack.Models
         public DateOnly TargetDate { get; set; }
 
         // Reason for visit in the patient's own words (not clinical notes).
+        // Encrypted in the database (task 2.4, see ApplicationDbContext), so the column is
+        // longer than 500. The 500-character limit is checked on AppointmentRequestInput.
         [Required]
-        [StringLength(500)]
         public string Reason { get; set; } = string.Empty;
 
         public int PatientId { get; set; }

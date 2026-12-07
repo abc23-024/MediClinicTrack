@@ -131,7 +131,9 @@ public class PatientLinkTests : IClassFixture<TestAppFactory>
         var login = await TestUsers.LogInAsync(patient, email, NewPassword);
         Assert.Equal("/Dashboard", login.Headers.Location!.OriginalString);
         // Not sent to Change password: setting it through the link cleared MustChangePassword.
-        Assert.Equal(HttpStatusCode.OK, (await patient.GetAsync("/Dashboard")).StatusCode);
+        // (/Dashboard now forwards patients to /Patient, US05 5.4.)
+        Assert.Equal("/Patient", (await patient.GetAsync("/Dashboard")).Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await patient.GetAsync("/Patient")).StatusCode);
     }
 
     [Fact]

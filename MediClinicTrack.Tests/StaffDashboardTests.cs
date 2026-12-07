@@ -94,14 +94,14 @@ public class StaffDashboardTests : IClassFixture<TestAppFactory>
     [Fact]
     public async Task Manager_SeesTotals_ButNoPatientDetails()
     {
-        await TestUsers.CreatePatientAsync(_factory, "Test Patient Manager", "TESTID554433");
+        await TestUsers.CreatePatientAsync(_factory, "Test Patient Manager", "TESTIDQXZW");
         var client = await TestUsers.SignedInClientAsync(_factory, "Manager");
 
         var html = await client.GetStringAsync("/Manager");
 
         Assert.Contains("New patients per month", html);
         Assert.DoesNotContain("Test Patient Manager", html);
-        Assert.DoesNotContain("4433", html);
+        Assert.DoesNotContain("QXZW", html);
     }
 
     [Theory]

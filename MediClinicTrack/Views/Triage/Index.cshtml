@@ -6,6 +6,15 @@
 
 <h2>Pending Appointment Requests</h2>
 
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
+}
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+}
+
 @if (!Model.Any())
 {
     <div class="alert alert-info">No pending requests at the moment.</div>
@@ -33,14 +42,11 @@ else
                     <td>@req.TargetDate.ToString("dd MMM yyyy")</td>
                     <td>@req.Reason</td>
                     <td>
-                        <!-- Simplified form for Task 5.2 (You can replace inputs with dropdowns later) -->
                         <form asp-action="Confirm" method="post" class="d-flex gap-2">
                             <input type="hidden" name="requestId" value="@req.Id" />
-                            
                             <input type="number" name="practitionerId" class="form-control form-control-sm"
                                    placeholder="Practitioner ID" required style="width: 120px;" />
                             <input type="datetime-local" name="startTime" class="form-control form-control-sm" required />
-                            
                             <button type="submit" class="btn btn-sm btn-success">Confirm</button>
                         </form>
                     </td>

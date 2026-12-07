@@ -3,23 +3,18 @@
     Layout = "/Views/Shared/_AuthLayout.cshtml";
 }
 
-@* Holding page for patients until the patient dashboard is built. *@
+@* Holding page for an account that has no role. Patients go to /Patient and staff to their
+   own dashboards (see DashboardController), so normally nobody sees this page. *@
 <div class="auth-alert auth-alert-info" role="status">
     <partial name="_Icon" model="@("clock")" />
     <div>
         <p class="fw-semibold">You're signed in</p>
-        <p>Your patient dashboard isn't ready yet in this prototype.</p>
+        <p>Your account has not been set up with a role yet.</p>
     </div>
 </div>
 
 <h1 class="auth-title">Hello, @User.Identity?.Name</h1>
-<p class="auth-subtitle">Your appointments and follow-ups will appear here when the patient dashboard is built.</p>
-
-@* US02 (Munashe, PR #23). The requests pages check the Patient role on the server. *@
-<p class="d-grid gap-2">
-    <a asp-controller="AppointmentRequests" asp-action="Create" class="btn btn-primary btn-auth">Request an appointment</a>
-    <a asp-controller="AppointmentRequests" asp-action="Index" class="btn btn-primary btn-auth">My requests</a>
-</p>
+<p class="auth-subtitle">Please contact your clinic's reception or the system administrator to finish setting up your account.</p>
 
 <form asp-area="Identity" asp-page="/Account/Logout" method="post"
       asp-route-returnUrl="@Url.Page("/Account/Logout", new { area = "Identity" })">
@@ -29,5 +24,5 @@
 </form>
 
 @section Help {
-    Questions about your record? Contact your clinic's reception.
+    Questions about your account? Contact your clinic's reception.
 }

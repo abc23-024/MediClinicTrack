@@ -2,7 +2,7 @@ using System.Security.Claims;
 
 namespace MediClinicTrack.Services;
 
-// The sidebar menu for each staff role ("Role workspace" in the wireframes).
+// The sidebar menu for each role ("Role workspace" in the wireframes).
 // This only decides which links to SHOW. Every page still checks the role on the server
 // with [Authorize(Roles = ...)], so hiding a link is never the protection.
 // Only pages that exist are listed: no links to features that aren't built yet.
@@ -16,6 +16,7 @@ public static class WorkspaceNav
         "Manager" => "Clinic management",
         "Clinician" => "Clinical workspace",
         "Receptionist" => "Front desk",
+        "Patient" => "My appointments",
         _ => "Workspace"
     };
 
@@ -30,6 +31,8 @@ public static class WorkspaceNav
         "Receptionist" => new NavItem[]
         {
             new("Dashboard", "Reception", "Index", "grid"),
+            new("Daily schedule", "Schedule", "Index", "calendar"),
+            new("Appointment requests", "Triage", "Index", "activity"),
             new("Patient registration", "Reception", "Register", "user-plus")
         },
         "Clinician" => new NavItem[] { new("Dashboard", "Clinician", "Index", "grid") },
@@ -38,6 +41,12 @@ public static class WorkspaceNav
             new("Dashboard", "Manager", "Index", "grid"),
             new("Facilities", "Facility", "Index", "activity"),
             new("Practitioners", "Practitioner", "Index", "users")
+        },
+        "Patient" => new NavItem[]
+        {
+            new("Dashboard", "Patient", "Index", "grid"),
+            new("Request an appointment", "AppointmentRequests", "Create", "calendar"),
+            new("My requests", "AppointmentRequests", "Index", "clock")
         },
         _ => Array.Empty<NavItem>()
     };

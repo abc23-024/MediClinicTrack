@@ -3,41 +3,48 @@
     ViewData["Title"] = "Request an appointment";
 }
 
-<h1>Request an appointment</h1>
-<p>Choose a clinic and a day within the next 90 days. Reception will contact you to confirm a time.</p>
+<div class="dash-header">
+    <h1 class="h2 mb-1">Request an appointment</h1>
+    <p class="mb-0">Choose a clinic and a day within the next 90 days. Reception will contact you to confirm a time.</p>
+</div>
 
-<form asp-action="Create" method="post" style="max-width: 600px;" novalidate>
+<form asp-action="Create" method="post" class="dash-panel form-panel" novalidate aria-labelledby="form-heading">
+    <h2 id="form-heading" class="h5 mb-3">Your request</h2>
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
-    <div class="mb-3">
-        <label asp-for="FacilityId" class="form-label"></label>
-        <select asp-for="FacilityId" asp-items="Model.Facilities" class="form-select"
-                aria-describedby="FacilityId-error">
-            <option value="">Select a facility</option>
-        </select>
-        <span asp-validation-for="FacilityId" id="FacilityId-error" class="text-danger"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="TargetDate" class="form-label"></label>
-        <input asp-for="TargetDate" class="form-control"
-               min="@Model.EarliestDate.ToString("yyyy-MM-dd")"
-               max="@Model.LatestDate.ToString("yyyy-MM-dd")"
-               aria-describedby="TargetDate-help TargetDate-error" />
-        <div id="TargetDate-help" class="form-text">
-            From today up to @Model.LatestDate.ToString("dd MMM yyyy").
+    <div class="row g-3">
+        <div class="col-12 col-md-6">
+            <label asp-for="FacilityId" class="form-label"></label>
+            <select asp-for="FacilityId" asp-items="Model.Facilities" class="form-select"
+                    aria-describedby="FacilityId-error">
+                <option value="">Select a facility</option>
+            </select>
+            <span asp-validation-for="FacilityId" id="FacilityId-error" class="text-danger small"></span>
         </div>
-        <span asp-validation-for="TargetDate" id="TargetDate-error" class="text-danger"></span>
-    </div>
 
-    <div class="mb-3">
-        <label asp-for="Reason" class="form-label"></label>
-        <textarea asp-for="Reason" class="form-control" rows="5" maxlength="500"
-                  aria-describedby="Reason-help Reason-error"></textarea>
-        <div id="Reason-help" class="form-text">Up to 500 characters.</div>
-        <span asp-validation-for="Reason" id="Reason-error" class="text-danger"></span>
-    </div>
+        <div class="col-12 col-md-6">
+            <label asp-for="TargetDate" class="form-label"></label>
+            <input asp-for="TargetDate" class="form-control"
+                   min="@Model.EarliestDate.ToString("yyyy-MM-dd")"
+                   max="@Model.LatestDate.ToString("yyyy-MM-dd")"
+                   aria-describedby="TargetDate-help TargetDate-error" />
+            <div id="TargetDate-help" class="form-text">
+                From today up to @Model.LatestDate.ToString("dd MMM yyyy").
+            </div>
+            <span asp-validation-for="TargetDate" id="TargetDate-error" class="text-danger small"></span>
+        </div>
 
-    <button type="submit" class="btn btn-primary">Submit request</button>
-    <a asp-action="Index" class="btn btn-link">My requests</a>
+        <div class="col-12">
+            <label asp-for="Reason" class="form-label"></label>
+            <textarea asp-for="Reason" class="form-control" rows="5" maxlength="500"
+                      aria-describedby="Reason-help Reason-error"></textarea>
+            <div id="Reason-help" class="form-text">Up to 500 characters.</div>
+            <span asp-validation-for="Reason" id="Reason-error" class="text-danger small"></span>
+        </div>
+
+        <div class="col-12 d-flex flex-wrap gap-2">
+            <button type="submit" class="btn btn-primary">Submit request</button>
+            <a asp-action="Index" class="btn btn-outline-primary">My requests</a>
+        </div>
+    </div>
 </form>

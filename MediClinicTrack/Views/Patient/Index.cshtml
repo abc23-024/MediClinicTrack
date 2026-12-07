@@ -1,0 +1,111 @@
+@model PatientDashboardViewModel
+@using MediClinicTrack.Services
+@{
+    ViewData["Title"] = "My dashboard";
+}
+
+<div class="dash-header">
+    <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="chip chip-dark">Patient</span>
+        <span class="chip chip-soft">
+            <time datetime="@Model.Today.ToString("yyyy-MM-dd")">@Model.Today.ToString("dddd d MMMM yyyy")</time>
+        </span>
+    </div>
+    <h1 class="h2 mb-1">Hello, @(Model.PatientName ?? User.Identity?.Name)</h1>
+    <p class="mb-3">Your upcoming appointments and your latest appointment requests.</p>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-controller="AppointmentRequests" asp-action="Create" class="btn btn-primary">Request an appointment</a>
+        <a asp-controller="AppointmentRequests" asp-action="Index" class="btn btn-outline-primary">My requests</a>
+    </div>
+</div>
+
+@if (!Model.HasPatientRecord)
+{
+    <p class="alert alert-warning" role="status" id="no-patient-record">
+        We could not find a patient record for your account. Please contact your clinic's reception.
+    </p>
+}
+
+<div class="row g-4">
+    <section class="col-xl-7" aria-labelledby="upcoming-heading">
+        <div class="dash-panel">
+            <span class="eyebrow">Booked by your clinic</span>
+            <h2 id="upcoming-heading" class="h5 mb-3">Upcoming appointments</h2>
+            @if (Model.Upcoming.Count == 0)
+            {
+                <div id="upcoming-empty">
+                    <p>You have no upcoming appointments.</p>
+                    <a asp-controller="AppointmentRequests" asp-action="Create" class="btn btn-primary">Request an appointment</a>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0" id="upcoming-table">
+                        <caption class="visually-hidden">Your upcoming appointments, soonest first</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Time</th>
+                                <th scope="col">Practitioner</th>
+                                <th scope="col">Facility</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.Upcoming)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">
+                                        <time datetime="@a.StartTime.ToString("yyyy-MM-dd")">@a.StartTime.ToString("ddd d MMM yyyy")</time>
+                                    </td>
+                                    <td class="text-nowrap">@a.StartTime.ToString("HH:mm") to @a.EndTime.ToString("HH:mm")</td>
+                                    <td>@a.PractitionerName</td>
+                                    <td>@a.FacilityName</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
+
+    <section class="col-xl-5" aria-labelledby="requests-heading">
+        <div class="dash-panel">
+            <span class="eyebrow">Your latest @PatientDashboardService.RecentRequestCount</span>
+            <h2 id="requests-heading" class="h5 mb-3">Recent requests</h2>
+            @if (Model.RecentRequests.Count == 0)
+            {
+                <p class="mb-0" id="requests-empty">You have not made any requests yet.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle" id="requests-table">
+                        <caption class="visually-hidden">Your newest appointment requests, newest first</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Reference</th>
+                                <th scope="col">Facility</th>
+                                <th scope="col">Date wanted</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var r in Model.RecentRequests)
+                            {
+                                <tr>
+                                    <td class="text-break">@r.TrackingReference</td>
+                                    <td>@r.FacilityName</td>
+                                    <td class="text-nowrap">@r.TargetDate.ToString("dd MMM yyyy")</td>
+                                    <td>@r.StatusLabel</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <a asp-controller="AppointmentRequests" asp-action="Index">See all my requests</a>
+            }
+        </div>
+    </section>
+</div>

@@ -61,4 +61,6 @@ jobs:
           dotnet ef migrations has-pending-model-changes --project MediClinicTrack --configuration Release --no-build
 
       - name: Run tests
+        env:
+          MCT_TEST_MYSQL: "Server=127.0.0.1;Port=3306;User=root;Password=ci_only_password;"
         run: dotnet test --configuration Release --no-build
