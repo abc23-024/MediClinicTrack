@@ -43,14 +43,17 @@ public class HomeRedirectTests : IClassFixture<TestAppFactory>
         Assert.Equal(dashboard, dashboardRedirect.Headers.Location!.OriginalString);
     }
 
+    // Changed for US05 5.4: patients now have a real dashboard at /Patient instead of the
+    // holding page. (The holding page is kept for accounts with no role; see PatientDashboardTests.)
     [Fact]
-    public async Task Patient_LandsOnHoldingPage_WithoutLooping()
+    public async Task Patient_IsForwardedToPatientDashboard_WithoutLooping()
     {
         var client = await TestUsers.SignedInClientAsync(_factory, "Patient");
 
         var response = await client.GetAsync("/Dashboard");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("patient dashboard isn't ready yet", await response.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal("/Patient", response.Headers.Location!.OriginalString);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/Patient")).StatusCode);
     }
 }

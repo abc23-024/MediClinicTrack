@@ -1,23 +1,30 @@
 @model MediClinicTrack.Models.AppointmentRequestSubmittedViewModel
+@using MediClinicTrack.Services
 @{
     ViewData["Title"] = "Request submitted";
 }
 
-<h1>Request submitted</h1>
-<p>Thank you. Your request has been received and is waiting for review by our staff.</p>
-
-<div class="card" style="max-width: 600px;">
-    <div class="card-body">
-        <p class="mb-1">Your tracking reference</p>
-        <h2 class="text-break">@Model.TrackingReference</h2>
-        <p class="mb-1">Please keep this reference, as you can use it to follow your request.</p>
-        <p class="mb-0">Status: @Model.Status</p>
-        <p class="mb-0">Facility: @Model.FacilityName</p>
-        <p class="mb-0">Preferred date: @Model.TargetDate.ToString("dd MMM yyyy")</p>
-    </div>
+<div class="dash-header">
+    <h1 class="h2 mb-1">Request submitted</h1>
+    <p class="mb-0">Thank you. Your request has been received and is waiting for review by our staff.</p>
 </div>
 
-<p class="mt-3">
+<section class="dash-panel form-panel mb-4" aria-labelledby="reference-heading">
+    <p class="mb-1">Your tracking reference</p>
+    <h2 id="reference-heading" class="text-break">@Model.TrackingReference</h2>
+    <p>Please keep this reference, as you can use it to follow your request.</p>
+    <dl class="row mb-0">
+        <dt class="col-sm-4">Status</dt>
+        @* Patient-friendly wording ("Pending review"); the stored value is unchanged. *@
+        <dd class="col-sm-8">@PatientDashboardService.StatusLabel(Model.Status)</dd>
+        <dt class="col-sm-4">Facility</dt>
+        <dd class="col-sm-8">@Model.FacilityName</dd>
+        <dt class="col-sm-4">Preferred date</dt>
+        <dd class="col-sm-8 mb-0">@Model.TargetDate.ToString("dd MMM yyyy")</dd>
+    </dl>
+</section>
+
+<div class="d-flex flex-wrap gap-2">
     <a asp-action="Index" class="btn btn-primary">My requests</a>
-    <a asp-controller="Dashboard" asp-action="Index" class="btn btn-link">Back to your account</a>
-</p>
+    <a asp-controller="Patient" asp-action="Index" class="btn btn-outline-primary">Back to your dashboard</a>
+</div>

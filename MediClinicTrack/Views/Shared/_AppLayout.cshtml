@@ -1,7 +1,8 @@
 @using MediClinicTrack.Services
 @{
-    // Staff workspace shell (Admin, Receptionist, Clinician, Manager), from the wireframes:
+    // Workspace shell for every role (staff and patients), from the wireframes:
     // sidebar with this role's pages, top bar with Dark mode and who's signed in.
+    // Patients get "ask reception" as help; staff get "ask your system administrator".
     var displayName = StaffNames.DisplayName(User);
     var role = WorkspaceNav.RoleOf(User);
     var nav = WorkspaceNav.For(User);
@@ -58,7 +59,7 @@
                 <partial name="_Icon" model="@("help")" />
                 <div>
                     <p class="fw-semibold mb-0">Need help?</p>
-                    <p class="small mb-0">Contact your system administrator.</p>
+                    <p class="small mb-0">@(role == "Patient" ? "Contact your clinic's reception." : "Contact your system administrator.")</p>
                 </div>
             </div>
         </aside>

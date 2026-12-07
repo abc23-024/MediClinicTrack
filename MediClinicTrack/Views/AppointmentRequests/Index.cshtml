@@ -1,43 +1,53 @@
 @model List<MediClinicTrack.Models.AppointmentRequestListItem>
+@using MediClinicTrack.Services
 @{
     ViewData["Title"] = "My requests";
 }
 
-<h1>My requests</h1>
-
-@if (!Model.Any())
-{
-    <p>You have not made any requests yet.</p>
-}
-else
-{
-    <div style="overflow-x: auto;">
-        <table class="table">
-            <caption class="visually-hidden">Your appointment requests, newest first</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Reference</th>
-                    <th scope="col">Facility</th>
-                    <th scope="col">Preferred date</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Submitted</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var r in Model)
-                {
-                    <tr>
-                        <td>@r.TrackingReference</td>
-                        <td>@r.FacilityName</td>
-                        <td>@r.TargetDate.ToString("dd MMM yyyy")</td>
-                        <td>@r.Status</td>
-                        <td>@r.CreatedAt.ToString("dd MMM yyyy")</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
+<div class="dash-header">
+    <h1 class="h2 mb-1">My requests</h1>
+    <p class="mb-3">Every appointment request you have made, newest first.</p>
+    <div class="d-flex flex-wrap gap-2">
+        <a asp-action="Create" class="btn btn-primary">Request an appointment</a>
+        <a asp-controller="Patient" asp-action="Index" class="btn btn-outline-primary">Back to your dashboard</a>
     </div>
-}
+</div>
 
-<a asp-action="Create" class="btn btn-primary">Request an appointment</a>
-<a asp-controller="Dashboard" asp-action="Index" class="btn btn-link">Back to your account</a>
+<section class="dash-panel" aria-labelledby="list-heading">
+    <h2 id="list-heading" class="h5 mb-3">Requests</h2>
+    @if (!Model.Any())
+    {
+        <p class="mb-0" id="requests-empty">You have not made any requests yet.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <caption class="visually-hidden">Your appointment requests, newest first</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Reference</th>
+                        <th scope="col">Facility</th>
+                        <th scope="col">Preferred date</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Submitted</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model)
+                    {
+                        <tr>
+                            <td class="text-break">@r.TrackingReference</td>
+                            <td>@r.FacilityName</td>
+                            <td class="text-nowrap">@r.TargetDate.ToString("dd MMM yyyy")</td>
+                            @* Patient-friendly wording ("Pending review"); the stored value is unchanged. *@
+                            <td>@PatientDashboardService.StatusLabel(r.Status)</td>
+                            @* CreatedAt is stored in UTC; show the clinic (Botswana) date. *@
+                            <td class="text-nowrap">@ClinicTime.FromUtc(r.CreatedAt).ToString("dd MMM yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

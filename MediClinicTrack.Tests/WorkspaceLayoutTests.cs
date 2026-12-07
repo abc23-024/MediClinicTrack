@@ -84,12 +84,16 @@ public class WorkspaceLayoutTests : IClassFixture<TestAppFactory>
         Assert.Equal(expected, WorkspaceNav.Initials(name));
     }
 
+    // Changed for US05 5.4: patients now use the workspace shell with their own menu
+    // (it used to be empty). It holds only patient pages, never staff ones.
     [Fact]
-    public void PatientsGetNoStaffMenu()
+    public void PatientsGetThePatientMenu_AndNoStaffPages()
     {
         var patient = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Role, "Patient") }, "test"));
 
-        Assert.Empty(WorkspaceNav.For(patient));
+        var menu = WorkspaceNav.For(patient).Select(i => $"{i.Controller}/{i.Action}").ToList();
+
+        Assert.Equal(new[] { "Patient/Index", "AppointmentRequests/Create", "AppointmentRequests/Index" }, menu);
     }
 
     // A sidebar link (<a class="app-nav-link ..." href="...">), whatever order the attributes are in.

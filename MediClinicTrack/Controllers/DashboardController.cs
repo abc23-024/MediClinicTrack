@@ -19,10 +19,12 @@ public class DashboardController : Controller
             return RedirectToAction("Index", "Clinician");
         if (User.IsInRole("Receptionist"))
             return RedirectToAction("Index", "Reception");
+        if (User.IsInRole("Patient"))
+            return RedirectToAction("Index", "Patient");
 
-        // Patients (and old accounts with no role): the patient dashboard is not built yet,
-        // so show a holding page here. Don't redirect to Home: Home sends signed-in users
-        // back to /Dashboard, which would loop forever.
+        // Accounts with no role (should not happen, but old test accounts may exist):
+        // show a holding page with a sign-out button. Don't redirect to Home: Home sends
+        // signed-in users back to /Dashboard, which would loop forever.
         return View("NotReady");
     }
 }

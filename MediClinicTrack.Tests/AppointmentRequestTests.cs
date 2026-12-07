@@ -272,14 +272,15 @@ public class AppointmentRequestTests : IClassFixture<TestAppFactory>
         Assert.Empty(RequestsOf(email));
     }
 
-    // ---- Patient holding page links ----
+    // ---- Patient dashboard links ----
 
+    // Was the holding page at /Dashboard; patients now land on /Patient (US05 5.4).
     [Fact]
-    public async Task PatientHoldingPage_LinksToTheRequestPages()
+    public async Task PatientDashboard_LinksToTheRequestPages()
     {
         var (client, _) = await SignedInPatientAsync();
 
-        var html = await client.GetStringAsync("/Dashboard");
+        var html = await client.GetStringAsync("/Patient");
 
         Assert.Contains("href=\"/AppointmentRequests/Create\"", html);
         Assert.Contains("href=\"/AppointmentRequests\"", html);
