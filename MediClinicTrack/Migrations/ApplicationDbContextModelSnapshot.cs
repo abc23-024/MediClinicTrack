@@ -223,8 +223,7 @@ namespace MediClinicTrack.Migrations
 
                     b.Property<string>("Summary")
                         .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("varchar(500)");
+                        .HasColumnType("longtext");
 
                     b.Property<string>("TargetUserId")
                         .HasColumnType("varchar(255)");
