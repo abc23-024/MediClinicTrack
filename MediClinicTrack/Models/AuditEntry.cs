@@ -1,18 +1,38 @@
-namespace MediClinicTrack.Models;
+using System;
+using System.ComponentModel.DataAnnotations;
+using MediClinicTrack.Data;
 
-public enum AuditAction
+namespace MediClinicTrack.Models
 {
-    AccountCreated,
-    DetailsEdited,
-    RoleChanged,
-    Deactivated,
-    Reactivated,
-    SetPasswordLinkMade,
+    public class AuditEntry
+    {
+        public int Id { get; set; }
 
-    // My action:
-    AppointmentConfirmed,
+        [Required]
+        public string ActorUserId { get; set; } = string.Empty;
 
-    // Ditiro tsa lona:
-    ScheduleViewed,
-    TriageViewed
+
+        public ApplicationUser ActorUser { get; set; } = null!;
+
+        public AuditAction Action { get; set; }
+
+        public string? TargetUserId { get; set; }
+
+        public string Summary { get; set; } = string.Empty;
+
+        public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+    }
+
+    public enum AuditAction
+    {
+        AccountCreated,
+        DetailsEdited,
+        RoleChanged,
+        Deactivated,
+        Reactivated,
+        SetPasswordLinkMade,
+        AppointmentConfirmed,
+        ScheduleViewed,
+        TriageViewed
+    }
 }
