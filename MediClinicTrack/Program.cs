@@ -82,6 +82,9 @@ builder.Services.AddScoped<MediClinicTrack.Services.BookingService>();
 // US02: Patient appointment requests.
 builder.Services.AddScoped<MediClinicTrack.Services.AppointmentRequestService>();
 
+// US05 (5.4): the patient's own dashboard.
+builder.Services.AddScoped<MediClinicTrack.Services.PatientDashboardService>();
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();

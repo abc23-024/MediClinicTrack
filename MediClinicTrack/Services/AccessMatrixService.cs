@@ -19,7 +19,8 @@ public class AccessMatrixService
         ["Admin"] = "Admin dashboard, staff accounts, roles, deactivation",
         ["Reception"] = "Reception dashboard and patient registration",
         ["Clinician"] = "Clinician dashboard",
-        ["Manager"] = "Manager dashboard (totals only, no patient details)"
+        ["Manager"] = "Manager dashboard (totals only, no patient details)",
+        ["Patient"] = "Patient dashboard (own appointments and requests only)"
     };
 
     public AccessMatrixViewModel Build()
