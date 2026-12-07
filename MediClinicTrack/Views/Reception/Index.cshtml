@@ -87,6 +87,13 @@
             <a asp-controller="Schedule" asp-action="Index" class="btn btn-primary">Open daily schedule</a>
         </section>
 
+        <section class="dash-panel" aria-labelledby="triage-heading">
+            <span class="eyebrow">Appointment requests</span>
+            <h2 id="triage-heading" class="h5 mb-3">Requests to review</h2>
+            <p>See patient requests waiting for a slot, oldest first.</p>
+            <a asp-controller="Triage" asp-action="Index" class="btn btn-primary">Open triage list</a>
+        </section>
+
         <section class="dash-panel" aria-labelledby="followup-heading">
             <span class="eyebrow">Recalls</span>
             <h2 id="followup-heading" class="h5 mb-3">Overdue follow-ups</h2>

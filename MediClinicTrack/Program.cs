@@ -77,6 +77,8 @@ builder.Services.AddScoped<MediClinicTrack.Services.SlotService>();
 
 builder.Services.AddScoped<MediClinicTrack.Services.ScheduleService>();
 
+builder.Services.AddScoped<MediClinicTrack.Services.TriageService>();
+
 builder.Services.AddScoped<MediClinicTrack.Services.BookingService>();
 
 // US02: Patient appointment requests.
