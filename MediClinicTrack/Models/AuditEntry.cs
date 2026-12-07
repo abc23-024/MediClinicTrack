@@ -10,17 +10,16 @@ namespace MediClinicTrack.Models
 
         [Required]
         public string ActorUserId { get; set; } = string.Empty;
-
-
         public ApplicationUser ActorUser { get; set; } = null!;
+
+        public string? TargetUserId { get; set; }
+        public ApplicationUser? TargetUser { get; set; }
 
         public AuditAction Action { get; set; }
 
-        public string? TargetUserId { get; set; }
-
         public string Summary { get; set; } = string.Empty;
 
-        public DateTime Timestamp { get; set; } = DateTime.UtcNow;
+        public DateTime OccurredAt { get; set; } = DateTime.UtcNow;
     }
 
     public enum AuditAction
