@@ -39,6 +39,6 @@ public enum AuditAction
     Deactivated,
     Reactivated,
     SetPasswordLinkMade,
-// This is the action that is logged when a receptionist confirms a booking in the TriageController.
+    // This is the action that is logged when a receptionist confirms a booking in the TriageController.
     AppointmentConfirmed
 }

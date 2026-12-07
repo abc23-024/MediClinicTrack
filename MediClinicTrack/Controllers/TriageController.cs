@@ -62,13 +62,13 @@ namespace MediClinicTrack.Controllers
 
             // 3. Task 5.3: Log the Audit Entry
             var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            
+
             // IMPORTANT: Check your AuditAction.cs to see the exact name! 
-            
+
             await _auditService.RecordAsync(
                 actorUserId: currentUserId!,
-                action: AuditAction.AppointmentConfirmed, 
-                targetUserId: null, 
+                action: AuditAction.AppointmentConfirmed,
+                targetUserId: null,
                 summary: $"Confirmed request {request.TrackingReference} for practitioner {practitionerId}"
             );
 
