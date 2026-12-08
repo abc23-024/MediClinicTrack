@@ -5,14 +5,14 @@ namespace MediClinicTrack.Models
     public static class AppointmentRequestStatuses
     {
         public const string Pending = "Pending";
-        public const string Booked = "Booked";
+        public const string Confirmed = "Confirmed";
         public const string Declined = "Declined";
         public const string Cancelled = "Cancelled";
 
         public static bool IsValid(string status)
         {
             return status == Pending ||
-                   status == Booked ||
+                   status == Confirmed ||
                    status == Declined ||
                    status == Cancelled;
         }

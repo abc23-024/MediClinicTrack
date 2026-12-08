@@ -172,6 +172,7 @@ namespace MediClinicTrack.Migrations
                         .HasColumnType("varchar(4000)");
 
                     b.Property<string>("Status")
+                        .IsConcurrencyToken()
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
@@ -197,7 +198,7 @@ namespace MediClinicTrack.Migrations
 
                     b.ToTable("AppointmentRequests", null, t =>
                         {
-                            t.HasCheckConstraint("CK_AppointmentRequests_Status", "`Status` IN ('Pending', 'Booked', 'Declined', 'Cancelled')");
+                            t.HasCheckConstraint("CK_AppointmentRequests_Status", "`Status` IN ('Pending', 'Confirmed', 'Declined', 'Cancelled')");
                         });
                 });
 

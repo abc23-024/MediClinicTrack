@@ -235,21 +235,21 @@ public class PatientDashboardTests : IClassFixture<TestAppFactory>
         var facilityId = AddFacility();
         var (client, _, patientId) = await SignedInPatientAsync();
         var pending = AddRequest(patientId, facilityId, DateTime.UtcNow);
-        var booked = AddRequest(patientId, facilityId, DateTime.UtcNow.AddMinutes(-5), AppointmentRequestStatuses.Booked);
+        var confirmed = AddRequest(patientId, facilityId, DateTime.UtcNow.AddMinutes(-5), AppointmentRequestStatuses.Confirmed);
 
         var myRequests = await client.GetStringAsync("/AppointmentRequests");
         var submitted = await client.GetStringAsync("/AppointmentRequests/Submitted?reference=" + pending);
 
         Assert.Contains(">Pending review<", myRequests);
         Assert.DoesNotContain(">Pending<", myRequests);
-        Assert.Contains(">Booked<", myRequests);   // other statuses are shown as they are
+        Assert.Contains(">Confirmed<", myRequests);   // other statuses are shown as they are
         Assert.Contains(">Pending review<", submitted);
         Assert.DoesNotContain(">Pending<", submitted);
 
         Assert.Equal(AppointmentRequestStatuses.Pending,
             WithDb(db => db.AppointmentRequests.Single(r => r.TrackingReference == pending).Status));
-        Assert.Equal(AppointmentRequestStatuses.Booked,
-            WithDb(db => db.AppointmentRequests.Single(r => r.TrackingReference == booked).Status));
+        Assert.Equal(AppointmentRequestStatuses.Confirmed,
+            WithDb(db => db.AppointmentRequests.Single(r => r.TrackingReference == confirmed).Status));
     }
 
     // CreatedAt is stored in UTC; 23:30 UTC is already the next day in Botswana (UTC+2).
