@@ -1,37 +1,45 @@
-using System;
 using System.ComponentModel.DataAnnotations;
 using MediClinicTrack.Data;
 
-namespace MediClinicTrack.Models
+namespace MediClinicTrack.Models;
+
+// One row in the audit log: who changed which account, what, and when.
+// Rows are only ever added, never changed or deleted.
+// Never store passwords, set-password links, ID numbers or phone numbers in Summary.
+public class AuditEntry
 {
-    public class AuditEntry
-    {
-        public int Id { get; set; }
+    public int Id { get; set; }
 
-        [Required]
-        public string ActorUserId { get; set; } = string.Empty;
-        public ApplicationUser ActorUser { get; set; } = null!;
+    // Always UTC. Shown in local time on the page.
+    public DateTime OccurredAt { get; set; }
 
-        public string? TargetUserId { get; set; }
-        public ApplicationUser? TargetUser { get; set; }
+    // The Admin who made the change. Accounts are never deleted, so this always points somewhere.
+    [Required]
+    public string ActorUserId { get; set; } = string.Empty;
+    public ApplicationUser ActorUser { get; set; } = null!;
 
-        public AuditAction Action { get; set; }
+    public AuditAction Action { get; set; }
 
-        public string Summary { get; set; } = string.Empty;
+    // The account that was changed.
+    public string? TargetUserId { get; set; }
+    public ApplicationUser? TargetUser { get; set; }
 
-        public DateTime OccurredAt { get; set; } = DateTime.UtcNow;
-    }
+    // Plain-words description, e.g. "Role: Clinician → Manager".
+    [Required]
+    [StringLength(500)]
+    public string Summary { get; set; } = string.Empty;
+}
 
-    public enum AuditAction
-    {
-        AccountCreated,
-        DetailsEdited,
-        RoleChanged,
-        Deactivated,
-        Reactivated,
-        SetPasswordLinkMade,
-        AppointmentConfirmed,
-        ScheduleViewed,
-        TriageViewed
-    }
+// Stored as text in the database (e.g. "RoleChanged"), so the table is readable on its own.
+public enum AuditAction
+{
+    AccountCreated,
+    DetailsEdited,
+    RoleChanged,
+    Deactivated,
+    Reactivated,
+    SetPasswordLinkMade,
+    ScheduleViewed,
+    TriageViewed,
+    AppointmentConfirmed
 }

@@ -147,7 +147,12 @@ namespace MediClinicTrack.Data
                 e.Property(r => r.Status)
                     .HasMaxLength(20)
                     .IsRequired()
-                    .HasDefaultValue(AppointmentRequestStatuses.Pending);
+                    .HasDefaultValue(AppointmentRequestStatuses.Pending)
+                    // US05 task 5.2: a concurrency token, so saving a status change runs
+                    // "UPDATE ... WHERE Status = <the value we read>". If two receptionists
+                    // confirm the same request at once, the second save fails instead of
+                    // silently overwriting. No new column: it only changes the UPDATE.
+                    .IsConcurrencyToken();
 
                 // US02 task 2.4: the reason is encrypted at rest. The patient still types at
                 // most 500 characters (AppointmentRequestInput), but the encrypted form is
@@ -162,7 +167,7 @@ namespace MediClinicTrack.Data
                 {
                     table.HasCheckConstraint(
                         "CK_AppointmentRequests_Status",
-                        "`Status` IN ('Pending', 'Booked', 'Declined', 'Cancelled')");
+                        "`Status` IN ('Pending', 'Confirmed', 'Declined', 'Cancelled')");
                 });
 
                 // Restrict: patients and facilities are deactivated, never deleted, and

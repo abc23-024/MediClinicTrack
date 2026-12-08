@@ -88,6 +88,8 @@ builder.Services.AddScoped<MediClinicTrack.Services.ScheduleService>();
 builder.Services.AddScoped<MediClinicTrack.Services.TriageService>();
 
 builder.Services.AddScoped<MediClinicTrack.Services.BookingService>();
+// US05 tasks 5.2/5.3: confirm a request into an appointment (uses BookingService).
+builder.Services.AddScoped<MediClinicTrack.Services.ConfirmationService>();
 
 // US02: Patient appointment requests.
 builder.Services.AddScoped<MediClinicTrack.Services.AppointmentRequestService>();
