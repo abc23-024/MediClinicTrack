@@ -41,5 +41,7 @@ public enum AuditAction
     SetPasswordLinkMade,
     ScheduleViewed,
     TriageViewed,
-    AppointmentConfirmed
+    AppointmentConfirmed,
+
+    RequestDeclined // added for US02-3: reception declines a request
 }

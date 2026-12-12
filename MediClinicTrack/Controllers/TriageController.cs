@@ -1,8 +1,11 @@
+using Microsoft.EntityFrameworkCore;
+using MediClinicTrack.Data;
 using System.Security.Claims;
 using MediClinicTrack.Models;
 using MediClinicTrack.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+
 
 namespace MediClinicTrack.Controllers;
 
@@ -15,12 +18,14 @@ public class TriageController : Controller
     private readonly TriageService _triage;
     private readonly AuditService _audit;
     private readonly ConfirmationService _confirmation;
+    private readonly ApplicationDbContext _context; // added for the relationship with ApplicationUser
 
-    public TriageController(TriageService triage, AuditService audit, ConfirmationService confirmation)
+    public TriageController(TriageService triage, AuditService audit, ConfirmationService confirmation, ApplicationDbContext context)
     {
         _triage = triage;
         _audit = audit;
         _confirmation = confirmation;
+        _context = context; // added for the relationship with ApplicationUser
     }
 
     // Shown once on the list after a confirmation.
@@ -60,10 +65,13 @@ public class TriageController : Controller
         return model is null ? NotFound() : View(model);
     }
 
+
+
     // POST /Reception/Triage/Confirm/5  (practitionerId, startTime = "2026-12-10T09:20")
     [HttpPost("Confirm/{id:int}")]
     [ValidateAntiForgeryToken]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+
     public async Task<IActionResult> Confirm(int id, int practitionerId, string? startTime)
     {
         var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -85,6 +93,33 @@ public class TriageController : Controller
         return View(model);
     }
 
+    // POST /Reception/Triage/Decline/5
+    [HttpPost("Decline/{id:int}")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Decline(int id, string declineReason)
+    {
+        var request = await _context.AppointmentRequests.FindAsync(id);
+        if (request == null) return NotFound();
+
+        // 1. Update the request status and save the reason
+        request.Status = AppointmentRequestStatuses.Declined;
+        request.DeclineReason = declineReason;
+        _context.AppointmentRequests.Update(request);
+        await _context.SaveChangesAsync();
+
+        // 2. Log the action
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        await _audit.RecordAsync(
+            actorId,
+            AuditAction.RequestDeclined,
+            null,
+            $"Declined request {request.TrackingReference}. Reason: {declineReason}"
+        );
+
+        // 3. Show success message and reload the list
+        StatusMessage = "Request successfully declined.";
+        return RedirectToAction(nameof(Index));
+    }
     private static string SummaryFor(TriageListViewModel model)
     {
         var parts = new List<string>();
@@ -93,5 +128,7 @@ public class TriageController : Controller
         return parts.Count == 0
             ? "Viewed the triage list (no filters)"
             : $"Viewed the triage list ({string.Join(", ", parts)})";
+
     }
+
 }
