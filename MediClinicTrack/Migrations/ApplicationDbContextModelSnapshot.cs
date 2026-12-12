@@ -320,6 +320,9 @@ namespace MediClinicTrack.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("ApplicationUserId")
+                        .HasColumnType("varchar(255)");
+
                     b.Property<int>("FacilityId")
                         .HasColumnType("int");
 
@@ -337,6 +340,9 @@ namespace MediClinicTrack.Migrations
                         .HasColumnType("varchar(100)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ApplicationUserId")
+                        .IsUnique();
 
                     b.HasIndex("FacilityId");
 
@@ -578,11 +584,18 @@ namespace MediClinicTrack.Migrations
 
             modelBuilder.Entity("MediClinicTrack.Models.Practitioner", b =>
                 {
+                    b.HasOne("MediClinicTrack.Data.ApplicationUser", "ApplicationUser")
+                        .WithOne()
+                        .HasForeignKey("MediClinicTrack.Models.Practitioner", "ApplicationUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("MediClinicTrack.Models.Facility", "Facility")
                         .WithMany()
                         .HasForeignKey("FacilityId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("ApplicationUser");
 
                     b.Navigation("Facility");
                 });
