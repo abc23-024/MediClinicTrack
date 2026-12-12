@@ -52,6 +52,13 @@ namespace MediClinicTrack.Data
                 // accounts with history are deactivated, not deleted).
                 .OnDelete(DeleteBehavior.Restrict);
 
+            // added for the relationship with ApplicationUser
+            builder.Entity<Practitioner>()
+                .HasOne(p => p.ApplicationUser)
+                .WithOne()
+                .HasForeignKey<Practitioner>(p => p.ApplicationUserId)
+                .OnDelete(DeleteBehavior.Restrict); // Don't delete practitioner if user is deleted
+
             // Audit log: newest first is the usual question, so index the time.
             // Restrict: deleting an account must never wipe its history.
             builder.Entity<AuditEntry>(e =>
