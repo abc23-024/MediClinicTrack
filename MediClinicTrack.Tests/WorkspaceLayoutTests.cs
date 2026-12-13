@@ -58,11 +58,12 @@ public class WorkspaceLayoutTests : IClassFixture<TestAppFactory>
     }
 
     [Fact]
-    public async Task ClinicianDashboard_MarksAppointmentsAsNotBuilt_InsteadOfFakeNumbers()
+    public async Task ClinicianDashboard_MarksFollowUpsAsNotBuilt_InsteadOfFakeNumbers()
     {
         var html = await (await TestUsers.SignedInClientAsync(_factory, "Clinician")).GetStringAsync("/Clinician");
 
-        Assert.Contains("Appointments: not part of this prototype yet", html);
+        // Task B2 replaced the Appointments placeholder with "My day"; Follow-ups is still to come.
+        Assert.DoesNotContain("Appointments: not part of this prototype yet", html);
         Assert.Contains("Follow-ups: not part of this prototype yet", html);
     }
 

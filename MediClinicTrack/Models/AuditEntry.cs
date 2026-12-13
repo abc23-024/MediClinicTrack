@@ -42,6 +42,10 @@ public enum AuditAction
     ScheduleViewed,
     TriageViewed,
     AppointmentConfirmed,
-
-    RequestDeclined // added for US02-3: reception declines a request
+    // New values go at the END (stored as text, but keep the order stable anyway).
+    ClinicianLinked,
+    ClinicianUnlinked,
+    ClinicianDayViewed,
+    AppointmentOutcomeRecorded,
+    RequestDeclined // Task A1: reception declines a request
 }

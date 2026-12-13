@@ -141,6 +141,8 @@ public class ConfirmTests : IClassFixture<TestAppFactory>
         Assert.Equal(At(9, 0), appointment.StartTime);
         Assert.Equal(At(9, 20), appointment.EndTime);
         Assert.Equal(AppointmentRequestStatuses.Confirmed, StatusOf(s.RequestId));
+        // Task B2: the appointment links back to the request it was confirmed from.
+        Assert.Equal(s.RequestId, appointment.AppointmentRequestId);
 
         var audit = Assert.Single(WithDb(db => db.AuditEntries
             .Where(a => a.Action == AuditAction.AppointmentConfirmed && a.Summary.Contains(s.Reference)).ToList()));
@@ -427,6 +429,7 @@ public class ConfirmTests : IClassFixture<TestAppFactory>
             using var check = new ApplicationDbContext(Options);
             var appointment = Assert.Single(check.Appointments.ToList());   // kept, not deleted
             Assert.Equal(AppointmentStatuses.Cancelled, appointment.Status);
+            Assert.Null(appointment.AppointmentRequestId);   // task B2: no link on a cancelled race loser
             Assert.Equal(AppointmentRequestStatuses.Confirmed, check.AppointmentRequests.Single().Status);
             Assert.Empty(check.AuditEntries.ToList());
         }

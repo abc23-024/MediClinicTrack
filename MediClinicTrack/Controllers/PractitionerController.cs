@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MediClinicTrack.Models;
@@ -51,6 +52,30 @@ namespace MediClinicTrack.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        // POST /Practitioner/LinkClinician/5 (task B1). Only a Manager: this action's role check
+        // is ADDED to the controller's, so an Admin can see the page but not change a link.
+        // An empty choice ("Not linked") removes the link.
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = "Manager")]
+        public async Task<IActionResult> LinkClinician(int id, string? clinicianUserId)
+        {
+            var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+            var result = string.IsNullOrWhiteSpace(clinicianUserId)
+                ? await _practitioners.UnlinkClinicianAsync(id, actorId)
+                : await _practitioners.LinkClinicianAsync(id, clinicianUserId, actorId);
+
+            if (result == null)
+                return NotFound();
+            if (result.Succeeded)
+                return RedirectToAction(nameof(Index));
+
+            var page = await BuildIndexAsync(new CreatePractitionerViewModel());
+            page.LinkErrorPractitionerId = id;
+            page.LinkError = result.Errors[0].Message;
+            return View("Index", page);
+        }
+
         // GET /Practitioner/Hours/5
         public async Task<IActionResult> Hours(int id)
         {
@@ -99,12 +124,18 @@ namespace MediClinicTrack.Controllers
             return RedirectToAction(nameof(Hours), new { id });
         }
 
-        private async Task<PractitionerIndexViewModel> BuildIndexAsync(CreatePractitionerViewModel form) => new()
+        private async Task<PractitionerIndexViewModel> BuildIndexAsync(CreatePractitionerViewModel form)
         {
-            Practitioners = await _practitioners.ListAsync(),
-            ActiveFacilities = await _practitioners.ActiveFacilitiesAsync(),
-            Form = form
-        };
+            var canLink = User.IsInRole("Manager");
+            return new()
+            {
+                Practitioners = await _practitioners.ListAsync(),
+                ActiveFacilities = await _practitioners.ActiveFacilitiesAsync(),
+                Form = form,
+                CanLinkClinicians = canLink,
+                AvailableClinicians = canLink ? await _practitioners.AvailableCliniciansAsync() : Array.Empty<ClinicianOption>()
+            };
+        }
 
         // Service errors use field names like "EndTime"; the form fields are "Form.EndTime".
         private void AddErrors(ServiceResult result)
