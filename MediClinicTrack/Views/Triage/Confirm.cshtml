@@ -107,30 +107,31 @@ else
             }
         </section>
     }
-    <!-- Task A1: Decline Request Section -->
-    <section class="dash-panel mt-4 border-danger" aria-labelledby="decline-heading">
-        <h2 id="decline-heading" class="h5 text-danger mb-2">3. Cannot book this request?</h2>
-        <p class="text-muted small mb-3">If there is no suitable slot or the request is invalid, you can decline it here.
-        </p>
+    @* Task A1: decline the request with one of the fixed reasons. Pending requests only. *@
+    <section class="dash-panel mt-3" aria-labelledby="decline-heading">
+        <h2 id="decline-heading" class="h5 mb-2">3. Cannot book this request?</h2>
+        <p class="mb-3">If there is no suitable time or the request can't be handled here, decline it.
+            The patient will see the reason on their requests page.</p>
 
-        @if (TempData["ErrorMessage"] != null)
-        {
-            <div class="alert alert-danger py-2" role="alert">@TempData["ErrorMessage"]</div>
-        }
-
-        <form asp-action="Decline" asp-route-id="@Model.RequestId" method="post"
+        <form method="post" asp-controller="Triage" asp-action="Decline" asp-route-id="@Model.RequestId"
               class="d-flex flex-column flex-sm-row gap-3 align-items-sm-end">
             <div class="flex-grow-1">
-                <label for="declineReason" class="form-label mb-1">Reason for declining</label>
-                <select id="declineReason" name="declineReason" class="form-select" required>
-                    <option value="">-- Select a reason --</option>
-                    @foreach (var reason in MediClinicTrack.Models.DeclineReasons.All)
+                <label for="decline-reason" class="form-label mb-1">Reason for declining</label>
+                <select id="decline-reason" name="declineReason" required
+                        class="form-select@(Model.DeclineError is null ? "" : " is-invalid")"
+                        aria-describedby="@(Model.DeclineError is null ? null : "decline-reason-error")">
+                    <option value="">Choose a reason</option>
+                    @foreach (var reason in DeclineReasons.All)
                     {
                         <option value="@reason">@reason</option>
                     }
                 </select>
+                @if (Model.DeclineError is not null)
+                {
+                    <div id="decline-reason-error" class="invalid-feedback d-block">@Model.DeclineError</div>
+                }
             </div>
-            <button type="submit" class="btn btn-danger">Decline Request</button>
+            <button type="submit" class="btn btn-danger">Decline request</button>
         </form>
     </section>
 }

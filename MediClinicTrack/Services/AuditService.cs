@@ -70,6 +70,7 @@ public class AuditService
         AuditAction.ScheduleViewed => "Schedule viewed",
         AuditAction.TriageViewed => "Triage viewed",
         AuditAction.AppointmentConfirmed => "Appointment confirmed",
+        AuditAction.RequestDeclined => "Request declined",
         _ => action.ToString()
     };
 }
