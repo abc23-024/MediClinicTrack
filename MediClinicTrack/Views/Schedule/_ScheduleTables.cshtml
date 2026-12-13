@@ -16,16 +16,25 @@ else
     @foreach (var facility in Model.Facilities)
     {
         var headingId = $"facility-{facility.FacilityId}";
+        var cells = facility.Columns.SelectMany(c => c.Cells.Values).ToList();
+        var booked = cells.Count(c => c.State == CellState.Booked);
+        var free = cells.Count(c => c.State == CellState.Free);
+        @* Collapsible card. Open by default; schedule.js closes the ones the user collapsed
+           (kept in sessionStorage by data-facility-id) and re-applies that after every refresh. *@
         <section class="schedule-facility mb-4" aria-labelledby="@headingId">
-            <h2 id="@headingId" class="h5 mb-2">
-                @facility.FacilityName
-                @if (!string.IsNullOrWhiteSpace(facility.Location))
-                {
-                    <span class="schedule-location"> · @facility.Location</span>
-                }
-            </h2>
+            <details class="schedule-card" data-facility-id="@facility.FacilityId" open>
+                <summary class="schedule-summary">
+                    <h2 id="@headingId" class="h5 mb-0">
+                        @facility.FacilityName
+                        @if (!string.IsNullOrWhiteSpace(facility.Location))
+                        {
+                            <span class="schedule-location">· @facility.Location</span>
+                        }
+                        <span class="schedule-counts">– @booked booked · @free free</span>
+                    </h2>
+                </summary>
 
-            <div class="table-responsive schedule-scroll" tabindex="0" role="region" aria-labelledby="@headingId">
+            <div class="table-responsive schedule-scroll mt-2" tabindex="0" role="region" aria-labelledby="@headingId">
                 <table class="table schedule-table">
                     <caption class="visually-hidden">
                         Appointments at @facility.FacilityName on @Model.Date.ToString("d MMMM yyyy").
@@ -101,6 +110,7 @@ else
             {
                 <p class="small mt-2 mb-0">Not working on this date: @string.Join(", ", facility.NotWorking)</p>
             }
+            </details>
         </section>
     }
 }

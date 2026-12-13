@@ -157,6 +157,28 @@ public class ConfirmTests : IClassFixture<TestAppFactory>
     }
 
     [Fact]
+    public async Task AfterConfirm_TriageList_ShowsStatusMessage_InsideTheSuccessAlert_Once()
+    {
+        var s = await CreateScenarioAsync();
+        var client = await TestUsers.SignedInClientAsync(_factory, "Receptionist");
+        var token = await TokenAsync(client, s);
+        await client.PostAsync(PageFor(s.RequestId), Form(s.PractitionerId, Slot(9, 20), token));
+
+        var list = await client.GetStringAsync("/Reception/Triage");
+
+        var alert = System.Text.RegularExpressions.Regex.Match(list,
+            "<div class=\"alert alert-success\" role=\"status\">([^<]*)</div>");
+        Assert.True(alert.Success, "The success alert was not found on the triage list.");
+        Assert.Contains($"Request {s.Reference} is confirmed", WebUtility.HtmlDecode(alert.Groups[1].Value));
+        // Shown once: not repeated as plain text in the filter panel.
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(list, $"Request {s.Reference} is confirmed"));
+
+        // The message is TempData, so it is gone on the next visit.
+        var again = await client.GetStringAsync("/Reception/Triage");
+        Assert.DoesNotContain("alert alert-success", again);
+    }
+
+    [Fact]
     public async Task TakenSlot_ShowsMessage_KeepsRequestPending_AndBooksNothing()
     {
         var s = await CreateScenarioAsync();

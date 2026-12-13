@@ -16,6 +16,37 @@
 
     function normalise(html) { return html.replace(/\s+/g, ' ').trim(); }
 
+    // ---- Collapsed facility cards, remembered for this browser tab ----
+    // sessionStorage can throw (private mode, storage disabled), so every use is wrapped.
+    var STORE_KEY = 'mct.schedule.collapsedFacilities';
+
+    function readCollapsed() {
+        try {
+            var ids = JSON.parse(sessionStorage.getItem(STORE_KEY) || '[]');
+            return Array.isArray(ids) ? ids.map(String) : [];
+        } catch (e) { return []; }
+    }
+
+    function writeCollapsed(ids) {
+        try { sessionStorage.setItem(STORE_KEY, JSON.stringify(ids)); } catch (e) { /* not saved; still works on this page */ }
+    }
+
+    function setCollapsed(id, collapsed) {
+        var ids = readCollapsed().filter(function (x) { return x !== id; });
+        if (collapsed) { ids.push(id); }
+        writeCollapsed(ids);
+    }
+
+    // Works on the live board or on a detached fragment (before it is inserted).
+    function applyCollapsed(root) {
+        var ids = readCollapsed();
+        root.querySelectorAll('details[data-facility-id]').forEach(function (d) {
+            d.open = ids.indexOf(d.getAttribute('data-facility-id')) === -1;
+        });
+    }
+
+    function cards() { return board.querySelectorAll('details[data-facility-id]'); }
+
     function sessionEnded() {
         stopped = true;
         toggle.disabled = true;
@@ -37,13 +68,26 @@
             lefts.push(el.scrollLeft);
             if (el === document.activeElement) { focused = i; }
         });
+        // A keyboard user may be sitting on a card's summary line: remember which card.
+        var active = document.activeElement;
+        var focusedCard = active && active.tagName === 'SUMMARY' && board.contains(active)
+            ? active.parentElement.getAttribute('data-facility-id') : null;
 
-        board.innerHTML = html;
-        lastHtml = html;
+        // Build the new content off-screen and close the collapsed cards there first,
+        // so they never appear open for a moment (no flicker).
+        var template = document.createElement('template');
+        template.innerHTML = html;
+        applyCollapsed(template.content);
+        board.replaceChildren(template.content);
+        lastHtml = html;   // the server's HTML, used only to spot real changes
 
         var after = board.querySelectorAll('.schedule-scroll');
         after.forEach(function (el, i) { el.scrollLeft = lefts[i] || 0; });
         if (focused >= 0 && after[focused]) { after[focused].focus(); }
+        if (focusedCard !== null) {
+            var card = board.querySelector('details[data-facility-id="' + focusedCard + '"] > summary');
+            if (card) { card.focus(); }
+        }
     }
 
     async function refresh() {
@@ -73,6 +117,39 @@
         } finally {
             inFlight = false;
         }
+    }
+
+    // ---- Card state on first load, and when the user opens/closes a card ----
+    applyCollapsed(board);
+
+    // "toggle" does not bubble, so listen in the capture phase on the board.
+    // Reading d.open (the real state) keeps storage right however the card changed.
+    board.addEventListener('toggle', function (e) {
+        var d = e.target;
+        if (d.tagName !== 'DETAILS' || !d.hasAttribute('data-facility-id')) { return; }
+        setCollapsed(d.getAttribute('data-facility-id'), !d.open);
+    }, true);
+
+    var controls = document.getElementById('card-controls');
+    if (controls) {
+        controls.hidden = false;
+        document.getElementById('expand-all').addEventListener('click', function () {
+            var keep = readCollapsed();
+            cards().forEach(function (d) {
+                d.open = true;
+                keep = keep.filter(function (x) { return x !== d.getAttribute('data-facility-id'); });
+            });
+            writeCollapsed(keep);
+        });
+        document.getElementById('collapse-all').addEventListener('click', function () {
+            var ids = readCollapsed();
+            cards().forEach(function (d) {
+                d.open = false;
+                var id = d.getAttribute('data-facility-id');
+                if (ids.indexOf(id) === -1) { ids.push(id); }
+            });
+            writeCollapsed(ids);
+        });
     }
 
     setInterval(refresh, 5000);
