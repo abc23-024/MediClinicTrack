@@ -5,9 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MediClinicTrack.Services;
 
-// Writes and reads the audit log (AuditEntries table).
-// StaffAccountService calls RecordAsync inside the same database transaction as the change,
-// so a change is never saved without its audit row (and the other way round).
 public class AuditService
 {
     private readonly ApplicationDbContext _db;
@@ -27,7 +24,6 @@ public class AuditService
         await _db.SaveChangesAsync();
     }
 
-    // Newest first, with names and emails ready to show.
     public async Task<IReadOnlyList<AuditRow>> RecentAsync(int count)
     {
         var entries = await _db.AuditEntries
@@ -70,6 +66,7 @@ public class AuditService
         AuditAction.ScheduleViewed => "Schedule viewed",
         AuditAction.TriageViewed => "Triage viewed",
         AuditAction.AppointmentConfirmed => "Appointment confirmed",
+        AuditAction.AppointmentCancelled => "Appointment request cancelled",
         _ => action.ToString()
     };
 }

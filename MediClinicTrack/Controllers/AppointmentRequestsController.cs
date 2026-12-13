@@ -65,6 +65,26 @@ namespace MediClinicTrack.Controllers
             return model is null ? NotFound() : View(model);
         }
 
+        // GET /AppointmentRequests/Cancel?reference=... (task A2): the confirm step.
+        [HttpGet]
+        public async Task<IActionResult> Cancel(string? reference)
+        {
+            var model = await _requests.FindCancellableForUserAsync(UserId, reference);
+            return model is null ? NotFound() : View(model);
+        }
+
+        // POST /AppointmentRequests/Cancel
+        [HttpPost, ActionName("Cancel")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelConfirmed(string? reference)
+        {
+            if (!await _requests.CancelAsync(UserId, reference))
+                return NotFound();
+
+            TempData["Message"] = $"Request {reference} has been cancelled.";
+            return RedirectToAction(nameof(Index));
+        }
+
         private async Task FillFormAsync(AppointmentRequestInput model)
         {
             model.Facilities = await _requests.ActiveFacilitiesAsync();
