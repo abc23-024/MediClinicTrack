@@ -14,11 +14,13 @@ namespace MediClinicTrack.Services
 
         private readonly ApplicationDbContext _db;
         private readonly ClinicTime _clinicTime;
+        private readonly AuditService _audit;
 
-        public TriageService(ApplicationDbContext db, ClinicTime clinicTime)
+         public TriageService(ApplicationDbContext db, ClinicTime clinicTime, AuditService audit) // added AuditService for recording triage list views
         {
             _db = db;
             _clinicTime = clinicTime;
+            _audit = audit; // added for recording triage list views
         }
 
         // Anything that isn't a valid yyyy-MM-dd date is treated as "no date filter".
@@ -115,5 +117,51 @@ namespace MediClinicTrack.Services
             var text = string.Join(' ', reason.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
             return text.Length <= PreviewLength ? text : text[..PreviewLength].TrimEnd() + "…";
         }
-    }
+
+
+    
+            // A1: Decline a request (moved to service for transaction safety)
+        public async Task<(bool Success, string Message)> DeclineRequestAsync(int requestId, string reason, string actorId)
+        {
+            // 1. Validate the reason
+            if (!DeclineReasons.All.Contains(reason))
+                return (false, "Invalid decline reason selected.");
+
+            // 2. Fetch the request
+            var request = await _db.AppointmentRequests.FindAsync(requestId);
+            if (request == null) return (false, "Request not found.");
+
+            // 3. Check status (Prevent declining already confirmed/booked requests)
+            if (request.Status != AppointmentRequestStatuses.Pending)
+                return (false, "Only pending requests can be declined.");
+
+            // 4. Start a transaction to ensure both the request update and the audit log save together
+            using var transaction = await _db.Database.BeginTransactionAsync();
+            
+            try
+            {
+                // 5. Update the request
+                request.Status = AppointmentRequestStatuses.Declined;
+                request.DeclineReason = reason;
+
+                // 6. Save the audit log (records the reason, ensuring no free-text health data leaks)
+                await _audit.RecordAsync(actorId, AuditAction.RequestDeclined, null, $"Declined request {request.TrackingReference}. Reason: {reason}");
+                
+                // 7. Save everything at once
+                await _db.SaveChangesAsync();
+                
+                // 8. Commit the transaction
+                await transaction.CommitAsync();
+                return (true, "Request successfully declined.");
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await transaction.RollbackAsync();
+                return (false, "This request was modified by another user. Please refresh and try again.");
+            }
+        }
+
+    }  
+        
+    
 }

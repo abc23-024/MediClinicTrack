@@ -98,27 +98,23 @@ public class TriageController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Decline(int id, string declineReason)
     {
-        var request = await _context.AppointmentRequests.FindAsync(id);
-        if (request == null) return NotFound();
-
-        // 1. Update the request status and save the reason
-        request.Status = AppointmentRequestStatuses.Declined;
-        request.DeclineReason = declineReason;
-        _context.AppointmentRequests.Update(request);
-        await _context.SaveChangesAsync();
-
-        // 2. Log the action
         var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        await _audit.RecordAsync(
-            actorId,
-            AuditAction.RequestDeclined,
-            null,
-            $"Declined request {request.TrackingReference}. Reason: {declineReason}"
-        );
 
-        // 3. Show success message and reload the list
-        StatusMessage = "Request successfully declined.";
-        return RedirectToAction(nameof(Index));
+        // Call the service we just wrote to handle the transaction and status check
+        var result = await _triage.DeclineRequestAsync(id, declineReason, actorId);
+
+        if (result.Success)
+        {
+            StatusMessage = result.Message;
+            return RedirectToAction(nameof(Index));
+        }
+        else
+        {
+            // If it fails (e.g., request is already Confirmed), send the error to the Confirm page
+            TempData["ErrorMessage"] = result.Message;
+            return RedirectToAction(nameof(Confirm), new { id = id });
+        }
+
     }
     private static string SummaryFor(TriageListViewModel model)
     {
