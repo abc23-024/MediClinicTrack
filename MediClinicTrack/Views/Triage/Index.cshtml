@@ -3,6 +3,17 @@
 @{
     ViewData["Title"] = "Appointment requests";
     var dateValue = Model.Date?.ToString("yyyy-MM-dd") ?? "";
+
+    // The controller puts the confirmation message (TempData "StatusMessage") in front of
+    // Model.Notice. Show it in the green alert instead, and keep only the rest (e.g. the
+    // "date was not understood" note) in the filter panel, so it is not shown twice.
+    var status = TempData["StatusMessage"] as string;
+    var notice = Model.Notice;
+    if (!string.IsNullOrEmpty(status) && notice is not null && notice.StartsWith(status, StringComparison.Ordinal))
+    {
+        notice = notice.Substring(status.Length).Trim();
+        if (notice.Length == 0) { notice = null; }
+    }
 }
 @functions {
     static string Waiting(int days) => days switch
@@ -11,6 +22,11 @@
         1 => "Waiting 1 day",
         _ => $"Waiting {days} days"
     };
+}
+
+@if (!string.IsNullOrEmpty(status))
+{
+    <div class="alert alert-success" role="status">@status</div>
 }
 
 <div class="dash-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-3">
@@ -45,9 +61,9 @@
             <a asp-controller="Triage" asp-action="Index" class="btn btn-secondary">Clear filters</a>
         }
     </form>
-    @if (!string.IsNullOrEmpty(Model.Notice))
+    @if (!string.IsNullOrEmpty(notice))
     {
-        <p class="mt-3 mb-0" role="status">@Model.Notice</p>
+        <p class="mt-3 mb-0" role="status">@notice</p>
     }
 </section>
 

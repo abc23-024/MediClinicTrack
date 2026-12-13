@@ -40,6 +40,12 @@
 </div>
 <p id="refresh-error" class="small schedule-error" role="status"></p>
 
+@* Hidden until schedule.js runs: without JavaScript the cards still open and close on their own. *@
+<div id="card-controls" class="schedule-card-controls" hidden>
+    <button type="button" id="expand-all" class="btn btn-secondary btn-sm">Expand all</button>
+    <button type="button" id="collapse-all" class="btn btn-secondary btn-sm">Collapse all</button>
+</div>
+
 <div id="schedule-board" data-url="@Url.Action("Data", "Schedule", new { date = iso })">
     <partial name="_ScheduleTables" model="Model" />
 </div>
