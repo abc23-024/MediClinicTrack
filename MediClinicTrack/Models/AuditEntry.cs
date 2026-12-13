@@ -45,5 +45,6 @@ public enum AuditAction
     // New values go at the END (stored as text, but keep the order stable anyway).
     ClinicianLinked,
     ClinicianUnlinked,
-    ClinicianDayViewed
+    ClinicianDayViewed,
+    AppointmentOutcomeRecorded
 }

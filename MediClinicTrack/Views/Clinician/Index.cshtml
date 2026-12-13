@@ -54,6 +54,11 @@
                     <a class="btn btn-secondary" asp-action="Index" asp-route-date="@day.Date.AddDays(1).ToString("yyyy-MM-dd")">Next day</a>
                 </form>
 
+                @if (!string.IsNullOrEmpty(day.StatusMessage))
+                {
+                    <p class="alert alert-info py-2" role="status" id="my-day-status">@day.StatusMessage</p>
+                }
+
                 @if (day.Appointments.Count == 0)
                 {
                     <p class="mb-0" id="my-day-empty">No appointments on this day.</p>
@@ -89,6 +94,20 @@
                                         <span>@row.Reason</span>
                                     }
                                 </p>
+                                @if (row.CanRecordOutcome)
+                                {
+                                    var who = $"{row.PatientName} at {row.StartTime:HH:mm}";
+                                    <form asp-action="RecordOutcome" asp-route-id="@row.Id" method="post"
+                                          class="d-flex flex-wrap gap-2 mt-2" id="outcome-@row.Id">
+                                        <input type="hidden" name="date" value="@dayIso" />
+                                        <button type="submit" name="outcome" value="@AppointmentStatuses.Completed" class="btn btn-sm btn-success">
+                                            Attended<span class="visually-hidden">: @who</span>
+                                        </button>
+                                        <button type="submit" name="outcome" value="@AppointmentStatuses.Missed" class="btn btn-sm btn-outline-secondary">
+                                            Did not attend<span class="visually-hidden">: @who</span>
+                                        </button>
+                                    </form>
+                                }
                             </li>
                         }
                     </ol>

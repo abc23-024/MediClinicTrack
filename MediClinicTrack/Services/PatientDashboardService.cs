@@ -10,6 +10,7 @@ namespace MediClinicTrack.Services;
 public class PatientDashboardService
 {
     public const int RecentRequestCount = 5;
+    public const int PastAppointmentCount = 5;
 
     private readonly ApplicationDbContext _db;
     private readonly ClinicTime _clinicTime;
@@ -41,6 +42,16 @@ public class PatientDashboardService
                 a.StartTime, a.EndTime, a.Practitioner.FullName, a.Practitioner.Facility!.Name))
             .ToListAsync();
 
+        var past = (await _db.Appointments
+                .AsNoTracking()
+                .Where(a => a.Patient.ApplicationUserId == userId && a.StartTime < now)
+                .OrderByDescending(a => a.StartTime)
+                .Take(PastAppointmentCount)
+                .Select(a => new { a.StartTime, PractitionerName = a.Practitioner.FullName, FacilityName = a.Practitioner.Facility!.Name, a.Status })
+                .ToListAsync())
+            .Select(a => new PastAppointmentRow(a.StartTime, a.PractitionerName, a.FacilityName, PastStatusLabel(a.Status)))
+            .ToList();
+
         var requests = await _db.AppointmentRequests
             .AsNoTracking()
             .Where(r => r.Patient.ApplicationUserId == userId)
@@ -54,11 +65,18 @@ public class PatientDashboardService
             PatientName = patientName,
             Today = DateOnly.FromDateTime(now),
             Upcoming = upcoming,
+            Past = past,
             RecentRequests = requests
                 .Select(r => new RecentRequestRow(r.TrackingReference, r.FacilityName, r.TargetDate, StatusLabel(r.Status)))
                 .ToList()
         };
     }
+
+    // Past appointments only (their start time has passed): a Scheduled one is still waiting
+    // for the clinician to record the outcome, so patients read "Awaiting outcome". Every other
+    // status uses the shared AppointmentStatuses.Label.
+    public static string PastStatusLabel(string status) =>
+        status == AppointmentStatuses.Scheduled ? "Awaiting outcome" : AppointmentStatuses.Label(status);
 
     // Wording patients see. Only "Pending" reads differently; the stored value is unchanged.
     public static string StatusLabel(string status) =>

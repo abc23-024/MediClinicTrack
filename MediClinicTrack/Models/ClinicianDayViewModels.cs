@@ -13,6 +13,9 @@ public class ClinicianDayViewModel
 
     // Earliest first; cancelled appointments after all the others.
     public IReadOnlyList<ClinicianDayRow> Appointments { get; init; } = [];
+
+    // Task B3: shown once after recording an outcome (or when it was refused).
+    public string? StatusMessage { get; set; }
 }
 
 // One appointment. Reason is null when the appointment has no linked request ("Not recorded").
@@ -22,7 +25,13 @@ public record ClinicianDayRow(
     DateTime EndTime,
     string PatientName,
     string Status,
-    string? Reason)
+    string? Reason,
+    bool CanRecordOutcome = false)
 {
     public string StatusLabel => AppointmentStatuses.Label(Status);
 }
+
+// Task B3: what RecordOutcomeAsync did.
+public enum OutcomeResultKind { Recorded, NotFound, Refused }
+
+public record OutcomeResult(OutcomeResultKind Kind, string Message);

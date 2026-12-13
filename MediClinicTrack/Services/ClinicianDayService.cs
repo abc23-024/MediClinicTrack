@@ -10,6 +10,8 @@ namespace MediClinicTrack.Services;
 // - the reason for visit is read through Appointment.AppointmentRequest, so it stays
 //   encrypted in one place and is never copied
 // - opening the day writes ONE ClinicianDayViewed audit row; its summary is the date only
+// Task B3: the clinician records the outcome (Attended / Did not attend) of an appointment
+// that has started. Rules are in RecordOutcomeAsync.
 public class ClinicianDayService
 {
     private readonly ApplicationDbContext _db;
@@ -53,6 +55,7 @@ public class ClinicianDayService
         if (practitioner == null)
             return new ClinicianDayViewModel { Date = date, Today = Today(), IsLinked = false };
 
+        var now = _clinicTime.GetLocalNow();
         var dayStart = date.ToDateTime(TimeOnly.MinValue);
         var dayEnd = dayStart.AddDays(1);
 
@@ -65,7 +68,8 @@ public class ClinicianDayService
                 a.EndTime,
                 a.Patient.FullName,
                 a.Status,
-                a.AppointmentRequest != null ? a.AppointmentRequest.Reason : null))
+                a.AppointmentRequest != null ? a.AppointmentRequest.Reason : null,
+                a.Status == AppointmentStatuses.Scheduled && a.StartTime <= now))
             .ToListAsync();
 
         return new ClinicianDayViewModel
@@ -79,5 +83,73 @@ public class ClinicianDayService
                 .ThenBy(r => r.StartTime)
                 .ToList()
         };
+    }
+
+    // ---- Task B3: recording the outcome ----
+
+    public const string AlreadyRecordedMessage = "The outcome of this appointment has already been recorded.";
+    public const string CancelledMessage = "This appointment was cancelled, so no outcome can be recorded.";
+    public const string NotStartedMessage = "This appointment hasn't started yet. Record the outcome after its start time.";
+
+    // outcome must be AppointmentStatuses.Completed (Attended) or Missed (Did not attend).
+    // NotFound when the appointment doesn't exist OR its practitioner isn't linked to this
+    // account (the same answer, so the id can't be used to probe other clinicians' records).
+    public async Task<OutcomeResult> RecordOutcomeAsync(int appointmentId, string outcome, string userId)
+    {
+        if (outcome != AppointmentStatuses.Completed && outcome != AppointmentStatuses.Missed)
+            return new OutcomeResult(OutcomeResultKind.Refused, "Choose Attended or Did not attend.");
+
+        var appointment = await _db.Appointments
+            .Where(a => a.Id == appointmentId && a.Practitioner.ApplicationUserId == userId)
+            .Select(a => new { a.Id, a.Status, a.StartTime, PatientUserId = a.Patient.ApplicationUserId })
+            .SingleOrDefaultAsync();
+        if (appointment == null)
+            return new OutcomeResult(OutcomeResultKind.NotFound, "That appointment was not found.");
+
+        var refusal = Refusal(appointment.Status, appointment.StartTime);
+        if (refusal != null)
+            return new OutcomeResult(OutcomeResultKind.Refused, refusal);
+
+        var label = AppointmentStatuses.Label(outcome);
+        await using (var tx = _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync() : null)
+        {
+            if (tx != null)
+            {
+                // MySQL: change the status only if it is STILL Scheduled, in one statement, so two
+                // clicks at the same moment (two tabs) give exactly one recorded outcome.
+                var changed = await _db.Appointments
+                    .Where(a => a.Id == appointmentId && a.Status == AppointmentStatuses.Scheduled)
+                    .ExecuteUpdateAsync(set => set.SetProperty(a => a.Status, outcome));
+                if (changed == 0)
+                    return new OutcomeResult(OutcomeResultKind.Refused, AlreadyRecordedMessage);
+            }
+            else
+            {
+                // The in-memory test database has no ExecuteUpdate and no transactions.
+                var tracked = await _db.Appointments.SingleAsync(a => a.Id == appointmentId);
+                tracked.Status = outcome;
+            }
+
+            // Summary: the appointment id and the fixed outcome label only. No names, no reason.
+            await _audit.RecordAsync(userId, AuditAction.AppointmentOutcomeRecorded, appointment.PatientUserId,
+                $"Appointment {appointment.Id}: {label}");
+
+            if (tx != null)
+                await tx.CommitAsync();
+        }
+
+        return new OutcomeResult(OutcomeResultKind.Recorded,
+            $"Recorded {label} for the {appointment.StartTime:HH:mm} appointment.");
+    }
+
+    private string? Refusal(string status, DateTime startTime)
+    {
+        if (status == AppointmentStatuses.Cancelled)
+            return CancelledMessage;
+        if (status != AppointmentStatuses.Scheduled)
+            return AlreadyRecordedMessage;
+        if (startTime > _clinicTime.GetLocalNow())
+            return NotStartedMessage;
+        return null;
     }
 }

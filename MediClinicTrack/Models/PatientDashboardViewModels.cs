@@ -14,6 +14,10 @@ namespace MediClinicTrack.Models
         // Scheduled appointments from now onwards, soonest first.
         public IReadOnlyList<UpcomingAppointmentRow> Upcoming { get; init; } = Array.Empty<UpcomingAppointmentRow>();
 
+        // Task B3: the latest few appointments that have started, newest first, with their
+        // outcome in the shared wording ("Attended", "Did not attend", ...).
+        public IReadOnlyList<PastAppointmentRow> Past { get; init; } = Array.Empty<PastAppointmentRow>();
+
         // The newest few requests, newest first.
         public IReadOnlyList<RecentRequestRow> RecentRequests { get; init; } = Array.Empty<RecentRequestRow>();
     }
@@ -24,6 +28,13 @@ namespace MediClinicTrack.Models
         DateTime EndTime,
         string PractitionerName,
         string FacilityName);
+
+    // StatusLabel comes from AppointmentStatuses.Label.
+    public record PastAppointmentRow(
+        DateTime StartTime,
+        string PractitionerName,
+        string FacilityName,
+        string StatusLabel);
 
     // StatusLabel is the patient-friendly wording ("Pending review" instead of "Pending").
     public record RecentRequestRow(
