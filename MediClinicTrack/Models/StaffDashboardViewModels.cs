@@ -17,6 +17,9 @@ public class ClinicianDashboardViewModel
 {
     public DateOnly Today { get; init; }
     public int ActivePatients { get; init; }
+
+    // Task B2: "My day", filled in by ClinicianDayService.
+    public ClinicianDayViewModel Day { get; set; } = new();
 }
 
 // Manager sees totals only: no patient names or ID numbers.

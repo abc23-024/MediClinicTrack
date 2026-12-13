@@ -143,6 +143,13 @@ namespace MediClinicTrack.Data
                     .WithMany()
                     .HasForeignKey(a => a.PractitionerId)
                     .OnDelete(DeleteBehavior.Restrict);
+
+                // Task B2: optional one-to-one link to the confirmed request (unique index).
+                e.HasOne(a => a.AppointmentRequest)
+                    .WithOne()
+                    .HasForeignKey<Appointment>(a => a.AppointmentRequestId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(a => a.AppointmentRequestId).IsUnique();
             });
 
             // US02: appointment requests (original table by Munashe, PR #22).

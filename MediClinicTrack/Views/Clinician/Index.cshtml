@@ -26,10 +26,74 @@
 
 <div class="row g-4">
     <section class="col-xl-8" aria-labelledby="appointments-heading">
-        <div class="dash-panel">
-            <span class="eyebrow">Today's schedule and encounters</span>
-            <h2 id="appointments-heading" class="h5 mb-3">My appointments today</h2>
-            <partial name="_NotBuilt" model="@(new NotBuiltPanel("Appointments", "Your daily schedule, check-ins and consultation notes need an appointments table, which the team hasn't agreed yet."))" />
+        @{
+            var day = Model.Day;
+            var dayIso = day.Date.ToString("yyyy-MM-dd");
+        }
+        <div class="dash-panel" id="my-day">
+            <span class="eyebrow">My day</span>
+            <h2 id="appointments-heading" class="h5 mb-1">
+                @(day.Date == day.Today ? "My appointments today" : "My appointments")
+            </h2>
+            <p class="small mb-3"><time datetime="@dayIso">@day.Date.ToString("dddd d MMMM yyyy")</time> · clinic time</p>
+
+            @if (!day.IsLinked)
+            {
+                <p class="mb-0" id="my-day-not-linked">Your account isn't linked to a practitioner yet. Ask a clinic manager to link it.</p>
+            }
+            else
+            {
+                <form method="get" asp-controller="Clinician" asp-action="Index" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+                    <div>
+                        <label for="my-day-date" class="form-label mb-1">Date</label>
+                        <input id="my-day-date" name="date" type="date" class="form-control" value="@dayIso" required />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Show day</button>
+                    <a class="btn btn-secondary" asp-action="Index" asp-route-date="@day.Date.AddDays(-1).ToString("yyyy-MM-dd")">Previous day</a>
+                    <a class="btn btn-secondary" asp-action="Index" asp-route-date="@day.Today.ToString("yyyy-MM-dd")">Today</a>
+                    <a class="btn btn-secondary" asp-action="Index" asp-route-date="@day.Date.AddDays(1).ToString("yyyy-MM-dd")">Next day</a>
+                </form>
+
+                @if (day.Appointments.Count == 0)
+                {
+                    <p class="mb-0" id="my-day-empty">No appointments on this day.</p>
+                }
+                else
+                {
+                    <ol class="list-unstyled mb-0 my-day-list" aria-labelledby="appointments-heading">
+                        @foreach (var row in day.Appointments)
+                        {
+                            var badge = row.Status switch
+                            {
+                                AppointmentStatuses.Completed => "bg-success",
+                                AppointmentStatuses.Missed => "bg-warning text-dark",
+                                AppointmentStatuses.Cancelled => "bg-secondary",
+                                _ => "bg-primary"
+                            };
+                            <li class="border-bottom py-2" id="appointment-@row.Id">
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    <span class="fw-semibold">
+                                        <time datetime="@row.StartTime.ToString("yyyy-MM-ddTHH:mm")">@row.StartTime.ToString("HH:mm")</time>–<time datetime="@row.EndTime.ToString("yyyy-MM-ddTHH:mm")">@row.EndTime.ToString("HH:mm")</time>
+                                    </span>
+                                    <span>@row.PatientName</span>
+                                    <span class="badge @badge">@row.StatusLabel</span>
+                                </div>
+                                <p class="small mb-0 text-break">
+                                    <span class="fw-semibold">Reason for visit:</span>
+                                    @if (row.Reason is null)
+                                    {
+                                        <span class="text-body-secondary">Not recorded</span>
+                                    }
+                                    else
+                                    {
+                                        <span>@row.Reason</span>
+                                    }
+                                </p>
+                            </li>
+                        }
+                    </ol>
+                }
+            }
         </div>
     </section>
     <section class="col-xl-4" aria-labelledby="followups-heading">

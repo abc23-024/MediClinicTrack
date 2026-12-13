@@ -41,5 +41,9 @@ public enum AuditAction
     SetPasswordLinkMade,
     ScheduleViewed,
     TriageViewed,
-    AppointmentConfirmed
+    AppointmentConfirmed,
+    // New values go at the END (stored as text, but keep the order stable anyway).
+    ClinicianLinked,
+    ClinicianUnlinked,
+    ClinicianDayViewed
 }
