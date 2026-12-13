@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using MediClinicTrack.Data;
 using MediClinicTrack.Models;
 using Microsoft.EntityFrameworkCore;
@@ -11,24 +12,47 @@ namespace MediClinicTrack.Services;
 //   period evenly (no half slot at the end); no overlap with another row for the same
 //   practitioner on the same day (back-to-back rows, e.g. 08:00-12:00 then 12:00-16:00, are fine)
 // - no new hours for a deactivated practitioner
+// Task B1 (page part): a Manager links one clinician account to one practitioner.
+// - only ACTIVE accounts in the Clinician role can be linked
+// - an account can be linked to one practitioner at most (also a unique index in the database)
+// - every link / unlink writes an audit row in the same save as the change
 public class PractitionerService
 {
-    private readonly ApplicationDbContext _db;
+    public const string ClinicianRole = "Clinician";
 
-    public PractitionerService(ApplicationDbContext db) => _db = db;
+    private readonly ApplicationDbContext _db;
+    private readonly AuditService _audit;
+
+    public PractitionerService(ApplicationDbContext db, AuditService audit)
+    {
+        _db = db;
+        _audit = audit;
+    }
 
     // ---- Practitioners ----
 
-    public async Task<IReadOnlyList<PractitionerRow>> ListAsync() =>
-        await _db.Practitioners
+    public async Task<IReadOnlyList<PractitionerRow>> ListAsync()
+    {
+        var rows = await _db.Practitioners
             .OrderBy(p => p.FullName)
-            .Select(p => new PractitionerRow(
+            .Select(p => new
+            {
                 p.Id,
                 p.FullName,
                 p.Specialty,
-                p.Facility != null ? p.Facility.Name : "",
-                p.IsActive))
+                FacilityName = p.Facility != null ? p.Facility.Name : "",
+                p.IsActive,
+                p.ApplicationUserId
+            })
             .ToListAsync();
+
+        var labels = await AccountLabelsAsync(rows.Where(r => r.ApplicationUserId != null).Select(r => r.ApplicationUserId!));
+        return rows.Select(r => new PractitionerRow(
+            r.Id, r.FullName, r.Specialty, r.FacilityName, r.IsActive,
+            r.ApplicationUserId,
+            r.ApplicationUserId == null ? null : labels.GetValueOrDefault(r.ApplicationUserId, "(unknown account)")))
+            .ToList();
+    }
 
     public async Task<IReadOnlyList<FacilityOption>> ActiveFacilitiesAsync() =>
         await _db.Facilities
@@ -70,6 +94,141 @@ public class PractitionerService
         practitioner.IsActive = false;
         await _db.SaveChangesAsync();
         return true;
+    }
+
+    // ---- Linking a clinician account (task B1) ----
+
+    // Active Clinician-role accounts that are not linked to any practitioner yet (the dropdown).
+    public async Task<IReadOnlyList<ClinicianOption>> AvailableCliniciansAsync()
+    {
+        var linkedIds = _db.Practitioners
+            .Where(p => p.ApplicationUserId != null)
+            .Select(p => p.ApplicationUserId!);
+        var ids = await ClinicianAccounts()
+            .Where(u => u.IsActive && !linkedIds.Contains(u.Id))
+            .Select(u => u.Id)
+            .ToListAsync();
+
+        var labels = await AccountLabelsAsync(ids);
+        return ids.Select(id => new ClinicianOption(id, labels[id]))
+            .OrderBy(o => o.Label, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    // Null when there is no practitioner with this id (the controller turns that into a 404).
+    // If the practitioner was linked to a different account, that link is replaced (and both
+    // the unlink and the link are audited).
+    public async Task<ServiceResult?> LinkClinicianAsync(int practitionerId, string clinicianUserId, string actorUserId)
+    {
+        var practitioner = await _db.Practitioners.FindAsync(practitionerId);
+        if (practitioner == null)
+            return null;
+
+        var result = new ServiceResult();
+        if (!practitioner.IsActive)
+        {
+            result.AddError(LinkField, "This practitioner is deactivated, so no account can be linked.");
+            return result;
+        }
+
+        // Checked here, not only by the dropdown: a hand-made POST could send any id.
+        var account = await ClinicianAccounts()
+            .Where(u => u.Id == clinicianUserId)
+            .Select(u => new { u.Id, u.IsActive })
+            .SingleOrDefaultAsync();
+        if (account == null)
+        {
+            result.AddError(LinkField, "Choose a clinician account from the list.");
+            return result;
+        }
+        if (!account.IsActive)
+        {
+            result.AddError(LinkField, "That clinician account is deactivated, so it can't be linked.");
+            return result;
+        }
+        if (practitioner.ApplicationUserId == account.Id)
+            return result; // already linked here: nothing to change
+
+        var linkedElsewhere = await _db.Practitioners
+            .AnyAsync(p => p.ApplicationUserId == account.Id && p.Id != practitionerId);
+        if (linkedElsewhere)
+        {
+            result.AddError(LinkField, AlreadyLinkedMessage);
+            return result;
+        }
+
+        var previousUserId = practitioner.ApplicationUserId;
+        try
+        {
+            await using var tx = _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync() : null;
+            practitioner.ApplicationUserId = account.Id;
+            if (previousUserId != null)
+                await _audit.RecordAsync(actorUserId, AuditAction.ClinicianUnlinked, previousUserId, practitioner.FullName);
+            // RecordAsync saves, so the link and its audit row are saved together.
+            await _audit.RecordAsync(actorUserId, AuditAction.ClinicianLinked, account.Id, practitioner.FullName);
+            if (tx != null)
+                await tx.CommitAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // Two managers linked the same account at the same moment: the unique index stopped
+            // the second one.
+            _db.ChangeTracker.Clear();
+            result.AddError(LinkField, AlreadyLinkedMessage);
+        }
+        return result;
+    }
+
+    // Null when there is no practitioner with this id. Unlinking a practitioner that has no
+    // linked account changes nothing and is not an error.
+    public async Task<ServiceResult?> UnlinkClinicianAsync(int practitionerId, string actorUserId)
+    {
+        var practitioner = await _db.Practitioners.FindAsync(practitionerId);
+        if (practitioner == null)
+            return null;
+
+        var result = new ServiceResult();
+        var previousUserId = practitioner.ApplicationUserId;
+        if (previousUserId == null)
+            return result;
+
+        practitioner.ApplicationUserId = null;
+        await _audit.RecordAsync(actorUserId, AuditAction.ClinicianUnlinked, previousUserId, practitioner.FullName);
+        return result;
+    }
+
+    public const string LinkField = "ClinicianUserId";
+    public const string AlreadyLinkedMessage = "That clinician account is already linked to another practitioner.";
+
+    private IQueryable<ApplicationUser> ClinicianAccounts() =>
+        from user in _db.Users
+        join userRole in _db.UserRoles on user.Id equals userRole.UserId
+        join role in _db.Roles on userRole.RoleId equals role.Id
+        where role.Name == ClinicianRole
+        select user;
+
+    // "Dr Kagiso Micheals (drmicheals@...)", or just the email when no name is stored.
+    private async Task<Dictionary<string, string>> AccountLabelsAsync(IEnumerable<string> userIds)
+    {
+        var ids = userIds.Distinct().ToList();
+        if (ids.Count == 0)
+            return new Dictionary<string, string>();
+
+        var emails = await _db.Users.Where(u => ids.Contains(u.Id))
+            .ToDictionaryAsync(u => u.Id, u => u.Email ?? "");
+        var nameClaimTypes = new[] { ClaimTypes.GivenName, ClaimTypes.Surname, StaffNames.TitleClaim };
+        var claims = (await _db.UserClaims
+                .Where(c => ids.Contains(c.UserId) && nameClaimTypes.Contains(c.ClaimType))
+                .Select(c => new { c.UserId, c.ClaimType, c.ClaimValue })
+                .ToListAsync())
+            .ToLookup(c => c.UserId, c => new Claim(c.ClaimType!, c.ClaimValue ?? ""));
+
+        return ids.ToDictionary(id => id, id =>
+        {
+            var email = emails.GetValueOrDefault(id, "(unknown account)");
+            var name = StaffAccountService.DisplayName(claims[id], email);
+            return name == email ? email : $"{name} ({email})";
+        });
     }
 
     // ---- Working hours ----

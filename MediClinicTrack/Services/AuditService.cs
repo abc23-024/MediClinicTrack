@@ -70,6 +70,10 @@ public class AuditService
         AuditAction.ScheduleViewed => "Schedule viewed",
         AuditAction.TriageViewed => "Triage viewed",
         AuditAction.AppointmentConfirmed => "Appointment confirmed",
+        AuditAction.ClinicianLinked => "Clinician account linked",
+        AuditAction.ClinicianUnlinked => "Clinician account unlinked",
+        AuditAction.ClinicianDayViewed => "Clinician day viewed",
+        AuditAction.AppointmentOutcomeRecorded => "Appointment outcome recorded",
         _ => action.ToString()
     };
 }

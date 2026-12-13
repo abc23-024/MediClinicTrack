@@ -108,4 +108,46 @@
             }
         </div>
     </section>
+
+    <section class="col-12" aria-labelledby="past-heading">
+        <div class="dash-panel">
+            <span class="eyebrow">Your latest @PatientDashboardService.PastAppointmentCount</span>
+            <h2 id="past-heading" class="h5 mb-3">Past appointments</h2>
+            @if (Model.Past.Count == 0)
+            {
+                <p class="mb-0" id="past-empty">You have no past appointments yet.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0" id="past-table">
+                        <caption class="visually-hidden">Your past appointments, newest first</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Time</th>
+                                <th scope="col">Practitioner</th>
+                                <th scope="col">Facility</th>
+                                <th scope="col">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.Past)
+                            {
+                                <tr>
+                                    <td class="text-nowrap">
+                                        <time datetime="@a.StartTime.ToString("yyyy-MM-dd")">@a.StartTime.ToString("ddd d MMM yyyy")</time>
+                                    </td>
+                                    <td class="text-nowrap">@a.StartTime.ToString("HH:mm")</td>
+                                    <td>@a.PractitionerName</td>
+                                    <td>@a.FacilityName</td>
+                                    <td>@a.StatusLabel</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </section>
 </div>
