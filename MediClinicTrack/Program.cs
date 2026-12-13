@@ -96,6 +96,8 @@ builder.Services.AddScoped<MediClinicTrack.Services.AppointmentRequestService>()
 
 // US05 (5.4): the patient's own dashboard.
 builder.Services.AddScoped<MediClinicTrack.Services.PatientDashboardService>();
+// Task B2: the clinician's "My day".
+builder.Services.AddScoped<MediClinicTrack.Services.ClinicianDayService>();
 
 builder.Services.AddControllersWithViews();
 

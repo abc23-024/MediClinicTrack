@@ -1,4 +1,4 @@
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using MediClinicTrack.Data;
 using MediClinicTrack.Models;
 using Microsoft.EntityFrameworkCore;
@@ -66,6 +66,10 @@ public class AuditService
         AuditAction.ScheduleViewed => "Schedule viewed",
         AuditAction.TriageViewed => "Triage viewed",
         AuditAction.AppointmentConfirmed => "Appointment confirmed",
+        AuditAction.ClinicianLinked => "Clinician account linked",
+        AuditAction.ClinicianUnlinked => "Clinician account unlinked",
+        AuditAction.ClinicianDayViewed => "Clinician day viewed",
+        AuditAction.AppointmentOutcomeRecorded => "Appointment outcome recorded",
         AuditAction.AppointmentCancelled => "Appointment request cancelled",
         _ => action.ToString()
     };

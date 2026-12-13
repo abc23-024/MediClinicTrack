@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using MediClinicTrack.Data;
 
 namespace MediClinicTrack.Models;
@@ -34,5 +34,10 @@ public enum AuditAction
     ScheduleViewed,
     TriageViewed,
     AppointmentConfirmed,
+    // New values go at the END (stored as text, but keep the order stable anyway).
+    ClinicianLinked,
+    ClinicianUnlinked,
+    ClinicianDayViewed,
+    AppointmentOutcomeRecorded,
     AppointmentCancelled
 }

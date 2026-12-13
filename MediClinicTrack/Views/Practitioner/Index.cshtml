@@ -60,6 +60,7 @@
                         <th scope="col">Specialty</th>
                         <th scope="col">Facility</th>
                         <th scope="col">Status</th>
+                        <th scope="col">Clinician account</th>
                         <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr>
                 </thead>
@@ -78,6 +79,56 @@
                                 else
                                 {
                                     <span class="badge bg-secondary">Inactive</span>
+                                }
+                            </td>
+                            <td class="clinician-link-cell">
+                                @{
+                                    var hasError = Model.LinkErrorPractitionerId == practitioner.Id;
+                                    var selectId = $"link-{practitioner.Id}";
+                                }
+                                <div id="@selectId-current" class="small">
+                                    @if (practitioner.LinkedClinician != null)
+                                    {
+                                        <span>@practitioner.LinkedClinician</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-body-secondary">Not linked</span>
+                                    }
+                                </div>
+                                @if (Model.CanLinkClinicians && (practitioner.IsActive || practitioner.LinkedUserId != null))
+                                {
+                                    <form asp-action="LinkClinician" asp-route-id="@practitioner.Id" method="post"
+                                          class="d-flex flex-wrap gap-2 align-items-end mt-1">
+                                        <div>
+                                            <label for="@selectId" class="form-label small mb-0">
+                                                Clinician account<span class="visually-hidden"> for @practitioner.FullName</span>
+                                            </label>
+                                            <select id="@selectId" name="clinicianUserId" class="form-select form-select-sm"
+                                                    aria-describedby="@selectId-current @(hasError ? selectId + "-error" : "")"
+                                                    aria-invalid="@(hasError ? "true" : "false")">
+                                                <option value="">Not linked</option>
+                                                @if (practitioner.LinkedUserId != null)
+                                                {
+                                                    <option value="@practitioner.LinkedUserId" selected>@practitioner.LinkedClinician</option>
+                                                }
+                                                @if (practitioner.IsActive)
+                                                {
+                                                    foreach (var option in Model.AvailableClinicians)
+                                                    {
+                                                        <option value="@option.UserId">@option.Label</option>
+                                                    }
+                                                }
+                                            </select>
+                                        </div>
+                                        <button type="submit" class="btn btn-sm btn-outline-primary">
+                                            Save<span class="visually-hidden"> link for @practitioner.FullName</span>
+                                        </button>
+                                    </form>
+                                }
+                                @if (hasError)
+                                {
+                                    <span id="@selectId-error" class="text-danger small d-block">@Model.LinkError</span>
                                 }
                             </td>
                             <td class="text-end text-nowrap">
