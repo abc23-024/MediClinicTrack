@@ -39,8 +39,14 @@ public class StaffDashboardService
             .Take(10)
             .ToListAsync();
 
+        // Task C3: due-by dates are clinic dates.
+        var clinicToday = DateOnly.FromDateTime(_clinicTime.GetLocalNow());
+        var openFollowUps = _db.FollowUps.Where(f => f.Status == FollowUpStatuses.Open);
+
         return new ReceptionDashboardViewModel
         {
+            OpenFollowUps = await openFollowUps.CountAsync(),
+            OverdueFollowUps = await openFollowUps.CountAsync(f => f.DueBy < clinicToday),
             TotalPatients = await patients.CountAsync(),
             RegisteredToday = await patients.CountAsync(p => p.CreatedAt >= today),
             RegisteredLast7Days = await patients.CountAsync(p => p.CreatedAt >= weekStart),

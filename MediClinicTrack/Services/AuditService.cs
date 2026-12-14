@@ -78,6 +78,8 @@ public class AuditService
         AuditAction.RequestDeclined => "Request declined",
         AuditAction.RequestCancelled => "Request cancelled",
         AuditAction.FollowUpRequested => "Follow-up requested",
+        AuditAction.FollowUpsViewed => "Follow-ups viewed",
+        AuditAction.FollowUpBooked => "Follow-up booked",
         _ => action.ToString()
     };
 }

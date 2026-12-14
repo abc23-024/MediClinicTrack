@@ -8,6 +8,10 @@ public class ReceptionDashboardViewModel
     public int RegisteredToday { get; init; }
     public int RegisteredLast7Days { get; init; }
     public IReadOnlyList<RecentPatientRow> RecentPatients { get; init; } = [];
+
+    // Task C3: follow-ups waiting to be booked, and how many of them are past their due-by date.
+    public int OpenFollowUps { get; init; }
+    public int OverdueFollowUps { get; init; }
 }
 
 // IdNumberMasked shows only the last 4 characters, e.g. "•••• 1234".

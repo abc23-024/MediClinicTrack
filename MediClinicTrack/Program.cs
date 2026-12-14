@@ -100,6 +100,7 @@ builder.Services.AddScoped<MediClinicTrack.Services.PatientDashboardService>();
 builder.Services.AddScoped<MediClinicTrack.Services.ClinicianDayService>();
 // Tasks C1-C3: follow-ups.
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpService>();
+builder.Services.AddScoped<MediClinicTrack.Services.FollowUpBookingService>();
 
 builder.Services.AddControllersWithViews();
 

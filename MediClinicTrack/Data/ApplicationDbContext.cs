@@ -214,8 +214,9 @@ namespace MediClinicTrack.Data
 
                 // Encrypted at rest like AppointmentRequest.Reason, and sized the same way.
                 // Null stays null (no note), so it is never encrypted.
+                // (Cast: the converter is string -> string; EF never passes it a null.)
                 e.Property(f => f.Note)
-                    .HasConversion(new ProtectedTextConverter(
+                    .HasConversion((Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter)new ProtectedTextConverter(
                         _dataProtection.CreateProtector(FollowUpNoteProtectionPurpose)))
                     .HasMaxLength(4000);
 

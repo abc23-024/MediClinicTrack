@@ -116,6 +116,10 @@ public class FollowUpService
             .ToList();
     }
 
+    // Task C3: the number next to "Follow-ups" in the reception menu. A count only, no patient data.
+    public Task<int> CountOpenAsync() =>
+        _db.FollowUps.CountAsync(f => f.Status == FollowUpStatuses.Open);
+
     // Trimmed, Windows line breaks counted as one character (as the browser's maxlength does),
     // and an empty note stored as no note.
     public static string? CleanNote(string? note)
