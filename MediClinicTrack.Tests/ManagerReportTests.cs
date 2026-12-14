@@ -2,6 +2,7 @@
 using MediClinicTrack.Models;
 using MediClinicTrack.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace MediClinicTrack.Tests;
 
@@ -15,6 +16,38 @@ public class ManagerReportTests
     public async Task ReportCountsOnlyMatchingFacilityDatesAndStatuses()
     {
         await using var db = CreateContext();
+        await AssertReportCountsAsync(db);
+    }
+
+    [MySqlFact]
+    public async Task ReportAggregatesTranslateOnMySql()
+    {
+        var server = Environment.GetEnvironmentVariable(MySqlFactAttribute.EnvironmentVariable)!;
+        var connection = $"{server.TrimEnd(';')};Database=mct_test_{Guid.NewGuid():N}";
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDefaultIdentity<ApplicationUser>().AddEntityFrameworkStores<ApplicationDbContext>();
+        services.AddDbContext<ApplicationDbContext>(options => options.UseMySql(connection, ServerVersion.AutoDetect(connection)));
+        using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        try
+        {
+            await db.Database.MigrateAsync();
+            await AssertReportCountsAsync(db);
+        }
+        finally
+        {
+            await db.Database.EnsureDeletedAsync();
+        }
+    }
+
+    private static async Task AssertReportCountsAsync(ApplicationDbContext db)
+    {
+        db.Users.Add(new ApplicationUser { Id = "test-report-patient", UserName = "test.report.patient" });
+        db.Patients.Add(new Patient { Id = 1, FullName = "Synthetic Patient", IdType = "Omang",
+            IdNumber = "TEST0001", ApplicationUserId = "test-report-patient" });
         db.Facilities.AddRange(new Facility { Id = 1 }, new Facility { Id = 2 });
         db.Practitioners.AddRange(new Practitioner { Id = 1, FacilityId = 1 },
             new Practitioner { Id = 2, FacilityId = 2 });
@@ -25,7 +58,7 @@ public class ManagerReportTests
             Appointment(2, 1, end, AppointmentStatuses.Missed),
             Appointment(3, 1, start.AddHours(1), AppointmentStatuses.Cancelled),
             Appointment(4, 1, start.AddHours(2), AppointmentStatuses.Scheduled),
-            Appointment(5, 1, start.AddTicks(-1), AppointmentStatuses.Completed),
+            Appointment(5, 1, start.AddSeconds(-1), AppointmentStatuses.Completed),
             Appointment(6, 1, end.AddMinutes(1), AppointmentStatuses.Missed),
             Appointment(7, 2, start, AppointmentStatuses.Missed));
         db.AppointmentRequests.AddRange(
@@ -76,14 +109,17 @@ public class ManagerReportTests
         new(db, new ClinicTime(new FixedTimeProvider()));
 
     private static Appointment Appointment(int id, int practitionerId, DateTime start, string status) =>
-        new() { Id = id, PractitionerId = practitionerId, StartTime = start, Status = status };
+        new() { Id = id, PatientId = 1, PractitionerId = practitionerId, StartTime = start,
+            EndTime = start.AddMinutes(20), Status = status };
 
     private static AppointmentRequest Request(int facilityId, DateOnly date, DateTime createdAt,
         string status = AppointmentRequestStatuses.Pending) =>
-        new() { FacilityId = facilityId, TargetDate = date, CreatedAt = createdAt, Status = status };
+        new() { PatientId = 1, FacilityId = facilityId, TargetDate = date, CreatedAt = createdAt,
+            TrackingReference = $"MCT-TEST-{Guid.NewGuid():N}", Reason = "Synthetic report request", Status = status };
 
     private static FollowUp FollowUp(int appointmentId, DateOnly dueBy, string status = FollowUpStatuses.Open) =>
-        new() { AppointmentId = appointmentId, DueBy = dueBy, Status = status };
+        new() { AppointmentId = appointmentId, DueBy = dueBy, Status = status,
+            CreatedByUserId = "test-report-patient" };
 
     private sealed class FixedTimeProvider : TimeProvider
     {
