@@ -8,6 +8,7 @@ namespace MediClinicTrack.Controllers;
 
 // US05 (task 5.1): the triage list. Receptionist only, like the rest of the reception area.
 // Tasks 5.2/5.3 (Bokamoso, PR #30): confirm a request into an appointment.
+// Task A1 (Bokamoso): decline a request with a fixed reason, from the confirm page.
 [Authorize(Roles = "Receptionist")]
 [Route("Reception/Triage")]
 public class TriageController : Controller
@@ -23,7 +24,7 @@ public class TriageController : Controller
         _confirmation = confirmation;
     }
 
-    // Shown once on the list after a confirmation.
+    // Shown once on the list after a confirmation or a decline.
     [TempData]
     public string? StatusMessage { get; set; }
 
@@ -83,6 +84,34 @@ public class TriageController : Controller
         if (model is null) return NotFound();
         model.ErrorMessage = outcome.Message;
         return View(model);
+    }
+
+    // POST /Reception/Triage/Decline/5  (declineReason = one of DeclineReasons.All)
+    [HttpPost("Decline/{id:int}")]
+    [ValidateAntiForgeryToken]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Decline(int id, string? declineReason)
+    {
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var outcome = await _triage.DeclineRequestAsync(id, declineReason, actorId);
+
+        if (outcome.Kind == DeclineOutcomeKind.NotFound) return NotFound();
+
+        if (outcome.Kind == DeclineOutcomeKind.Declined)
+        {
+            StatusMessage = outcome.Message;
+            return RedirectToAction(nameof(Index));
+        }
+
+        // Not saved: show the confirm page again with the message. A wrong reason is shown
+        // next to the dropdown; anything else (already handled, changed by someone else) at the top.
+        var model = await _confirmation.GetPageAsync(id, null, null);
+        if (model is null) return NotFound();
+        if (outcome.Kind == DeclineOutcomeKind.InvalidReason)
+            model.DeclineError = outcome.Message;
+        else
+            model.ErrorMessage = outcome.Message;
+        return View(nameof(Confirm), model);
     }
 
     private static string SummaryFor(TriageListViewModel model)

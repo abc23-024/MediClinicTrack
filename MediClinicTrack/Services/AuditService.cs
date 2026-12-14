@@ -74,6 +74,7 @@ public class AuditService
         AuditAction.ClinicianUnlinked => "Clinician account unlinked",
         AuditAction.ClinicianDayViewed => "Clinician day viewed",
         AuditAction.AppointmentOutcomeRecorded => "Appointment outcome recorded",
+        AuditAction.RequestDeclined => "Request declined",
         _ => action.ToString()
     };
 }
