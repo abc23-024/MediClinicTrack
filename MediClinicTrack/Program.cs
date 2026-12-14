@@ -1,22 +1,41 @@
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using MediClinicTrack.Data;
 using MediClinicTrack.Security;
 
-var builder = WebApplication.CreateBuilder(args);
+const string applicationName = "MediClinicTrack";
+const string transferCommand = "--transfer-local-protected-text";
+var transferLocalText = args.Contains(transferCommand, StringComparer.Ordinal);
+var builder = WebApplication.CreateBuilder(args.Where(arg => arg != transferCommand).ToArray());
 
 // 1. Database Setup (MySQL)
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseMySql(connectionString, ServerVersion.AutoDetect(connectionString)));
 
-// US02 task 2.4: Data Protection encrypts the reason for visit (and already protects login
-// cookies and set-password links). Keys are kept per computer in the user profile
-// (%LOCALAPPDATA%\ASP.NET\DataProtection-Keys on Windows). A fixed application name keeps
-// them valid if the project folder is moved or renamed; without it, saved reasons would
-// become unreadable.
-builder.Services.AddDataProtection().SetApplicationName("MediClinicTrack");
+// Keep the application name and purposes stable so instances can share protected data.
+var dataProtection = builder.Services.AddDataProtection().SetApplicationName(applicationName);
+if (builder.Environment.IsEnvironment("Testing"))
+{
+    dataProtection.UseEphemeralDataProtectionProvider();
+}
+else
+{
+    builder.Services.AddSingleton<DatabaseKeyRepository>();
+    builder.Services.AddOptions<KeyManagementOptions>()
+        .Configure<DatabaseKeyRepository>((options, repository) => options.XmlRepository = repository);
+
+    var certificatePath = builder.Configuration["DataProtection:CertificatePath"];
+    if (!string.IsNullOrWhiteSpace(certificatePath))
+    {
+        var certificate = X509CertificateLoader.LoadPkcs12FromFile(certificatePath,
+            builder.Configuration["DataProtection:CertificatePassword"]);
+        dataProtection.ProtectKeysWithCertificate(certificate);
+    }
+}
 
 // 2. Identity (ApplicationUser + roles, email confirmation off)
 builder.Services.AddDefaultIdentity<ApplicationUser>(o => o.SignIn.RequireConfirmedAccount = false)
@@ -105,6 +124,13 @@ builder.Services.AddScoped<MediClinicTrack.Services.FollowUpBookingService>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+
+if (transferLocalText)
+{
+    Environment.ExitCode = await LegacyProtectedTextTransfer.RunAsync(app.Services, applicationName);
+    await app.DisposeAsync();
+    return;
+}
 
 // Create roles and the first Admin. Skipped in tests so they run without MySQL.
 if (!app.Environment.IsEnvironment("Testing"))

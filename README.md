@@ -40,3 +40,13 @@ From the repository folder:
 
 ## Problems people hit
 (Add here as teammates report them.)
+
+## Shared protection keys and backup
+
+Apply the EF migration before starting the updated app. Point each instance of the same deployment at the same MySQL database. For any deployment beyond the synthetic prototype, configure the same private-key certificate on all instances using `DataProtection__CertificatePath` and provide `DataProtection__CertificatePassword` through the deployment secret store. Configure the certificate before the first instance writes keys. The certificate protects the key material stored in MySQL, so restrict access to both MySQL and its backups. Back up the complete database, including `DataProtectionKeys`, with the encrypted records. Store the certificate and its credentials separately with restricted access. Keep retired keys and certificates for recovery, and test a restore on an isolated instance by opening a known appointment reason and follow-up note.
+
+For an existing database, stop the old app instances after backing up the database and the original user-profile key rings. After applying the migration, run the command below under each Windows account or host identity that previously encrypted reasons or notes. It rewrites readable values to use the shared key ring and reports only counts. Rerun it until it reports zero remaining values. Records whose original keys are missing require recovery from the original key-ring backup. Start the updated app after the transfer. Users should sign in again and request new password links if they had an old one.
+
+```powershell
+dotnet run --project MediClinicTrack -- --transfer-local-protected-text
+```
