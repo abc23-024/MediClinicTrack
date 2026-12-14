@@ -1,3 +1,4 @@
+
 @model PatientDashboardViewModel
 @using MediClinicTrack.Services
 @{
@@ -49,6 +50,7 @@
                                 <th scope="col">Time</th>
                                 <th scope="col">Practitioner</th>
                                 <th scope="col">Facility</th>
+                                <th scope="col">Type</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -61,6 +63,7 @@
                                     <td class="text-nowrap">@a.StartTime.ToString("HH:mm") to @a.EndTime.ToString("HH:mm")</td>
                                     <td>@a.PractitionerName</td>
                                     <td>@a.FacilityName</td>
+                                    <td>@a.TypeLabel</td>
                                 </tr>
                             }
                         </tbody>

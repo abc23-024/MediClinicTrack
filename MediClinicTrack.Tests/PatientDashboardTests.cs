@@ -1,3 +1,4 @@
+
 using System.Net;
 using MediClinicTrack.Data;
 using MediClinicTrack.Models;
@@ -33,7 +34,7 @@ public class PatientDashboardTests : IClassFixture<TestAppFactory>
         Assert.Contains("<span class=\"user-chip-role\">Patient</span>", html);
         Assert.Contains("href=\"/AppointmentRequests/Create\"", html);
         Assert.Contains("href=\"/AppointmentRequests\"", html);
-        Assert.Contains("aria-label=\"Sign out\"", html);   // sign-out stays available
+        Assert.Contains("aria-label=\"Sign out\"", html);
     }
 
     [Theory]
@@ -117,7 +118,7 @@ public class PatientDashboardTests : IClassFixture<TestAppFactory>
         var completed = AddPractitioner(facilityId);
         var missed = AddPractitioner(facilityId);
         AddAppointment(patientId, future.Id, ClinicNow.AddDays(3));
-        AddAppointment(patientId, past.Id, ClinicNow.AddHours(-2));   // still "Scheduled", but in the past
+        AddAppointment(patientId, past.Id, ClinicNow.AddHours(-2));
         AddAppointment(patientId, cancelled.Id, ClinicNow.AddDays(3), AppointmentStatuses.Cancelled);
         AddAppointment(patientId, completed.Id, ClinicNow.AddDays(3), AppointmentStatuses.Completed);
         AddAppointment(patientId, missed.Id, ClinicNow.AddDays(3), AppointmentStatuses.Missed);
@@ -140,7 +141,7 @@ public class PatientDashboardTests : IClassFixture<TestAppFactory>
         var later = AddPractitioner(facilityId);
         var soonest = AddPractitioner(facilityId);
         var middle = AddPractitioner(facilityId);
-        var soonestStart = ClinicNow.Date.AddDays(1).AddHours(9);   // tomorrow 09:00
+        var soonestStart = ClinicNow.Date.AddDays(1).AddHours(9);
         AddAppointment(patientId, later.Id, ClinicNow.Date.AddDays(10).AddHours(14));
         AddAppointment(patientId, soonest.Id, soonestStart);
         AddAppointment(patientId, middle.Id, ClinicNow.Date.AddDays(4).AddHours(11));
@@ -154,6 +155,74 @@ public class PatientDashboardTests : IClassFixture<TestAppFactory>
         Assert.Contains($"datetime=\"{soonestStart:yyyy-MM-dd}\"", upcoming);
     }
 
+    // C4: a booked follow-up appears in the patient's upcoming appointments with its own label.
+    [Fact]
+    public async Task Upcoming_BookedFollowUp_IsLabelledFollowUp()
+    {
+        var facilityId = AddFacility();
+        var (client, _, patientId) = await SignedInPatientAsync();
+        var practitioner = AddPractitioner(facilityId);
+
+        var clinicianEmail = await TestUsers.CreateAsync(_factory, "Clinician");
+        var clinicianUserId = WithDb(db =>
+            db.Users.Single(u => u.Email == clinicianEmail).Id);
+
+        var appointmentIds = WithDb(db =>
+        {
+            var originalAppointment = new Appointment
+            {
+                PatientId = patientId,
+                PractitionerId = practitioner.Id,
+                StartTime = ClinicNow.AddDays(-5),
+                EndTime = ClinicNow.AddDays(-5).AddMinutes(20),
+                Status = AppointmentStatuses.Completed
+            };
+
+            var bookedFollowUp = new Appointment
+            {
+                PatientId = patientId,
+                PractitionerId = practitioner.Id,
+                StartTime = ClinicNow.AddDays(3),
+                EndTime = ClinicNow.AddDays(3).AddMinutes(20),
+                Status = AppointmentStatuses.Scheduled
+            };
+
+            var ordinaryAppointment = new Appointment
+            {
+                PatientId = patientId,
+                PractitionerId = practitioner.Id,
+                StartTime = ClinicNow.AddDays(5),
+                EndTime = ClinicNow.AddDays(5).AddMinutes(20),
+                Status = AppointmentStatuses.Scheduled
+            };
+
+            db.Appointments.AddRange(originalAppointment, bookedFollowUp, ordinaryAppointment);
+            db.SaveChanges();
+
+            return (OriginalId: originalAppointment.Id, FollowUpId: bookedFollowUp.Id);
+        });
+
+        WithDb(db =>
+        {
+            db.FollowUps.Add(new FollowUp
+            {
+                AppointmentId = appointmentIds.OriginalId,
+                DueBy = DateOnly.FromDateTime(ClinicNow.AddDays(2)),
+                Status = FollowUpStatuses.Booked,
+                BookedAppointmentId = appointmentIds.FollowUpId,
+                CreatedByUserId = clinicianUserId
+            });
+
+            return 0;
+        });
+
+        var upcoming = UpcomingSection(await client.GetStringAsync(Page));
+
+        Assert.Contains("Follow-up", upcoming);
+        Assert.Contains("Appointment", upcoming);
+        Assert.Contains("Type", upcoming);
+    }
+
     // ---- Recent requests ----
 
     [Fact]
@@ -163,16 +232,17 @@ public class PatientDashboardTests : IClassFixture<TestAppFactory>
         var (client, _, patientA) = await SignedInPatientAsync();
         var (_, _, patientB) = await SignedInPatientAsync();
         var start = DateTime.UtcNow.AddDays(-10);
-        // Six requests for A: index 0 is the oldest, index 5 the newest.
+
         var references = Enumerable.Range(0, 6)
             .Select(i => AddRequest(patientA, facilityId, start.AddHours(i)))
             .ToList();
+
         var otherPatients = AddRequest(patientB, facilityId, DateTime.UtcNow);
 
         var html = await client.GetStringAsync(Page);
         var recent = RequestsSection(html);
 
-        Assert.DoesNotContain(references[0], recent);   // the oldest of six is left out
+        Assert.DoesNotContain(references[0], recent);
         for (var i = 5; i > 1; i--)
             Assert.True(recent.IndexOf(references[i]) < recent.IndexOf(references[i - 1]), "Newest should come first.");
         Assert.DoesNotContain(otherPatients, html);
@@ -223,7 +293,7 @@ public class PatientDashboardTests : IClassFixture<TestAppFactory>
 
         Assert.Contains("id=\"app-sidebar\"", html);
         Assert.Contains("class=\"dash-header\"", html);
-        Assert.DoesNotContain("style=\"", RenderBodyOf(html));   // no inline styles in the page itself
+        Assert.DoesNotContain("style=\"", RenderBodyOf(html));
         Assert.Contains(System.Text.RegularExpressions.Regex.Matches(html, "<a [^>]*>"),
             m => m.Value.Contains("class=\"app-nav-link active\"") && m.Value.Contains($"href=\"{page}\""));
     }
@@ -242,7 +312,7 @@ public class PatientDashboardTests : IClassFixture<TestAppFactory>
 
         Assert.Contains(">Pending review<", myRequests);
         Assert.DoesNotContain(">Pending<", myRequests);
-        Assert.Contains(">Confirmed<", myRequests);   // other statuses are shown as they are
+        Assert.Contains(">Confirmed<", myRequests);
         Assert.Contains(">Pending review<", submitted);
         Assert.DoesNotContain(">Pending<", submitted);
 

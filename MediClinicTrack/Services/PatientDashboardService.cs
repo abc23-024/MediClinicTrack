@@ -39,7 +39,13 @@ public class PatientDashboardService
                         && a.StartTime >= now)
             .OrderBy(a => a.StartTime)
             .Select(a => new UpcomingAppointmentRow(
-                a.StartTime, a.EndTime, a.Practitioner.FullName, a.Practitioner.Facility!.Name))
+                a.StartTime,
+                a.EndTime,
+                a.Practitioner.FullName,
+                a.Practitioner.Facility!.Name,
+                _db.FollowUps.Any(f => f.BookedAppointmentId == a.Id)
+                    ? "Follow-up"
+                    : "Appointment"))
             .ToListAsync();
 
         var past = (await _db.Appointments
@@ -47,9 +53,19 @@ public class PatientDashboardService
                 .Where(a => a.Patient.ApplicationUserId == userId && a.StartTime < now)
                 .OrderByDescending(a => a.StartTime)
                 .Take(PastAppointmentCount)
-                .Select(a => new { a.StartTime, PractitionerName = a.Practitioner.FullName, FacilityName = a.Practitioner.Facility!.Name, a.Status })
+                .Select(a => new
+                {
+                    a.StartTime,
+                    PractitionerName = a.Practitioner.FullName,
+                    FacilityName = a.Practitioner.Facility!.Name,
+                    a.Status
+                })
                 .ToListAsync())
-            .Select(a => new PastAppointmentRow(a.StartTime, a.PractitionerName, a.FacilityName, PastStatusLabel(a.Status)))
+            .Select(a => new PastAppointmentRow(
+                a.StartTime,
+                a.PractitionerName,
+                a.FacilityName,
+                PastStatusLabel(a.Status)))
             .ToList();
 
         var requests = await _db.AppointmentRequests
@@ -57,7 +73,13 @@ public class PatientDashboardService
             .Where(r => r.Patient.ApplicationUserId == userId)
             .OrderByDescending(r => r.CreatedAt)
             .Take(RecentRequestCount)
-            .Select(r => new { r.TrackingReference, FacilityName = r.Facility.Name, r.TargetDate, r.Status })
+            .Select(r => new
+            {
+                r.TrackingReference,
+                FacilityName = r.Facility.Name,
+                r.TargetDate,
+                r.Status
+            })
             .ToListAsync();
 
         return new PatientDashboardViewModel
@@ -67,7 +89,11 @@ public class PatientDashboardService
             Upcoming = upcoming,
             Past = past,
             RecentRequests = requests
-                .Select(r => new RecentRequestRow(r.TrackingReference, r.FacilityName, r.TargetDate, StatusLabel(r.Status)))
+                .Select(r => new RecentRequestRow(
+                    r.TrackingReference,
+                    r.FacilityName,
+                    r.TargetDate,
+                    StatusLabel(r.Status)))
                 .ToList()
         };
     }
