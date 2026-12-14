@@ -8,8 +8,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace MediClinicTrack.Tests;
 
 // Task C3 against REAL MySQL: two receptionists book the same follow-up at once.
-// However the timing falls, the patient ends up with exactly ONE active appointment for it,
-// the follow-up points at that one, and exactly one FollowUpBooked audit row is written.
+// However the timing falls, the patient ends up with exactly ONE new appointment for it (the
+// loser's transaction is rolled back, so its appointment never exists), the follow-up points at
+// that one, and exactly one FollowUpBooked audit row is written. Also: if the audit insert
+// fails, nothing from the attempt is kept.
 // Skipped unless MCT_TEST_MYSQL is set (CI sets it). Uses its own throwaway database.
 // All names are synthetic.
 public class FollowUpBookingMySqlTests : IAsyncLifetime
@@ -52,6 +54,18 @@ public class FollowUpBookingMySqlTests : IAsyncLifetime
                 await action();
             }
             return result;
+        }
+    }
+
+    // Simulates the audit write failing (e.g. the database refusing the insert).
+    private sealed class FailOnAuditSave : SaveChangesInterceptor
+    {
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (eventData.Context!.ChangeTracker.Entries<AuditEntry>().Any(e => e.State == EntityState.Added))
+                throw new InvalidOperationException("Simulated audit failure");
+            return ValueTask.FromResult(result);
         }
     }
 
@@ -120,7 +134,8 @@ public class FollowUpBookingMySqlTests : IAsyncLifetime
     }
 
     // Receptionist B books (09:20) the moment before receptionist A's appointment (09:00) is
-    // saved. A's re-check sees Booked and cancels A's appointment.
+    // saved. A is stopped either by its re-check or (under REPEATABLE READ, where the re-check may
+    // still see Open) by the Status concurrency token; either way A's transaction rolls back.
     [MySqlFact]
     public async Task OtherBooksWhileWeBook_GivesExactlyOneAppointment()
     {
@@ -139,7 +154,7 @@ public class FollowUpBookingMySqlTests : IAsyncLifetime
     }
 
     // B books in the gap after A's re-check. The Status concurrency token makes A's UPDATE match
-    // no row; A cancels its appointment.
+    // no row; A's transaction rolls back, so A's appointment never exists.
     [MySqlFact]
     public async Task OtherBooksAfterOurRecheck_IsCaughtByConcurrencyToken()
     {
@@ -172,15 +187,37 @@ public class FollowUpBookingMySqlTests : IAsyncLifetime
         await AssertExactlyOneBookingAsync();
     }
 
+    // The audit insert fails after the appointment and the follow-up were saved inside the
+    // transaction: everything is rolled back and the error is not swallowed.
+    [MySqlFact]
+    public async Task AuditWriteFails_RollsBackTheWholeAttempt()
+    {
+        await using var db = NewContext(new FailOnAuditSave());
+
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => NewService(db).BookAsync(FollowUpId, 1, Slot(9, 0), "test-reception-a"));
+
+        await using var check = NewContext();
+        Assert.Empty(await check.Appointments.AsNoTracking()
+            .Where(a => a.Id != OriginalAppointmentId).ToListAsync());
+        var followUp = await check.FollowUps.AsNoTracking().SingleAsync();
+        Assert.Equal(FollowUpStatuses.Open, followUp.Status);
+        Assert.Null(followUp.BookedAppointmentId);
+        Assert.Empty(await check.AuditEntries.Where(a => a.Action == AuditAction.FollowUpBooked).ToListAsync());
+    }
+
     private async Task AssertExactlyOneBookingAsync()
     {
         await using var db = NewContext();
-        var active = await db.Appointments.AsNoTracking()
-            .Where(a => a.Id != OriginalAppointmentId && a.Status != AppointmentStatuses.Cancelled)
+        // Not just "one active": the loser's appointment must not exist at all (rolled back,
+        // not cancelled).
+        var created = await db.Appointments.AsNoTracking()
+            .Where(a => a.Id != OriginalAppointmentId)
             .ToListAsync();
         var followUp = await db.FollowUps.AsNoTracking().SingleAsync();
 
-        var booked = Assert.Single(active);
+        var booked = Assert.Single(created);
+        Assert.NotEqual(AppointmentStatuses.Cancelled, booked.Status);
         Assert.Equal(FollowUpStatuses.Booked, followUp.Status);
         Assert.Equal(booked.Id, followUp.BookedAppointmentId);
         Assert.Single(await db.AuditEntries.Where(a => a.Action == AuditAction.FollowUpBooked).ToListAsync());
