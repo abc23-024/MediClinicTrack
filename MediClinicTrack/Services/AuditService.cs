@@ -1,3 +1,4 @@
+﻿
 using System.Security.Claims;
 using MediClinicTrack.Data;
 using MediClinicTrack.Models;
@@ -75,6 +76,7 @@ public class AuditService
         AuditAction.ClinicianDayViewed => "Clinician day viewed",
         AuditAction.AppointmentOutcomeRecorded => "Appointment outcome recorded",
         AuditAction.RequestDeclined => "Request declined",
+        AuditAction.RequestCancelled => "Request cancelled",
         _ => action.ToString()
     };
 }

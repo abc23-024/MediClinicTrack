@@ -1,3 +1,4 @@
+﻿
 using System.ComponentModel.DataAnnotations;
 using MediClinicTrack.Data;
 
@@ -47,5 +48,6 @@ public enum AuditAction
     ClinicianUnlinked,
     ClinicianDayViewed,
     AppointmentOutcomeRecorded,
-    RequestDeclined // Task A1: reception declines a request
+    RequestDeclined, // Task A1: reception declines a request
+    RequestCancelled
 }
