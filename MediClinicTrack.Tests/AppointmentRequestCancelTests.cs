@@ -47,8 +47,9 @@ public class AppointmentRequestCancelTests : IClassFixture<TestAppFactory>
         var entry = Assert.Single(db.AuditEntries.AsNoTracking()
             .Where(a => a.Summary.Contains(reference))
             .ToList());
-        Assert.Equal(AuditAction.AppointmentCancelled, entry.Action);
+        Assert.Equal(AuditAction.RequestCancelled, entry.Action);
         Assert.Equal(userId, entry.ActorUserId);
+        Assert.Equal($"Patient cancelled request {reference}", entry.Summary);
     }
 
     [Fact]
@@ -66,19 +67,62 @@ public class AppointmentRequestCancelTests : IClassFixture<TestAppFactory>
         Assert.Equal(AppointmentRequestStatuses.Pending, StatusOf(referenceB));
     }
 
-    [Fact]
-    public async Task ConfirmedRequest_CannotBeCancelled()
+    [Theory]
+    [InlineData(AppointmentRequestStatuses.Confirmed)]
+    [InlineData(AppointmentRequestStatuses.Declined)]
+    [InlineData(AppointmentRequestStatuses.Cancelled)]
+    public async Task RequestThatIsNotPending_CannotBeCancelled(string status)
     {
         var (client, email) = await SignedInPatientAsync();
         var reference = await SubmitRequestAsync(client, email);
-        SetStatus(reference, AppointmentRequestStatuses.Confirmed);
+        SetStatus(reference, status);
 
         var page = await client.GetAsync(CancelPage + reference);
         var post = await PostCancelAsync(client, reference);
 
         Assert.Equal(HttpStatusCode.NotFound, page.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, post.StatusCode);
-        Assert.Equal(AppointmentRequestStatuses.Confirmed, StatusOf(reference));
+        Assert.Equal(HttpStatusCode.Redirect, post.StatusCode);
+        Assert.Equal(status, StatusOf(reference));
+        Assert.Contains("was not cancelled because it has changed", await client.GetStringAsync(MyRequests));
+    }
+
+    [Theory]
+    [InlineData("Reception")]
+    [InlineData("Clinician")]
+    [InlineData("Manager")]
+    [InlineData("Admin")]
+    public async Task OtherRoles_AreRefused(string role)
+    {
+        var client = await TestUsers.SignedInClientAsync(_factory, role);
+
+        var response = await client.GetAsync(CancelPage + "MCT-TEST");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("/Identity/Account/AccessDenied", response.Headers.Location!.ToString());
+    }
+
+    [Fact]
+    public async Task SignedOutVisitor_IsSentToLogin()
+    {
+        var client = TestUsers.CreateClient(_factory);
+
+        var response = await client.GetAsync(CancelPage + "MCT-TEST");
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("/Identity/Account/Login", response.Headers.Location!.ToString());
+    }
+
+    [Fact]
+    public async Task PostWithoutAntiForgeryToken_IsRejected()
+    {
+        var (client, email) = await SignedInPatientAsync();
+        var reference = await SubmitRequestAsync(client, email);
+
+        var response = await client.PostAsync(CancelPage + reference,
+            new FormUrlEncodedContent(new Dictionary<string, string>()));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(AppointmentRequestStatuses.Pending, StatusOf(reference));
     }
 
     private async Task<(HttpClient Client, string Email)> SignedInPatientAsync()

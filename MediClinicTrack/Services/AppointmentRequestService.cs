@@ -124,18 +124,19 @@ public class AppointmentRequestService
             .FirstOrDefaultAsync();
     }
 
-    // A2: cancels it and writes the audit row. False when there is nothing to cancel.
-    public async Task<bool> CancelAsync(string userId, string? reference)
+    // A2: cancels it and writes the audit row.
+    public async Task<CancelRequestResult> CancelAsync(string userId, string? reference)
     {
         if (string.IsNullOrWhiteSpace(reference))
-            return false;
+            return CancelRequestResult.NotFound;
 
         var request = await _db.AppointmentRequests
             .FirstOrDefaultAsync(r => r.TrackingReference == reference
-                                      && r.Patient.ApplicationUserId == userId
-                                      && r.Status == AppointmentRequestStatuses.Pending);
+                                      && r.Patient.ApplicationUserId == userId);
         if (request is null)
-            return false;
+            return CancelRequestResult.NotFound;
+        if (request.Status != AppointmentRequestStatuses.Pending)
+            return CancelRequestResult.Changed;
 
         await using var tx = _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync() : null;
 
@@ -146,14 +147,14 @@ public class AppointmentRequestService
         }
         catch (DbUpdateConcurrencyException)
         {
-            return false;
+            return CancelRequestResult.Changed;
         }
 
-        await _audit.RecordAsync(userId, AuditAction.AppointmentCancelled, null,
+        await _audit.RecordAsync(userId, AuditAction.RequestCancelled, null,
             $"Patient cancelled request {request.TrackingReference}");
 
         if (tx is not null) await tx.CommitAsync();
-        return true;
+        return CancelRequestResult.Cancelled;
     }
 
     // Example: MCT-20261204-K7P2QX (date = clinic date the request was made).
@@ -168,6 +169,13 @@ public class AppointmentRequestService
                 return reference;
         }
     }
+}
+
+public enum CancelRequestResult
+{
+    Cancelled,
+    NotFound,
+    Changed
 }
 
 public class AppointmentRequestResult

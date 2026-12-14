@@ -78,10 +78,13 @@ namespace MediClinicTrack.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CancelConfirmed(string? reference)
         {
-            if (!await _requests.CancelAsync(UserId, reference))
+            var result = await _requests.CancelAsync(UserId, reference);
+            if (result == CancelRequestResult.NotFound)
                 return NotFound();
 
-            TempData["Message"] = $"Request {reference} has been cancelled.";
+            TempData["Message"] = result == CancelRequestResult.Cancelled
+                ? $"Request {reference} has been cancelled."
+                : $"Request {reference} was not cancelled because it has changed. Check its status below.";
             return RedirectToAction(nameof(Index));
         }
 

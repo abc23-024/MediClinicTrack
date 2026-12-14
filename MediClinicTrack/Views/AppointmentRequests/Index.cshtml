@@ -16,7 +16,7 @@
 
 @if (TempData["Message"] is string message)
 {
-    <div class="alert alert-success" role="status">@message</div>
+    <div class="alert alert-info" role="status">@message</div>
 }
 
 <section class="dash-panel" aria-labelledby="list-heading">
@@ -54,7 +54,7 @@
                             <td>
                                 @if (r.Status == AppointmentRequestStatuses.Pending)
                                 {
-                                    <a asp-action="Cancel" asp-route-reference="@r.TrackingReference" class="btn btn-sm btn-outline-danger">Cancel</a>
+                                    <a asp-action="Cancel" asp-route-reference="@r.TrackingReference" class="btn btn-sm btn-outline-danger">Cancel <span class="visually-hidden">request @r.TrackingReference</span></a>
                                 }
                             </td>
                         </tr>
