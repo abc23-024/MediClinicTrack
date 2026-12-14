@@ -277,6 +277,58 @@ namespace MediClinicTrack.Migrations
                     b.ToTable("Facilities");
                 });
 
+            modelBuilder.Entity("MediClinicTrack.Models.FollowUp", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AppointmentId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("BookedAppointmentId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<DateOnly>("DueBy")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(4000)
+                        .HasColumnType("varchar(4000)");
+
+                    b.Property<string>("Status")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("Open");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AppointmentId")
+                        .IsUnique();
+
+                    b.HasIndex("BookedAppointmentId")
+                        .IsUnique();
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.ToTable("FollowUps", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FollowUps_Status", "`Status` IN ('Open', 'Booked', 'Closed')");
+                        });
+                });
+
             modelBuilder.Entity("MediClinicTrack.Models.Patient", b =>
                 {
                     b.Property<int>("Id")
@@ -586,6 +638,32 @@ namespace MediClinicTrack.Migrations
                     b.Navigation("ActorUser");
 
                     b.Navigation("TargetUser");
+                });
+
+            modelBuilder.Entity("MediClinicTrack.Models.FollowUp", b =>
+                {
+                    b.HasOne("MediClinicTrack.Models.Appointment", "Appointment")
+                        .WithOne()
+                        .HasForeignKey("MediClinicTrack.Models.FollowUp", "AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MediClinicTrack.Models.Appointment", "BookedAppointment")
+                        .WithOne()
+                        .HasForeignKey("MediClinicTrack.Models.FollowUp", "BookedAppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("MediClinicTrack.Data.ApplicationUser", "CreatedByUser")
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Appointment");
+
+                    b.Navigation("BookedAppointment");
+
+                    b.Navigation("CreatedByUser");
                 });
 
             modelBuilder.Entity("MediClinicTrack.Models.Patient", b =>

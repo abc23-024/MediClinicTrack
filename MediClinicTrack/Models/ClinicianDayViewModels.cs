@@ -16,6 +16,10 @@ public class ClinicianDayViewModel
 
     // Task B3: shown once after recording an outcome (or when it was refused).
     public string? StatusMessage { get; set; }
+
+    // Task C2: set only after an invalid follow-up request, to show what was typed and the
+    // errors next to the fields of that appointment's form.
+    public FollowUpFormState? FollowUpForm { get; set; }
 }
 
 // One appointment. Reason is null when the appointment has no linked request ("Not recorded").
@@ -26,9 +30,13 @@ public record ClinicianDayRow(
     string PatientName,
     string Status,
     string? Reason,
-    bool CanRecordOutcome = false)
+    bool CanRecordOutcome = false,
+    DateOnly? FollowUpDueBy = null)
 {
     public string StatusLabel => AppointmentStatuses.Label(Status);
+
+    // Task C2: an attended appointment with no follow-up yet gets the request form.
+    public bool CanRequestFollowUp => Status == AppointmentStatuses.Completed && FollowUpDueBy is null;
 }
 
 // Task B3: what RecordOutcomeAsync did.
