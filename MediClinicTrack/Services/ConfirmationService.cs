@@ -110,10 +110,11 @@ namespace MediClinicTrack.Services
 
             return model;
         }
-
         public async Task<ConfirmOutcome> ConfirmAsync(int requestId, int practitionerId, string? startTimeText, string actorUserId)
         {
-            var request = await _db.AppointmentRequests.FirstOrDefaultAsync(r => r.Id == requestId);
+            var request = await _db.AppointmentRequests
+                .Include(r => r.Patient)
+                .FirstOrDefaultAsync(r => r.Id == requestId);
             if (request is null)
                 return new ConfirmOutcome(ConfirmOutcomeKind.NotFound, "That request was not found.");
 
@@ -132,67 +133,108 @@ namespace MediClinicTrack.Services
                 return new ConfirmOutcome(ConfirmOutcomeKind.Failed,
                     "Choose a practitioner who works at the facility the patient asked for.");
 
-            // Bokamoso's approach: the booking rules (valid slot, not taken, not in the past)
-            // all live in BookingService.
-            var result = await _booking.BookAppointmentAsync(new BookingRequest
+            // E1/D-12: keep the appointment insert, the request status change and the audit row
+            // in one transaction on MySQL. The in-memory test database has no transactions.
+            await using var tx = _db.Database.IsRelational()
+                ? await _db.Database.BeginTransactionAsync()
+                : null;
+
+            int? bookedAppointmentId = null;
+            try
             {
-                PatientId = request.PatientId,
-                PractitionerId = practitionerId,
-                FacilityId = request.FacilityId,
-                StartTime = startTime.Value
-            });
-
-            if (!result.Success || result.AppointmentId is not int appointmentId)
-                return new ConfirmOutcome(ConfirmOutcomeKind.Failed, result.Message);
-
-            // Same-request race: another receptionist may have confirmed this request while
-            // we were booking. Read the status fresh from the database right before saving.
-            var currentStatus = await _db.AppointmentRequests.AsNoTracking()
-                .Where(r => r.Id == requestId)
-                .Select(r => r.Status)
-                .FirstAsync();
-
-            if (currentStatus != AppointmentRequestStatuses.Pending)
-            {
-                await CancelAppointmentAsync(appointmentId);
-                return new ConfirmOutcome(ConfirmOutcomeKind.ConfirmedByOther, ConfirmedByOtherMessage);
-            }
-
-            // The new status and its audit row are saved in one transaction on MySQL (the
-            // in-memory test database has no transactions), like StaffAccountService does.
-            // Task B2: the appointment remembers which request it came from. The link is set in
-            // the SAME save as the Confirmed status, so a failed save leaves it unset.
-            var appointment = await _db.Appointments.FirstAsync(a => a.Id == appointmentId);
-
-            await using (var tx = _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync() : null)
-            {
-                request.Status = AppointmentRequestStatuses.Confirmed;
-                appointment.AppointmentRequestId = request.Id;
-                try
+                // Bokamoso's approach: the booking rules (valid slot, not taken, not in the past)
+                // all live in BookingService. Because it uses the same scoped DbContext, its
+                // SaveChangesAsync joins this transaction on MySQL.
+                var result = await _booking.BookAppointmentAsync(new BookingRequest
                 {
-                    await _db.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
+                    PatientId = request.PatientId,
+                    PractitionerId = practitionerId,
+                    FacilityId = request.FacilityId,
+                    StartTime = startTime.Value
+                });
+
+                if (!result.Success || result.AppointmentId is not int appointmentId)
                 {
-                    // Status is a concurrency token: someone changed it between our check and our save.
                     if (tx is not null) await tx.RollbackAsync();
                     _db.ChangeTracker.Clear();
-                    await CancelAppointmentAsync(appointmentId);
+                    return new ConfirmOutcome(ConfirmOutcomeKind.Failed, result.Message);
+                }
+
+                bookedAppointmentId = appointmentId;
+
+                // Same-request race: another receptionist may have confirmed this request while
+                // we were booking. Read the status fresh from the database right before saving.
+                var currentStatus = await _db.AppointmentRequests.AsNoTracking()
+                    .Where(r => r.Id == requestId)
+                    .Select(r => r.Status)
+                    .FirstAsync();
+
+                if (currentStatus != AppointmentRequestStatuses.Pending)
+                {
+                    if (tx is not null)
+                    {
+                        await tx.RollbackAsync();
+                        _db.ChangeTracker.Clear();
+                    }
+                    else
+                    {
+                        await CancelAppointmentAsync(appointmentId);
+                    }
+
                     return new ConfirmOutcome(ConfirmOutcomeKind.ConfirmedByOther, ConfirmedByOtherMessage);
                 }
 
+                var appointment = await _db.Appointments.FirstAsync(a => a.Id == appointmentId);
+
+                request.Status = AppointmentRequestStatuses.Confirmed;
+                appointment.AppointmentRequestId = request.Id;
+
+                // E2/D-11: the patient is the target user of the audit entry.
                 // No patient name and no reason for visit in the summary.
-                await _audit.RecordAsync(actorUserId, AuditAction.AppointmentConfirmed, null,
+                await _audit.RecordAsync(actorUserId, AuditAction.AppointmentConfirmed,
+                    request.Patient.ApplicationUserId,
                     $"Confirmed request {request.TrackingReference} as appointment {appointmentId} " +
                     $"on {startTime.Value.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}");
 
                 if (tx is not null) await tx.CommitAsync();
-            }
 
-            return new ConfirmOutcome(ConfirmOutcomeKind.Confirmed,
-                $"Request {request.TrackingReference} is confirmed for " +
-                $"{startTime.Value.ToString("ddd d MMM yyyy 'at' HH:mm", CultureInfo.InvariantCulture)}.",
-                appointmentId);
+                return new ConfirmOutcome(ConfirmOutcomeKind.Confirmed,
+                    $"Request {request.TrackingReference} is confirmed for " +
+                    $"{startTime.Value.ToString("ddd d MMM yyyy 'at' HH:mm", CultureInfo.InvariantCulture)}.",
+                    appointmentId);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                if (tx is not null)
+                {
+                    await tx.RollbackAsync();
+                    _db.ChangeTracker.Clear();
+                }
+                else
+                {
+                    _db.ChangeTracker.Clear();
+                    if (bookedAppointmentId is int aid)
+                        await CancelAppointmentAsync(aid);
+                }
+
+                return new ConfirmOutcome(ConfirmOutcomeKind.ConfirmedByOther, ConfirmedByOtherMessage);
+            }
+            catch
+            {
+                if (tx is not null)
+                {
+                    await tx.RollbackAsync();
+                    _db.ChangeTracker.Clear();
+                }
+                else
+                {
+                    _db.ChangeTracker.Clear();
+                    if (bookedAppointmentId is int aid)
+                        await CancelAppointmentAsync(aid);
+                }
+
+                throw;
+            }
         }
 
         // Appointments are never deleted: the extra one is cancelled, which also frees the slot.

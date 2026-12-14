@@ -80,6 +80,7 @@ public class AuditService
         AuditAction.FollowUpRequested => "Follow-up requested",
         AuditAction.FollowUpsViewed => "Follow-ups viewed",
         AuditAction.FollowUpBooked => "Follow-up booked",
+        AuditAction.ConfirmViewed => "Confirm page viewed",
         _ => action.ToString()
     };
 }
