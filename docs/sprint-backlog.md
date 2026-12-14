@@ -50,4 +50,11 @@ As a manager, I can review aggregate information for one facility and clinic dat
 
 ## Sprint Review
 
+| Work | Evidence available for review |
+| --- | --- |
+| A1–A2 | Decline and patient cancellation merged. [Decline PR](https://github.com/abc23-024/MediClinicTrack/pull/41) · [Patient cancellation PR](https://github.com/abc23-024/MediClinicTrack/pull/43) |
+| B1–B3 | Clinician linking, daily view and outcomes merged. [Clinician PR](https://github.com/abc23-024/MediClinicTrack/pull/42) |
+| C1–C3 | Follow-up migration, clinician requests and reception booking merged. [Follow-ups PR](https://github.com/abc23-024/MediClinicTrack/pull/45) |
+| D1, E4, F5, F8 | Local implementations and documentation are available for peer review. |
+
 At review, walk through the journey from request to management report with synthetic data. Confirm the applicable criteria, green checks and peer review, keyboard and screen-reader evidence, and updated guides and board. Record the outcome and evidence for each story and defer incomplete work to the backlog. The review decision is pending.
