@@ -150,7 +150,11 @@ public class ConfirmTests : IClassFixture<TestAppFactory>
         Assert.Contains(At(9, 0).ToString("yyyy-MM-dd HH:mm"), audit.Summary);
         Assert.DoesNotContain(s.PatientName, audit.Summary);
         Assert.DoesNotContain("sore knee", audit.Summary);
-        Assert.Null(audit.TargetUserId);
+        var applicationUserId = WithDb(db => db.Patients
+            .Where(p => p.Id == s.PatientId)
+            .Select(p => p.ApplicationUserId)
+            .Single());
+        Assert.Equal(applicationUserId, audit.TargetUserId);
 
         // The list shows the success message once, and the request has left the list.
         var list = await client.GetStringAsync("/Reception/Triage");
@@ -393,13 +397,21 @@ public class ConfirmTests : IClassFixture<TestAppFactory>
                 });
                 seed.Patients.Add(new Patient
                 {
-                    Id = PatientId, FullName = "Race Patient", IdType = "Passport", IdNumber = "RACE0001",
-                    DateOfBirth = new DateOnly(1990, 1, 15), ApplicationUserId = "race-user"
+                    Id = PatientId,
+                    FullName = "Race Patient",
+                    IdType = "Passport",
+                    IdNumber = "RACE0001",
+                    DateOfBirth = new DateOnly(1990, 1, 15),
+                    ApplicationUserId = "race-user"
                 });
                 seed.AppointmentRequests.Add(new AppointmentRequest
                 {
-                    Id = RequestId, TrackingReference = "MCT-RACE-000001", FacilityId = 1,
-                    TargetDate = Day, Reason = "Synthetic race reason", PatientId = PatientId
+                    Id = RequestId,
+                    TrackingReference = "MCT-RACE-000001",
+                    FacilityId = 1,
+                    TargetDate = Day,
+                    Reason = "Synthetic race reason",
+                    PatientId = PatientId
                 });
                 seed.SaveChanges();
             }
