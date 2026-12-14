@@ -77,6 +77,7 @@ public class AuditService
         AuditAction.AppointmentOutcomeRecorded => "Appointment outcome recorded",
         AuditAction.RequestDeclined => "Request declined",
         AuditAction.RequestCancelled => "Request cancelled",
+        AuditAction.FollowUpRequested => "Follow-up requested",
         _ => action.ToString()
     };
 }

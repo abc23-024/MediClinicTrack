@@ -49,5 +49,6 @@ public enum AuditAction
     ClinicianDayViewed,
     AppointmentOutcomeRecorded,
     RequestDeclined, // Task A1: reception declines a request
-    RequestCancelled
+    RequestCancelled,
+    FollowUpRequested // Task C2: clinician asks reception to book a follow-up
 }

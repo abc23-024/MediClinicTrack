@@ -20,6 +20,9 @@ public class ClinicianDashboardViewModel
 
     // Task B2: "My day", filled in by ClinicianDayService.
     public ClinicianDayViewModel Day { get; set; } = new();
+
+    // Task C2: the clinician's own Open and Booked follow-ups, overdue first.
+    public IReadOnlyList<ClinicianFollowUpRow> FollowUps { get; set; } = [];
 }
 
 // Manager sees totals only: no patient names or ID numbers.
