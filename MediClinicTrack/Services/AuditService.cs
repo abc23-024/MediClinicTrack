@@ -67,17 +67,14 @@ public class AuditService
         AuditAction.Deactivated => "Deactivated",
         AuditAction.Reactivated => "Reactivated",
         AuditAction.SetPasswordLinkMade => "Password link made",
-        AuditAction.AppointmentConfirmed => "Appointment confirmed",
-        AuditAction.TriageViewed => "Triage viewed",
-
-
         AuditAction.ScheduleViewed => "Schedule viewed",
-        AuditAction.OutcomeRecorded => "Outcome recorded",
-        AuditAction.ClinicianLinked => "Clinician linked",
-
-
+        AuditAction.TriageViewed => "Triage viewed",
+        AuditAction.AppointmentConfirmed => "Appointment confirmed",
+        AuditAction.ClinicianLinked => "Clinician account linked",
+        AuditAction.ClinicianUnlinked => "Clinician account unlinked",
+        AuditAction.ClinicianDayViewed => "Clinician day viewed",
+        AuditAction.AppointmentOutcomeRecorded => "Appointment outcome recorded",
         AuditAction.RequestDeclined => "Request declined",
-
         _ => action.ToString()
     };
 }

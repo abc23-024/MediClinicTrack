@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using MediClinicTrack.Data;
 using MediClinicTrack.Models;
 using MediClinicTrack.Services;
@@ -78,6 +79,89 @@ public class SchedulePageTests : IClassFixture<TestAppFactory>
 
         Assert.Equal(before + 1, afterPage);
         Assert.Equal(afterPage, afterRefresh);
+    }
+
+    // ---- S2 UI polish: collapsible facility cards ----
+
+    [Theory]
+    [InlineData(Page)]
+    [InlineData(Data)]   // the 5-second refresh must return the same cards
+    public async Task Board_RendersOneDetailsCardPerFacility_WithFacilityId_AndOpenByDefault(string url)
+    {
+        var (date, a, b) = SeedTwoFacilities();
+        var client = await TestUsers.SignedInClientAsync(_factory, "Receptionist");
+
+        var html = await client.GetStringAsync($"{url}?date={date:yyyy-MM-dd}");
+
+        var details = Regex.Matches(html, "<details\\b[^>]*>");
+        Assert.True(details.Count >= 2);
+        // Every card carries a facility id and starts open; one card per facility id.
+        Assert.All(details, d => Assert.Matches("data-facility-id=\"\\d+\"", d.Value));
+        Assert.All(details, d => Assert.Matches("\\sopen(\\s|>)", d.Value));
+        var ids = details.Select(d => Regex.Match(d.Value, "data-facility-id=\"(\\d+)\"").Groups[1].Value).ToList();
+        Assert.Equal(ids.Count, ids.Distinct().Count());
+        Assert.Contains(a.Id.ToString(), ids);
+        Assert.Contains(b.Id.ToString(), ids);
+
+        // Summary line: "Facility name · Location – X booked · Y free" (08:00-10:00 in 20-minute slots = 6 free).
+        Assert.Equal($"{a.Name} · Test Location – 0 booked · 6 free", SummaryText(html, a.Id));
+        Assert.Equal($"{b.Name} · Test Location – 0 booked · 6 free", SummaryText(html, b.Id));
+    }
+
+    [Fact]
+    public async Task Page_HasExpandAllAndCollapseAllButtons_OutsideTheRefreshedBoard()
+    {
+        var client = await TestUsers.SignedInClientAsync(_factory, "Receptionist");
+
+        var page = await client.GetStringAsync(Page);
+        var data = await client.GetStringAsync(Data);
+
+        Assert.Contains("<button type=\"button\" id=\"expand-all\" class=\"btn btn-secondary btn-sm\">Expand all</button>", page);
+        Assert.Contains("<button type=\"button\" id=\"collapse-all\" class=\"btn btn-secondary btn-sm\">Collapse all</button>", page);
+        // Not part of the refreshed HTML, so a refresh never replaces them.
+        Assert.DoesNotContain("expand-all", data);
+        Assert.DoesNotContain("collapse-all", data);
+    }
+
+    private static string SummaryText(string html, int facilityId)
+    {
+        var m = Regex.Match(html,
+            $"<details[^>]*data-facility-id=\"{facilityId}\"[^>]*>\\s*<summary[^>]*>(.*?)</summary>",
+            RegexOptions.Singleline);
+        Assert.True(m.Success, $"No card for facility {facilityId}.");
+        var text = Regex.Replace(m.Groups[1].Value, "<[^>]+>", " ");
+        return Regex.Replace(WebUtility.HtmlDecode(text), "\\s+", " ").Trim();
+    }
+
+    // Two active facilities, each with one practitioner working 08:00-10:00 on a date three weeks ahead.
+    private (DateOnly Date, (int Id, string Name) A, (int Id, string Name) B) SeedTwoFacilities()
+    {
+        var date = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(21);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        (int, string) Add()
+        {
+            var name = "Synthetic Clinic " + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+            var facility = new Facility { Name = name, Location = "Test Location", IsActive = true };
+            db.Facilities.Add(facility);
+            db.SaveChanges();
+            var practitioner = new Practitioner { FullName = "Synthetic Practitioner " + name[^8..], FacilityId = facility.Id, IsActive = true };
+            db.Practitioners.Add(practitioner);
+            db.SaveChanges();
+            db.WorkingHours.Add(new WorkingHours
+            {
+                PractitionerId = practitioner.Id,
+                DayOfWeek = date.DayOfWeek,
+                StartTime = TimeSpan.FromHours(8),
+                EndTime = TimeSpan.FromHours(10),
+                SlotLengthMinutes = 20
+            });
+            db.SaveChanges();
+            return (facility.Id, name);
+        }
+
+        return (date, Add(), Add());
     }
 
     private int CountScheduleViewed()

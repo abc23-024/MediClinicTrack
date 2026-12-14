@@ -39,11 +39,13 @@ public enum AuditAction
     Deactivated,
     Reactivated,
     SetPasswordLinkMade,
-    AppointmentConfirmed,
-    TriageViewed,
     ScheduleViewed,
-    OutcomeRecorded,
+    TriageViewed,
+    AppointmentConfirmed,
+    // New values go at the END (stored as text, but keep the order stable anyway).
     ClinicianLinked,
-    RequestDeclined
-
+    ClinicianUnlinked,
+    ClinicianDayViewed,
+    AppointmentOutcomeRecorded,
+    RequestDeclined // Task A1: reception declines a request
 }

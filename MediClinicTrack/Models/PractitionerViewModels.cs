@@ -11,10 +11,23 @@ namespace MediClinicTrack.Models
         public IReadOnlyList<PractitionerRow> Practitioners { get; set; } = Array.Empty<PractitionerRow>();
         public IReadOnlyList<FacilityOption> ActiveFacilities { get; set; } = Array.Empty<FacilityOption>();
         public CreatePractitionerViewModel Form { get; set; } = new();
+
+        // Task B1: linking a clinician account. Only a Manager sees the link dropdowns.
+        public bool CanLinkClinicians { get; set; }
+        public IReadOnlyList<ClinicianOption> AvailableClinicians { get; set; } = Array.Empty<ClinicianOption>();
+
+        // A refused link: which row, and the message shown next to that row's dropdown.
+        public int? LinkErrorPractitionerId { get; set; }
+        public string? LinkError { get; set; }
     }
 
     // One row of the list. Only what the page shows, never the database entity.
-    public record PractitionerRow(int Id, string FullName, string Specialty, string FacilityName, bool IsActive);
+    // LinkedClinician is the linked account's name and email, null when not linked.
+    public record PractitionerRow(int Id, string FullName, string Specialty, string FacilityName, bool IsActive,
+        string? LinkedUserId = null, string? LinkedClinician = null);
+
+    // One entry in the "Clinician account" dropdown.
+    public record ClinicianOption(string UserId, string Label);
 
     // One entry in the facility dropdown (active facilities only).
     public record FacilityOption(int Id, string Name);

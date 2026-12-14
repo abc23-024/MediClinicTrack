@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace MediClinicTrack.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261214141715_AddDeclineReason")]
+    [Migration("20261213210627_AddDeclineReason")]
     partial class AddDeclineReason
     {
         /// <inheritdoc />
@@ -106,6 +106,9 @@ namespace MediClinicTrack.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("AppointmentRequestId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
@@ -136,6 +139,9 @@ namespace MediClinicTrack.Migrations
                         .HasDefaultValue("Scheduled");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AppointmentRequestId")
+                        .IsUnique();
 
                     b.HasIndex("PatientId");
 
@@ -524,6 +530,11 @@ namespace MediClinicTrack.Migrations
 
             modelBuilder.Entity("MediClinicTrack.Models.Appointment", b =>
                 {
+                    b.HasOne("MediClinicTrack.Models.AppointmentRequest", "AppointmentRequest")
+                        .WithOne()
+                        .HasForeignKey("MediClinicTrack.Models.Appointment", "AppointmentRequestId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("MediClinicTrack.Models.Patient", "Patient")
                         .WithMany()
                         .HasForeignKey("PatientId")
@@ -535,6 +546,8 @@ namespace MediClinicTrack.Migrations
                         .HasForeignKey("PractitionerId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("AppointmentRequest");
 
                     b.Navigation("Patient");
 

@@ -1,16 +1,14 @@
-using Microsoft.EntityFrameworkCore;
-using MediClinicTrack.Data;
 using System.Security.Claims;
 using MediClinicTrack.Models;
 using MediClinicTrack.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-
 namespace MediClinicTrack.Controllers;
 
 // US05 (task 5.1): the triage list. Receptionist only, like the rest of the reception area.
 // Tasks 5.2/5.3 (Bokamoso, PR #30): confirm a request into an appointment.
+// Task A1 (Bokamoso): decline a request with a fixed reason, from the confirm page.
 [Authorize(Roles = "Receptionist")]
 [Route("Reception/Triage")]
 public class TriageController : Controller
@@ -18,17 +16,15 @@ public class TriageController : Controller
     private readonly TriageService _triage;
     private readonly AuditService _audit;
     private readonly ConfirmationService _confirmation;
-    private readonly ApplicationDbContext _context; // added for the relationship with ApplicationUser
 
-    public TriageController(TriageService triage, AuditService audit, ConfirmationService confirmation, ApplicationDbContext context)
+    public TriageController(TriageService triage, AuditService audit, ConfirmationService confirmation)
     {
         _triage = triage;
         _audit = audit;
         _confirmation = confirmation;
-        _context = context; // added for the relationship with ApplicationUser
     }
 
-    // Shown once on the list after a confirmation.
+    // Shown once on the list after a confirmation or a decline.
     [TempData]
     public string? StatusMessage { get; set; }
 
@@ -65,13 +61,10 @@ public class TriageController : Controller
         return model is null ? NotFound() : View(model);
     }
 
-
-
     // POST /Reception/Triage/Confirm/5  (practitionerId, startTime = "2026-12-10T09:20")
     [HttpPost("Confirm/{id:int}")]
     [ValidateAntiForgeryToken]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-
     public async Task<IActionResult> Confirm(int id, int practitionerId, string? startTime)
     {
         var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -93,29 +86,34 @@ public class TriageController : Controller
         return View(model);
     }
 
-    // POST /Reception/Triage/Decline/5
+    // POST /Reception/Triage/Decline/5  (declineReason = one of DeclineReasons.All)
     [HttpPost("Decline/{id:int}")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Decline(int id, string declineReason)
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Decline(int id, string? declineReason)
     {
         var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var outcome = await _triage.DeclineRequestAsync(id, declineReason, actorId);
 
-        // Call the service we just wrote to handle the transaction and status check
-        var result = await _triage.DeclineRequestAsync(id, declineReason, actorId);
+        if (outcome.Kind == DeclineOutcomeKind.NotFound) return NotFound();
 
-        if (result.Success)
+        if (outcome.Kind == DeclineOutcomeKind.Declined)
         {
-            StatusMessage = result.Message;
+            StatusMessage = outcome.Message;
             return RedirectToAction(nameof(Index));
         }
-        else
-        {
-            // If it fails (e.g., request is already Confirmed), send the error to the Confirm page
-            TempData["ErrorMessage"] = result.Message;
-            return RedirectToAction(nameof(Confirm), new { id = id });
-        }
 
+        // Not saved: show the confirm page again with the message. A wrong reason is shown
+        // next to the dropdown; anything else (already handled, changed by someone else) at the top.
+        var model = await _confirmation.GetPageAsync(id, null, null);
+        if (model is null) return NotFound();
+        if (outcome.Kind == DeclineOutcomeKind.InvalidReason)
+            model.DeclineError = outcome.Message;
+        else
+            model.ErrorMessage = outcome.Message;
+        return View(nameof(Confirm), model);
     }
+
     private static string SummaryFor(TriageListViewModel model)
     {
         var parts = new List<string>();
@@ -124,7 +122,5 @@ public class TriageController : Controller
         return parts.Count == 0
             ? "Viewed the triage list (no filters)"
             : $"Viewed the triage list ({string.Join(", ", parts)})";
-
     }
-
 }

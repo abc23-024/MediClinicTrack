@@ -33,9 +33,17 @@ namespace MediClinicTrack.Models
 
         public string? Notice { get; set; }
         public string? ErrorMessage { get; set; }
+
+        // Task A1: shown next to the decline reason dropdown.
+        public string? DeclineError { get; set; }
     }
 
     public enum ConfirmOutcomeKind { Confirmed, NotFound, AlreadyHandled, Failed, ConfirmedByOther }
 
     public record ConfirmOutcome(ConfirmOutcomeKind Kind, string Message, int? AppointmentId = null);
+
+    // Task A1: the result of declining a request.
+    public enum DeclineOutcomeKind { Declined, NotFound, AlreadyHandled, InvalidReason, ChangedByOther }
+
+    public record DeclineOutcome(DeclineOutcomeKind Kind, string Message);
 }
