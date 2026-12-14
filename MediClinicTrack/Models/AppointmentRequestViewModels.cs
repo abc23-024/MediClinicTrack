@@ -6,7 +6,8 @@ namespace MediClinicTrack.Models
         string FacilityName,
         DateOnly TargetDate,
         string Status,
-        DateTime CreatedAt);
+        DateTime CreatedAt,
+        string? DeclineReason = null);   // Task A1: one of DeclineReasons, set only when Declined
 
     // The "Request submitted" page.
     public record AppointmentRequestSubmittedViewModel(

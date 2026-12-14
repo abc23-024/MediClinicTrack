@@ -38,7 +38,8 @@
 {
     <section class="dash-panel" aria-labelledby="handled-heading">
         <h2 id="handled-heading" class="h5 mb-2">Already handled</h2>
-        <p class="mb-0" role="status">This request has already been handled. Its status is <strong>@Model.Status</strong>.</p>
+        <p class="mb-0" role="status">This request has already been handled. Its status is <strong>@Model.Status</strong>.
+        </p>
     </section>
 }
 else
@@ -51,7 +52,8 @@ else
         }
         else
         {
-            <form method="get" asp-controller="Triage" asp-action="Confirm" asp-route-id="@Model.RequestId" class="triage-filters">
+            <form method="get" asp-controller="Triage" asp-action="Confirm" asp-route-id="@Model.RequestId"
+                  class="triage-filters">
                 <div>
                     <label for="confirm-practitioner" class="form-label mb-1">Practitioner</label>
                     <select id="confirm-practitioner" name="practitionerId" class="form-select" required>
@@ -64,7 +66,8 @@ else
                 </div>
                 <div>
                     <label for="confirm-date" class="form-label mb-1">Day</label>
-                    <input id="confirm-date" name="date" type="date" class="form-control" value="@Model.Date.ToString("yyyy-MM-dd")" required />
+                    <input id="confirm-date" name="date" type="date" class="form-control"
+                           value="@Model.Date.ToString("yyyy-MM-dd")" required />
                 </div>
                 <button type="submit" class="btn btn-primary">Show free times</button>
             </form>
@@ -95,7 +98,8 @@ else
                         @foreach (var slot in Model.Slots)
                         {
                             <button type="submit" name="startTime" value="@slot.Value" class="btn btn-outline-primary">
-                                @slot.StartTime.ToString("HH:mm")–@slot.EndTime.ToString("HH:mm")<span class="visually-hidden"> book this time</span>
+                                @slot.StartTime.ToString("HH:mm")–@slot.EndTime.ToString("HH:mm")<span class="visually-hidden"> book
+                                this time</span>
                             </button>
                         }
                     </div>
@@ -103,4 +107,31 @@ else
             }
         </section>
     }
+    @* Task A1: decline the request with one of the fixed reasons. Pending requests only. *@
+    <section class="dash-panel mt-3" aria-labelledby="decline-heading">
+        <h2 id="decline-heading" class="h5 mb-2">3. Cannot book this request?</h2>
+        <p class="mb-3">If there is no suitable time or the request can't be handled here, decline it.
+            The patient will see the reason on their requests page.</p>
+
+        <form method="post" asp-controller="Triage" asp-action="Decline" asp-route-id="@Model.RequestId"
+              class="d-flex flex-column flex-sm-row gap-3 align-items-sm-end">
+            <div class="flex-grow-1">
+                <label for="decline-reason" class="form-label mb-1">Reason for declining</label>
+                <select id="decline-reason" name="declineReason" required
+                        class="form-select@(Model.DeclineError is null ? "" : " is-invalid")"
+                        aria-describedby="@(Model.DeclineError is null ? null : "decline-reason-error")">
+                    <option value="">Choose a reason</option>
+                    @foreach (var reason in DeclineReasons.All)
+                    {
+                        <option value="@reason">@reason</option>
+                    }
+                </select>
+                @if (Model.DeclineError is not null)
+                {
+                    <div id="decline-reason-error" class="invalid-feedback d-block">@Model.DeclineError</div>
+                }
+            </div>
+            <button type="submit" class="btn btn-danger">Decline request</button>
+        </form>
+    </section>
 }

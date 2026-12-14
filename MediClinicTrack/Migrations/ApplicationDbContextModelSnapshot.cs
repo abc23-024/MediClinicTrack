@@ -166,6 +166,10 @@ namespace MediClinicTrack.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<string>("DeclineReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
                     b.Property<int>("FacilityId")
                         .HasColumnType("int");
 

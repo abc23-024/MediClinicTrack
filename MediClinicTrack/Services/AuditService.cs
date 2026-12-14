@@ -1,4 +1,5 @@
-﻿using System.Security.Claims;
+﻿
+using System.Security.Claims;
 using MediClinicTrack.Data;
 using MediClinicTrack.Models;
 using Microsoft.EntityFrameworkCore;
@@ -74,6 +75,7 @@ public class AuditService
         AuditAction.ClinicianUnlinked => "Clinician account unlinked",
         AuditAction.ClinicianDayViewed => "Clinician day viewed",
         AuditAction.AppointmentOutcomeRecorded => "Appointment outcome recorded",
+        AuditAction.RequestDeclined => "Request declined",
         AuditAction.RequestCancelled => "Request cancelled",
         _ => action.ToString()
     };

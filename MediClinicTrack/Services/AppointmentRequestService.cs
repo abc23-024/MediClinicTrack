@@ -90,7 +90,8 @@ public class AppointmentRequestService
             .Where(r => r.Patient.ApplicationUserId == userId)
             .OrderByDescending(r => r.CreatedAt)
             .Select(r => new AppointmentRequestListItem(
-                r.TrackingReference, r.Facility.Name, r.TargetDate, r.Status, r.CreatedAt))
+                r.TrackingReference, r.Facility.Name, r.TargetDate, r.Status, r.CreatedAt,
+                r.Status == AppointmentRequestStatuses.Declined ? r.DeclineReason : null))
             .ToListAsync();
 
     // Null when the reference doesn't exist OR belongs to someone else: the page shows
