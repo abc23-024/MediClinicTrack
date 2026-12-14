@@ -16,7 +16,7 @@ namespace MediClinicTrack.Services
         private readonly ClinicTime _clinicTime;
         private readonly AuditService _audit;
 
-         public TriageService(ApplicationDbContext db, ClinicTime clinicTime, AuditService audit) // added AuditService for recording triage list views
+        public TriageService(ApplicationDbContext db, ClinicTime clinicTime, AuditService audit) // added AuditService for recording triage list views
         {
             _db = db;
             _clinicTime = clinicTime;
@@ -119,7 +119,7 @@ namespace MediClinicTrack.Services
         }
 
 
-                   public async Task<(bool Success, string Message)> DeclineRequestAsync(int requestId, string reason, string actorId)
+        public async Task<(bool Success, string Message)> DeclineRequestAsync(int requestId, string reason, string actorId)
         {
             if (!DeclineReasons.All.Contains(reason))
                 return (false, "Invalid decline reason selected.");
@@ -140,11 +140,11 @@ namespace MediClinicTrack.Services
                 {
                     request.Status = AppointmentRequestStatuses.Declined;
                     request.DeclineReason = reason;
-                    
+
                     await _audit.RecordAsync(actorId, AuditAction.RequestDeclined, null, $"Declined request. Reason: {reason}");
                     // FIX: Changed _context to _db here
                     await _db.SaveChangesAsync();
-                    
+
                     await transaction.CommitAsync();
                     return (true, "Request successfully declined.");
                 }
@@ -158,11 +158,11 @@ namespace MediClinicTrack.Services
             {
                 request.Status = AppointmentRequestStatuses.Declined;
                 request.DeclineReason = reason;
-                
+
                 await _audit.RecordAsync(actorId, AuditAction.RequestDeclined, null, $"Declined request. Reason: {reason}");
                 // FIX: Changed _context to _db here
                 await _db.SaveChangesAsync();
-                
+
                 return (true, "Request successfully declined.");
             }
         }

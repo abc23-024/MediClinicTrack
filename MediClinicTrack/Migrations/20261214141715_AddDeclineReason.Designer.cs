@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace MediClinicTrack.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261212184008_AddDeclineReason")]
+    [Migration("20261214141715_AddDeclineReason")]
     partial class AddDeclineReason
     {
         /// <inheritdoc />
