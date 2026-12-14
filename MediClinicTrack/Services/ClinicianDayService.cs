@@ -69,7 +69,9 @@ public class ClinicianDayService
                 a.Patient.FullName,
                 a.Status,
                 a.AppointmentRequest != null ? a.AppointmentRequest.Reason : null,
-                a.Status == AppointmentStatuses.Scheduled && a.StartTime <= now))
+                a.Status == AppointmentStatuses.Scheduled && a.StartTime <= now,
+                // Task C2: the follow-up's due-by date, if one was requested.
+                _db.FollowUps.Where(f => f.AppointmentId == a.Id).Select(f => (DateOnly?)f.DueBy).FirstOrDefault()))
             .ToListAsync();
 
         return new ClinicianDayViewModel

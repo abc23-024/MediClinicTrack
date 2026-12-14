@@ -108,6 +108,53 @@
                                         </button>
                                     </form>
                                 }
+                                @if (row.FollowUpDueBy is DateOnly due)
+                                {
+                                    <p class="small mb-0 mt-1" id="followup-requested-@row.Id">
+                                        <span class="fw-semibold">Follow-up requested, due <time datetime="@due.ToString("yyyy-MM-dd")">@due.ToString("d MMMM yyyy")</time></span>
+                                    </p>
+                                }
+                                else if (row.CanRequestFollowUp)
+                                {
+                                    var form = day.FollowUpForm?.AppointmentId == row.Id ? day.FollowUpForm : null;
+                                    var who = $"{row.PatientName} at {row.StartTime:HH:mm}";
+                                    var dueId = $"followup-due-{row.Id}";
+                                    var noteId = $"followup-note-{row.Id}";
+                                    <details class="mt-2 followup-request" open="@(form != null)">
+                                        <summary class="fw-semibold">Request follow-up<span class="visually-hidden">: @who</span></summary>
+                                        <form asp-action="RequestFollowUp" asp-route-id="@row.Id" method="post"
+                                              class="mt-2" id="followup-@row.Id">
+                                            <input type="hidden" name="date" value="@dayIso" />
+                                            <div class="mb-2">
+                                                <label for="@dueId" class="form-label mb-1">Due by</label>
+                                                <input id="@dueId" name="dueBy" type="date" required
+                                                       class="form-control @(form?.DueByError != null ? "is-invalid" : "")"
+                                                       min="@day.Today.ToString("yyyy-MM-dd")" value="@form?.DueBy"
+                                                       aria-invalid="@(form?.DueByError != null ? "true" : null)"
+                                                       aria-describedby="@(form?.DueByError != null ? dueId + "-error" : null)" />
+                                                @if (form?.DueByError != null)
+                                                {
+                                                    <div id="@(dueId)-error" class="invalid-feedback d-block">@form.DueByError</div>
+                                                }
+                                            </div>
+                                            <div class="mb-2">
+                                                <label for="@noteId" class="form-label mb-1">Note for reception, not clinical <span class="fw-normal text-body-secondary">(optional)</span></label>
+                                                <textarea id="@noteId" name="note" rows="2" maxlength="@FollowUp.NoteMaxLength"
+                                                          class="form-control @(form?.NoteError != null ? "is-invalid" : "")"
+                                                          aria-invalid="@(form?.NoteError != null ? "true" : null)"
+                                                          aria-describedby="@(noteId)-help@(form?.NoteError != null ? $" {noteId}-error" : "")">@form?.Note</textarea>
+                                                <div id="@(noteId)-help" class="form-text">Up to @FollowUp.NoteMaxLength characters. Reception reads this to book the visit.</div>
+                                                @if (form?.NoteError != null)
+                                                {
+                                                    <div id="@(noteId)-error" class="invalid-feedback d-block">@form.NoteError</div>
+                                                }
+                                            </div>
+                                            <button type="submit" class="btn btn-sm btn-primary">
+                                                Request follow-up<span class="visually-hidden">: @who</span>
+                                            </button>
+                                        </form>
+                                    </details>
+                                }
                             </li>
                         }
                     </ol>
@@ -116,10 +163,37 @@
         </div>
     </section>
     <section class="col-xl-4" aria-labelledby="followups-heading">
-        <div class="dash-panel">
+        <div class="dash-panel" id="my-followups">
             <span class="eyebrow">Recalls</span>
-            <h2 id="followups-heading" class="h5 mb-3">Follow-ups due</h2>
-            <partial name="_NotBuilt" model="@(new NotBuiltPanel("Follow-ups", "Due and upcoming follow-ups arrive with appointments."))" />
+            <h2 id="followups-heading" class="h5 mb-1">My follow-ups</h2>
+            <p class="small mb-3">Open and booked, overdue first.</p>
+            @if (!Model.Day.IsLinked)
+            {
+                <p class="mb-0">Your account isn't linked to a practitioner yet.</p>
+            }
+            else if (Model.FollowUps.Count == 0)
+            {
+                <p class="mb-0" id="my-followups-empty">No open or booked follow-ups.</p>
+            }
+            else
+            {
+                <ul class="list-unstyled mb-0" aria-labelledby="followups-heading">
+                    @foreach (var f in Model.FollowUps)
+                    {
+                        <li class="border-bottom py-2" id="followup-row-@f.Id">
+                            <div class="fw-semibold">@f.PatientName</div>
+                            <div class="small d-flex flex-wrap align-items-center gap-2">
+                                <span>Due by <time datetime="@f.DueBy.ToString("yyyy-MM-dd")">@f.DueBy.ToString("d MMM yyyy")</time></span>
+                                @if (f.IsOverdue)
+                                {
+                                    <span class="badge bg-danger">Overdue</span>
+                                }
+                                <span class="badge @(f.Status == FollowUpStatuses.Booked ? "bg-success" : "bg-primary")">@f.Status</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
         </div>
     </section>
 </div>

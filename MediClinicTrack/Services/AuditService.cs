@@ -1,3 +1,4 @@
+﻿
 using System.Security.Claims;
 using MediClinicTrack.Data;
 using MediClinicTrack.Models;
@@ -74,6 +75,11 @@ public class AuditService
         AuditAction.ClinicianUnlinked => "Clinician account unlinked",
         AuditAction.ClinicianDayViewed => "Clinician day viewed",
         AuditAction.AppointmentOutcomeRecorded => "Appointment outcome recorded",
+        AuditAction.RequestDeclined => "Request declined",
+        AuditAction.RequestCancelled => "Request cancelled",
+        AuditAction.FollowUpRequested => "Follow-up requested",
+        AuditAction.FollowUpsViewed => "Follow-ups viewed",
+        AuditAction.FollowUpBooked => "Follow-up booked",
         _ => action.ToString()
     };
 }

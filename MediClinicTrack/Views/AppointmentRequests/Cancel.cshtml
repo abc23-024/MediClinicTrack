@@ -1,0 +1,16 @@
+@model MediClinicTrack.Models.AppointmentRequestSubmittedViewModel
+@{
+    ViewData["Title"] = "Cancel request";
+}
+
+<h1 class="h2">Cancel this request?</h1>
+<p>You are about to cancel the request below. This cannot be undone.</p>
+
+<p class="mb-0">Reference: @Model.TrackingReference</p>
+<p class="mb-0">Facility: @Model.FacilityName</p>
+<p>Preferred date: @Model.TargetDate.ToString("dd MMM yyyy")</p>
+
+<form asp-action="Cancel" asp-route-reference="@Model.TrackingReference" method="post">
+    <button type="submit" class="btn btn-danger">Yes, cancel this request</button>
+    <a asp-action="Index" class="btn btn-link">No, keep it</a>
+</form>
