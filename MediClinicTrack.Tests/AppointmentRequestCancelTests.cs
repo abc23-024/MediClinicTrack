@@ -87,7 +87,7 @@ public class AppointmentRequestCancelTests : IClassFixture<TestAppFactory>
     }
 
     [Theory]
-    [InlineData("Reception")]
+    [InlineData("Receptionist")]
     [InlineData("Clinician")]
     [InlineData("Manager")]
     [InlineData("Admin")]
@@ -198,3 +198,7 @@ public class AppointmentRequestCancelTests : IClassFixture<TestAppFactory>
         db.SaveChanges();
     }
 }
+
+
+
+
