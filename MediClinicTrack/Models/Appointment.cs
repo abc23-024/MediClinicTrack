@@ -24,5 +24,13 @@ namespace MediClinicTrack.Models
         // Database-generated value used to enforce unique
         // bookings while allowing cancelled appointments.
         public DateTime? OccupiedStartTime { get; private set; }
+
+        // A3: Link a confirmed appointment to its originating request.
+        public int? AppointmentRequestId { get; set; }
+
+        public AppointmentRequest? AppointmentRequest { get; set; }
+
+        // A3: Retain the reason when reception cancels an appointment.
+        public string? CancellationReason { get; set; }
     }
 }

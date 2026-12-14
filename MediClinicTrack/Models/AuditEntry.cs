@@ -41,5 +41,6 @@ public enum AuditAction
     SetPasswordLinkMade,
     ScheduleViewed,
     TriageViewed,
-    AppointmentConfirmed
+    AppointmentConfirmed,
+    AppointmentCancelled
 }

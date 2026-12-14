@@ -66,17 +66,34 @@ else
                                                 <span class="slot-label">Free</span>
                                             </td>
                                             break;
+                                        
                                         case CellState.Booked:
                                             <td class="slot slot-booked">
                                                 <span aria-hidden="true">&#9679;</span>
                                                 <span class="slot-label">Booked</span>
                                                 <span class="slot-detail">@cell.PatientName</span>
+
                                                 @if (!string.IsNullOrEmpty(cell.AppointmentStatus) && cell.AppointmentStatus != "Scheduled")
                                                 {
                                                     <span class="slot-detail">(@cell.AppointmentStatus)</span>
                                                 }
+
+                                                @* A3: Receptionist appointment cancellation *@
+                                                @if (cell.AppointmentStatus == "Scheduled" &&
+                                                    cell.AppointmentId.HasValue)
+                                                {
+                                                    <div class="mt-2">
+                                                        <a asp-controller="AppointmentCancellation"
+                                                        asp-action="Cancel"
+                                                        asp-route-id="@cell.AppointmentId.Value"
+                                                        class="btn btn-sm btn-outline-danger">
+                                                            Cancel appointment
+                                                        </a>
+                                                    </div>
+                                                }
                                             </td>
                                             break;
+
                                         case CellState.Unavailable:
                                             <td class="slot slot-unavailable">
                                                 <span aria-hidden="true">&#10005;</span>

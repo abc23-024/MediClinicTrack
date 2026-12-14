@@ -97,6 +97,9 @@ builder.Services.AddScoped<MediClinicTrack.Services.AppointmentRequestService>()
 // US05 (5.4): the patient's own dashboard.
 builder.Services.AddScoped<MediClinicTrack.Services.PatientDashboardService>();
 
+// A3: Receptionist appointment cancellation.
+builder.Services.AddScoped<MediClinicTrack.Services.AppointmentCancellationService>();
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();

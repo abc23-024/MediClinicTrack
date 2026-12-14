@@ -189,6 +189,24 @@ namespace MediClinicTrack.Data
                     .HasForeignKey(r => r.FacilityId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
+
+            // A3: Cancellation reason.
+            builder.Entity<Appointment>()
+                .Property(a => a.CancellationReason)
+                .HasMaxLength(200);
+
+            // A3: Prevent concurrent appointment status changes
+            // from silently overwriting one another.
+            builder.Entity<Appointment>()
+                .Property(a => a.Status)
+                .IsConcurrencyToken();
+
+            // A3: Associate an appointment with its originating request.
+            builder.Entity<Appointment>()
+                .HasOne(a => a.AppointmentRequest)
+                .WithMany()
+                .HasForeignKey(a => a.AppointmentRequestId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }
