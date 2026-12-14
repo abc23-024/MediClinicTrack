@@ -4,6 +4,7 @@ using MediClinicTrack.Security;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MediClinicTrack.Tests;
@@ -14,11 +15,10 @@ public class DatabaseKeyRepositoryTests
     public void IndependentProvidersCanReadTheSameProtectedText()
     {
         var database = Guid.NewGuid().ToString();
-        var databaseRoot = new Microsoft.EntityFrameworkCore.Storage.InMemoryDatabaseRoot();
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseInMemoryDatabase(database, databaseRoot).Options;
-        using var writer = BuildProvider(options);
-        using var reader = BuildProvider(options);
+        var databaseRoot = new InMemoryDatabaseRoot();
+        void ConfigureDatabase(DbContextOptionsBuilder options) => options.UseInMemoryDatabase(database, databaseRoot);
+        using var writer = BuildProvider(ConfigureDatabase);
+        using var reader = BuildProvider(ConfigureDatabase);
 
         AssertSharedKeys(writer, reader);
     }
@@ -28,14 +28,15 @@ public class DatabaseKeyRepositoryTests
     {
         var server = Environment.GetEnvironmentVariable(MySqlFactAttribute.EnvironmentVariable)!;
         var connection = $"{server.TrimEnd(';')};Database=mct_test_{Guid.NewGuid():N}";
-        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
-            .UseMySql(connection, ServerVersion.AutoDetect(connection)).Options;
-        await using var db = new ApplicationDbContext(options);
+        var version = ServerVersion.AutoDetect(connection);
+        void ConfigureDatabase(DbContextOptionsBuilder options) => options.UseMySql(connection, version);
+        using var writer = BuildProvider(ConfigureDatabase);
+        using var reader = BuildProvider(ConfigureDatabase);
+        await using var scope = writer.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         try
         {
             await db.Database.MigrateAsync();
-            using var writer = BuildProvider(options);
-            using var reader = BuildProvider(options);
             AssertSharedKeys(writer, reader);
         }
         finally
@@ -61,12 +62,12 @@ public class DatabaseKeyRepositoryTests
     private static IDataProtector Protector(IServiceProvider services, string purpose) =>
         services.GetRequiredService<IDataProtectionProvider>().CreateProtector(purpose);
 
-    private static ServiceProvider BuildProvider(DbContextOptions<ApplicationDbContext> options)
+    private static ServiceProvider BuildProvider(Action<DbContextOptionsBuilder> configureDatabase)
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddScoped(provider => new ApplicationDbContext(options,
-            provider.GetRequiredService<IDataProtectionProvider>()));
+        services.AddDefaultIdentity<ApplicationUser>().AddEntityFrameworkStores<ApplicationDbContext>();
+        services.AddDbContext<ApplicationDbContext>(configureDatabase);
         services.AddDataProtection().SetApplicationName("MediClinicTrack");
         services.AddSingleton<DatabaseKeyRepository>();
         services.AddOptions<KeyManagementOptions>()
