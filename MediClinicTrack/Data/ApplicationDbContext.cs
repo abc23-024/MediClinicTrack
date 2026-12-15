@@ -36,6 +36,7 @@ namespace MediClinicTrack.Data
         public DbSet<Appointment> Appointments { get; set; } //for the Appointments
         public DbSet<AppointmentRequest> AppointmentRequests { get; set; }
         public DbSet<FollowUp> FollowUps { get; set; }
+        public DbSet<DataProtectionKey> DataProtectionKeys { get; set; }
 
         public DbSet<AuditEntry> AuditEntries { get; set; }
 

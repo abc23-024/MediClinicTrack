@@ -13,8 +13,7 @@ namespace MediClinicTrack.Security;
 // - Never filter or sort on them in a query (e.g. Where(r => r.Reason == x)). Each
 //   encryption gives different ciphertext, so such a query silently matches nothing.
 //   Load the rows first and compare in memory if you really need to.
-// - The keys live on each computer (see Program.cs), so encrypted text made on one
-//   laptop can't be read on another. That shows as UnreadableText instead of a crash.
+// - Missing keys or invalid ciphertext show as UnreadableText instead of a crash.
 public sealed class ProtectedTextConverter : ValueConverter<string, string>
 {
     // Marks encrypted values, so rows saved before encryption was added still display.
@@ -44,7 +43,6 @@ public sealed class ProtectedTextConverter : ValueConverter<string, string>
         }
         catch (CryptographicException)
         {
-            // Made with another computer's keys, or the keys were deleted.
             return UnreadableText;
         }
     }
