@@ -38,6 +38,9 @@ public class ManagerDashboardViewModel
     public int DeactivatedPatientAccounts { get; init; }
     public IReadOnlyList<RoleCount> StaffByRole { get; init; } = [];
     public IReadOnlyList<MonthCount> RegistrationsByMonth { get; init; } = [];
+
+    // Task D2: appointment report for one facility and clinic date range.
+    public ManagerReportSectionViewModel Report { get; set; } = new();
 }
 
 public record MonthCount(string Month, int Count);
