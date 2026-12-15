@@ -52,5 +52,7 @@ public enum AuditAction
     RequestCancelled,
     FollowUpRequested, // Task C2: clinician asks reception to book a follow-up
     FollowUpsViewed,   // Task C3: reception opens the open follow-ups list
-    FollowUpBooked     // Task C3: reception books an appointment for a follow-up
+    FollowUpBooked,    // Task C3: reception books an appointment for a follow-up
+    PatientSearched,   // Reception searches for a patient (summary holds the count only)
+    RequestCreatedForPatient // Reception creates a request for a patient who phoned or walked in
 }

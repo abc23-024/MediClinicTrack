@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Claims;
 using System.Text;
 using MediClinicTrack.Models;
 using MediClinicTrack.Services;
@@ -15,11 +16,83 @@ public class ReceptionController : Controller
 {
     private readonly StaffDashboardService _dashboards;
     private readonly PatientRegistrationService _registration;
+    private readonly PatientSearchService _search;
+    private readonly AppointmentRequestService _requests;
 
-    public ReceptionController(StaffDashboardService dashboards, PatientRegistrationService registration)
+    public ReceptionController(
+        StaffDashboardService dashboards,
+        PatientRegistrationService registration,
+        PatientSearchService search,
+        AppointmentRequestService requests)
     {
         _dashboards = dashboards;
         _registration = registration;
+        _search = search;
+        _requests = requests;
+    }
+
+    private string ActorId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+
+    // GET /Reception/Patients?q=
+    // Search by part of the name, exact ID number or exact email. Each search that runs is audited
+    // with the number of results only (never the search text).
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Patients(string? q)
+    {
+        return View(await _search.SearchAsync(q, ActorId));
+    }
+
+    // GET /Reception/Patients/{patientId}/Request
+    // The request form for a patient who phoned or walked in.
+    [HttpGet("Reception/Patients/{patientId:int}/Request")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> BookForPatient(int patientId)
+    {
+        var patient = await _requests.FindPatientForDeskAsync(patientId);
+        if (patient is null) return NotFound();
+
+        var input = new AppointmentRequestInput();
+        await FillRequestFormAsync(input);
+        return View(new BookForPatientViewModel { Patient = patient, Input = input });
+    }
+
+    // POST /Reception/Patients/{patientId}/Request
+    // Uses the same input and the same service as the patient's own request, then goes straight
+    // to the existing Confirm page. If the receptionist leaves there, the request simply stays
+    // Pending in triage like any other.
+    [HttpPost("Reception/Patients/{patientId:int}/Request")]
+    [ValidateAntiForgeryToken]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> BookForPatient(int patientId, [Bind(Prefix = "Input")] AppointmentRequestInput input)
+    {
+        var patient = await _requests.FindPatientForDeskAsync(patientId);
+        if (patient is null) return NotFound();
+
+        // A deactivated account: no request, whatever was typed.
+        if (patient.IsActive && ModelState.IsValid)
+        {
+            var result = await _requests.SubmitForPatientAsync(patientId, input, ActorId);
+            if (result.PatientNotFound) return NotFound();
+
+            if (result.Succeeded)
+                return RedirectToAction("Confirm", "Triage",
+                    new { id = result.RequestId, date = input.TargetDate!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) });
+
+            // Field errors go next to their field ("Input.TargetDate"); others at the top.
+            foreach (var (field, message) in result.Errors)
+                ModelState.AddModelError(field.Length == 0 ? string.Empty : "Input." + field, message);
+        }
+
+        await FillRequestFormAsync(input);
+        return View(new BookForPatientViewModel { Patient = patient, Input = input });
+    }
+
+    private async Task FillRequestFormAsync(AppointmentRequestInput input)
+    {
+        input.Facilities = await _requests.ActiveFacilitiesAsync();
+        input.EarliestDate = _requests.Today;
+        input.LatestDate = _requests.Today.AddDays(AppointmentRequestService.MaxDaysAhead);
     }
 
     // Shown once after a registration or a new link.

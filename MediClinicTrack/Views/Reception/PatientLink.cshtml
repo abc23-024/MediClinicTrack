@@ -46,4 +46,13 @@
             <button type="submit" class="btn btn-secondary">Make a new link</button>
         </form>
     }
+
+    @if (Model.BookForPatientId is int patientId)
+    {
+        <p class="mt-4 mb-0">
+            <a asp-action="BookForPatient" asp-route-patientId="@patientId" class="btn btn-primary" id="book-for-patient">
+                Book an appointment for this patient
+            </a>
+        </p>
+    }
 </div>

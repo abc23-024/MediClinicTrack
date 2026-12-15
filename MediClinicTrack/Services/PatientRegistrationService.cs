@@ -152,17 +152,18 @@ public class PatientRegistrationService
         if (user is null)
             return null;
 
-        var fullName = await _db.Patients.Where(p => p.ApplicationUserId == user.Id)
-            .Select(p => p.FullName).FirstOrDefaultAsync();
+        var patient = await _db.Patients.Where(p => p.ApplicationUserId == user.Id)
+            .Select(p => new { p.Id, p.FullName }).FirstOrDefaultAsync();
         return new SetupLinkViewModel
         {
             UserId = user.Id,
-            DisplayName = fullName ?? user.Email!,
+            DisplayName = patient?.FullName ?? user.Email!,
             Email = user.Email!,
             Role = "Patient",
             Link = link,
             ExpiresAt = expiresAt,
-            CanMakeNewLink = user.IsActive && user.MustChangePassword
+            CanMakeNewLink = user.IsActive && user.MustChangePassword,
+            BookForPatientId = user.IsActive ? patient?.Id : null
         };
     }
 

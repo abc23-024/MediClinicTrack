@@ -1,0 +1,98 @@
+@model PatientSearchViewModel
+@{
+    ViewData["Title"] = "Find a patient";
+}
+
+<div class="dash-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3">
+    <div>
+        <span class="eyebrow">Front desk · Phone and walk-in</span>
+        <h1 class="h2 mb-1">Find a patient</h1>
+        <p class="mb-0">Find the patient, then book them an appointment.</p>
+    </div>
+    <a asp-action="Register" class="btn btn-secondary" id="register-new-patient">
+        <partial name="_Icon" model="@("user-plus")" /> Register a new patient
+    </a>
+</div>
+
+<section class="dash-panel mb-3" aria-labelledby="search-heading">
+    <h2 id="search-heading" class="h5 mb-3">Search</h2>
+    <form method="get" asp-action="Patients" class="triage-filters" role="search">
+        <div>
+            <label for="patient-search" class="form-label mb-1">Name, ID number or email</label>
+            <input id="patient-search" name="q" type="search" class="form-control" value="@Model.Query"
+                   autocomplete="off" aria-describedby="patient-search-hint" />
+        </div>
+        <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+    <p id="patient-search-hint" class="form-text mb-0 mt-2">
+        Type at least @PatientSearchViewModel.MinQueryLength characters. Part of the name works;
+        the ID number and email must be exact.
+    </p>
+</section>
+
+@if (Model.Searched)
+{
+    <section class="dash-panel" aria-labelledby="results-heading">
+        <h2 id="results-heading" class="h5 mb-3">Results</h2>
+        <p role="status" id="results-count">
+            @if (Model.Results.Count == 0)
+            {
+                <text>No patients match. Check the spelling, or register a new patient.</text>
+            }
+            else if (Model.MoreThanShown)
+            {
+                <text>Showing the first @Model.Results.Count matches. Type more of the name to narrow it down.</text>
+            }
+            else
+            {
+                <text>@Model.Results.Count patient@(Model.Results.Count == 1 ? "" : "s") found.</text>
+            }
+        </p>
+
+        @if (Model.Results.Count > 0)
+        {
+            <div class="triage-scroll" tabindex="0" role="region" aria-label="Patients found">
+                <table class="table triage-table" id="patient-results">
+                    <caption class="visually-hidden">Patients matching the search, by name</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Name</th>
+                            <th scope="col">Date of birth</th>
+                            <th scope="col">ID type</th>
+                            <th scope="col">ID number</th>
+                            <th scope="col">Account</th>
+                            <th scope="col">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var p in Model.Results)
+                        {
+                            <tr>
+                                <th scope="row">@p.FullName</th>
+                                <td class="text-nowrap">
+                                    <time datetime="@p.DateOfBirth.ToString("yyyy-MM-dd")">@p.DateOfBirth.ToString("d MMM yyyy")</time>
+                                </td>
+                                <td class="text-nowrap">@p.IdType</td>
+                                <td class="text-nowrap">@p.IdNumberMasked</td>
+                                <td>@(p.IsActive ? "Active" : "Deactivated")</td>
+                                <td>
+                                    @if (p.IsActive)
+                                    {
+                                        <a class="btn btn-primary btn-sm text-nowrap"
+                                           asp-action="BookForPatient" asp-route-patientId="@p.PatientId">
+                                            Book appointment<span class="visually-hidden"> for @p.FullName</span>
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="small">Can't book: account deactivated</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

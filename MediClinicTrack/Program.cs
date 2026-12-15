@@ -121,6 +121,8 @@ builder.Services.AddScoped<MediClinicTrack.Services.ClinicianDayService>();
 // Tasks C1-C3: follow-ups.
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpService>();
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpBookingService>();
+// Reception: find a patient (phone or walk-in) before booking for them.
+builder.Services.AddScoped<MediClinicTrack.Services.PatientSearchService>();
 
 builder.Services.AddControllersWithViews();
 
