@@ -113,9 +113,9 @@ public class ManagerReportPageTests : IClassFixture<ManagerReportAppFactory>
 
         var html = await client.GetStringAsync("/Manager");
 
-        Assert.Matches("id=\"report-from\"[^>]*value=\"2026-11-15\"", html);
+        Assert.Matches("id=\"report-from\"[^>]*value=\"2026-11-16\"", html);
         Assert.Matches("id=\"report-to\"[^>]*value=\"2026-12-15\"", html);
-        Assert.Contains("15 Nov to 15 Dec 2026", html);
+        Assert.Contains("16 Nov to 15 Dec 2026", html);
         Assert.DoesNotContain("id=\"report-notice\"", html);
 
         // Active facilities come first, and the chosen one is the first option.
@@ -143,9 +143,50 @@ public class ManagerReportPageTests : IClassFixture<ManagerReportAppFactory>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("id=\"report-notice\"", html);
         Assert.Contains("A date was not understood, so the last 30 days are shown.", html);
-        Assert.Matches("id=\"report-from\"[^>]*value=\"2026-11-15\"", html);
+        Assert.Matches("id=\"report-from\"[^>]*value=\"2026-11-16\"", html);
         Assert.Matches("id=\"report-to\"[^>]*value=\"2026-12-15\"", html);
-        Assert.Contains($"{s.FacilityAName}, 15 Nov to 15 Dec 2026", html);
+        Assert.Contains($"{s.FacilityAName}, 16 Nov to 15 Dec 2026", html);
+    }
+
+    [Fact]
+    public async Task DefaultRange_IsExactly30Days_OldestDayIn_DayBeforeOut()
+    {
+        // Today is 15 Dec 2026, so the default 30 days are 16 Nov to 15 Dec, both ends included.
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var name = $"Synthetic Patient Boundary {suffix}";
+        await TestUsers.CreatePatientAsync(_factory, name, $"RPX{suffix}");
+
+        int facilityId;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var patientId = db.Patients.Single(p => p.FullName == name).Id;
+            var facility = new Facility { Name = $"Synthetic Boundary Clinic {suffix}", Location = "Test" };
+            db.Facilities.Add(facility);
+            await db.SaveChangesAsync();
+            var practitioner = new Practitioner { FullName = $"Synthetic Practitioner X {suffix}", FacilityId = facility.Id };
+            db.Practitioners.Add(practitioner);
+            await db.SaveChangesAsync();
+
+            foreach (var day in new[] { new DateOnly(2026, 11, 15), new DateOnly(2026, 11, 16), new DateOnly(2026, 12, 15) })
+            {
+                var start = day.ToDateTime(new TimeOnly(9, 0));
+                db.Appointments.Add(new Appointment { PatientId = patientId, PractitionerId = practitioner.Id,
+                    StartTime = start, EndTime = start.AddMinutes(20), Status = AppointmentStatuses.Completed });
+            }
+            await db.SaveChangesAsync();
+            facilityId = facility.Id;
+        }
+
+        var client = await TestUsers.SignedInClientAsync(_factory, "Manager");
+        // No dates given: the default range is used.
+        var html = await client.GetStringAsync(Url(facilityId, "", ""));
+
+        Assert.Matches("id=\"report-from\"[^>]*value=\"2026-11-16\"", html);
+        Assert.Matches("id=\"report-to\"[^>]*value=\"2026-12-15\"", html);
+        // 16 Nov (oldest day) and 15 Dec (today) count; 15 Nov (the day before) does not.
+        Assert.Equal("2", Tile(html, "report-appointments"));
+        Assert.Equal("2", Tile(html, "report-attended"));
     }
 
     [Fact]

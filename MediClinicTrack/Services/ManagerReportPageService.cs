@@ -44,7 +44,8 @@ public sealed class ManagerReportPageService(ApplicationDbContext db, ClinicTime
             to = null;
         }
         to ??= today;
-        from ??= to.Value.AddDays(-DefaultDays);
+        // Both ends count, so the default is exactly DefaultDays clinic dates (today and the 29 before it).
+        from ??= to.Value.AddDays(-(DefaultDays - 1));
 
         string? fromError = null, toError = null;
         if (from > to)
