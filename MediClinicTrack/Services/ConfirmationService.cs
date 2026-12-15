@@ -139,8 +139,6 @@ namespace MediClinicTrack.Services
                 PatientId = request.PatientId,
                 PractitionerId = practitionerId,
                 FacilityId = request.FacilityId,
-                // A3: Link the appointment to its originating request.
-                AppointmentRequestId = request.Id,
                 StartTime = startTime.Value
             });
 

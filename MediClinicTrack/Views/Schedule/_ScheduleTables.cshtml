@@ -88,7 +88,8 @@ else
 
                                                 @* A3: Receptionist appointment cancellation *@
                                                 @if (cell.AppointmentStatus == AppointmentStatuses.Scheduled &&
-                                                    cell.AppointmentId.HasValue)
+                                                    cell.AppointmentId.HasValue &&
+                                                    time > Model.GeneratedAt)
                                                 {
                                                     <div class="mt-2">
                                                         <a asp-controller="AppointmentCancellation"

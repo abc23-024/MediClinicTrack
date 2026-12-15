@@ -97,8 +97,7 @@ namespace MediClinicTrack.Data
                 e.Property(a => a.Status)
                     .HasMaxLength(20)
                     .IsRequired()
-                    .HasDefaultValue(AppointmentStatuses.Scheduled)
-                    .IsConcurrencyToken();
+                    .HasDefaultValue(AppointmentStatuses.Scheduled);
 
                 // A3: Retain the cancellation reason.
                 e.Property(a => a.CancellationReason)

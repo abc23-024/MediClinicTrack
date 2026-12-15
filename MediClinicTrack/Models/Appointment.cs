@@ -20,21 +20,19 @@ namespace MediClinicTrack.Models
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
         public string Status { get; set; } = AppointmentStatuses.Scheduled;
-
+        
         // Database-generated value used to enforce unique
         // bookings while allowing cancelled appointments.
         public DateTime? OccupiedStartTime { get; private set; }
 
-        // A3/B2: Link an appointment to its originating request.
-        // Allows reception to update the request during cancellation
-        // and clinicians to access the reason for visit.
-        // The reason for visit remains encrypted on the request.
-        // Nullable for historical appointments and unlinked bookings.
+        // Task B2: the request this appointment was confirmed from, so the clinician can read
+        // the reason for visit through it (the reason stays encrypted on the request, never
+        // copied). Null for appointments booked before this link existed and for appointments
+        // cancelled by a confirm race. Unique: one request gives at most one appointment.
         public int? AppointmentRequestId { get; set; }
-
         public AppointmentRequest? AppointmentRequest { get; set; }
 
-        // A3: Retain the reason when reception cancels an appointment.
+        // A3: Fixed administrative cancellation reason.
         public string? CancellationReason { get; set; }
     }
 }

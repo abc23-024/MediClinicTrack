@@ -51,7 +51,7 @@
                 </dt>
 
                 <dd class="col-sm-8">
-                    @Model.Status
+                    @MediClinicTrack.Models.AppointmentStatuses.Label(Model.Status)
                 </dd>
 
             </dl>
@@ -65,8 +65,7 @@
         Cancelling this appointment will release its slot
         if it is still available for booking.
 
-        The patient's appointment request will be marked
-        as Cancelled.
+        If linked to a patient's appointment request, that request will also be marked Cancelled.
 
     </div>
 
@@ -90,22 +89,14 @@
                    class="form-label">
             </label>
 
-            <textarea asp-for="Input.Reason"
-                      class="form-control"
-                      rows="3"
-                      maxlength="200"
-                      required
-                      aria-describedby="reasonHelp">
-            </textarea>
-
-            <div id="reasonHelp"
-                 class="form-text">
-
-                Enter an administrative cancellation reason.
-                Do not include sensitive clinical information.
-                Maximum 200 characters.
-
-            </div>
+            <select asp-for="Input.Reason" class="form-select" required aria-describedby="reasonHelp">
+                <option value="">Choose a reason</option>
+                @foreach (var reason in MediClinicTrack.Models.CancellationReasons.All)
+                {
+                    <option value="@reason">@reason</option>
+                }
+            </select>
+            <div id="reasonHelp" class="form-text">Choose an administrative reason from the list.</div>
 
             <span asp-validation-for="Input.Reason"
                   class="text-danger">

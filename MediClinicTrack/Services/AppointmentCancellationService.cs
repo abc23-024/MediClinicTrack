@@ -49,114 +49,87 @@ namespace MediClinicTrack.Services
                     "A cancellation reason is required.");
             }
 
-            if (reason.Length > 200)
-            {
-                return CancellationResult.Failed(
-                    "The cancellation reason cannot exceed " +
-                    "200 characters.");
-            }
+            if (!CancellationReasons.All.Contains(reason))
+                return CancellationResult.Failed("Choose a valid cancellation reason.");
 
-            // 2. Retrieve the appointment and associated request.
-            var appointment = await _context.Appointments
-                .Include(a => a.AppointmentRequest)
-                .Include(a => a.Patient)
-                .SingleOrDefaultAsync(
-                    a => a.Id == appointmentId,
-                    cancellationToken);
-
-            if (appointment == null)
-            {
-                return CancellationResult.Missing();
-            }
-
-            // 3. Only scheduled appointments may be cancelled.
+            // Read without tracking: the conditional update is the cancellation-only guard.
+            var appointment = await _context.Appointments.AsNoTracking()
+                .Include(a => a.AppointmentRequest).Include(a => a.Patient)
+                .SingleOrDefaultAsync(a => a.Id == appointmentId, cancellationToken);
+            if (appointment is null) return CancellationResult.Missing();
             if (appointment.Status != AppointmentStatuses.Scheduled)
-            {
-                return CancellationResult.Failed(
-                    "Only scheduled appointments can be cancelled.");
-            }
-
-            // 4. Do not cancel appointments that have already started.
+                return CancellationResult.Failed("Only scheduled appointments can be cancelled.");
             if (appointment.StartTime <= _clinicTime.GetLocalNow())
-            {
-                return CancellationResult.Failed(
-                    "An appointment that has already started " +
-                    "cannot be cancelled.");
-            }
+                return CancellationResult.Failed("An appointment that has already started cannot be cancelled.");
 
-            // 5. Verify the originating request.
             var request = appointment.AppointmentRequest;
+            if (request is not null && (request.PatientId != appointment.PatientId ||
+                request.Status != AppointmentRequestStatuses.Confirmed))
+                return CancellationResult.Failed("The linked request is no longer eligible for cancellation.");
 
-            if (request == null)
-            {
-                return CancellationResult.Failed(
-                    "The appointment is not linked to an " +
-                    "appointment request.");
-            }
-
-            if (request.PatientId != appointment.PatientId)
-            {
-                _logger.LogError(
-                    "Patient mismatch for appointment {AppointmentId}.",
-                    appointmentId);
-
-                return CancellationResult.Failed(
-                    "The appointment could not be cancelled " +
-                    "because its request information is inconsistent.");
-            }
-
-            if (request.Status != AppointmentRequestStatuses.Confirmed)
-            {
-                return CancellationResult.Failed(
-                    "Only confirmed appointment requests " +
-                    "can be cancelled.");
-            }
-
-            // 6. Update both records.
-            appointment.Status = AppointmentStatuses.Cancelled;
-
-            appointment.CancellationReason = reason;
-
-            request.Status = AppointmentRequestStatuses.Cancelled;
-
-            // 7. Record the audit entry.
-            _context.AuditEntries.Add(new AuditEntry
-            {
-                ActorUserId = actorUserId,
-
-                TargetUserId = appointment.Patient.ApplicationUserId,
-
-                Action = AuditAction.AppointmentCancelled,
-
-                Summary =
-                    $"Appointment #{appointment.Id} cancelled.",
-
-                OccurredAt = _clinicTime.GetUtcNow()
-            });
-
-            // 8. Persist all changes atomically.
+            // MySQL: the guarded UPDATE locks the appointment row until commit. The loser
+            // updates zero rows. Request and audit changes share the same transaction.
+            // In-memory HTTP tests have no relational transactions or ExecuteUpdate support.
+            await using var tx = _context.Database.IsRelational()
+                ? await _context.Database.BeginTransactionAsync(cancellationToken) : null;
             try
             {
+                var now = _clinicTime.GetLocalNow();
+                if (tx is not null)
+                {
+                    var changed = await _context.Appointments
+                        .Where(a => a.Id == appointmentId && a.Status == AppointmentStatuses.Scheduled
+                            && a.StartTime > now && a.AppointmentRequestId == appointment.AppointmentRequestId)
+                        .ExecuteUpdateAsync(set => set
+                            .SetProperty(a => a.Status, AppointmentStatuses.Cancelled)
+                            .SetProperty(a => a.CancellationReason, reason), cancellationToken);
+                    if (changed != 1) return CancellationResult.ConcurrentChange();
+                }
+                else
+                {
+                    var tracked = await _context.Appointments.SingleAsync(a => a.Id == appointmentId, cancellationToken);
+                    if (tracked.Status != AppointmentStatuses.Scheduled || tracked.StartTime <= now)
+                        return CancellationResult.ConcurrentChange();
+                    tracked.Status = AppointmentStatuses.Cancelled;
+                    tracked.CancellationReason = reason;
+                }
+
+                if (request is not null)
+                {
+                    if (tx is not null)
+                    {
+                        var changed = await _context.AppointmentRequests
+                            .Where(r => r.Id == request.Id && r.PatientId == appointment.PatientId
+                                && r.Status == AppointmentRequestStatuses.Confirmed)
+                            .ExecuteUpdateAsync(set => set.SetProperty(r => r.Status,
+                                AppointmentRequestStatuses.Cancelled), cancellationToken);
+                        if (changed != 1) return CancellationResult.ConcurrentChange();
+                    }
+                    else
+                    {
+                        var tracked = await _context.AppointmentRequests.SingleAsync(r => r.Id == request.Id, cancellationToken);
+                        tracked.Status = AppointmentRequestStatuses.Cancelled;
+                    }
+                }
+
+                _context.AuditEntries.Add(new AuditEntry
+                {
+                    ActorUserId = actorUserId,
+                    TargetUserId = appointment.Patient.ApplicationUserId,
+                    Action = AuditAction.AppointmentCancelled,
+                    Summary = $"Appointment #{appointment.Id} cancelled.",
+                    OccurredAt = _clinicTime.GetUtcNow()
+                });
                 await _context.SaveChangesAsync(cancellationToken);
+                if (tx is not null) await tx.CommitAsync(cancellationToken);
             }
             catch (DbUpdateConcurrencyException)
             {
-                // This service should be called using a request-scoped
-                // DbContext with no unrelated pending changes.
+                if (tx is not null) await tx.RollbackAsync(cancellationToken);
                 _context.ChangeTracker.Clear();
-
-                _logger.LogWarning(
-                    "Concurrent cancellation or status change " +
-                    "detected for appointment {AppointmentId}.",
-                    appointmentId);
-
                 return CancellationResult.ConcurrentChange();
             }
-
-            _logger.LogInformation(
-                "Appointment {AppointmentId} cancelled successfully.",
-                appointmentId);
-
+            _logger.LogInformation("Appointment {AppointmentId} cancelled successfully.", appointmentId);
             return CancellationResult.Succeeded();
         }
     }

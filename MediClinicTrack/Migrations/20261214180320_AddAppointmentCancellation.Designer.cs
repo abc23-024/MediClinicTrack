@@ -153,7 +153,6 @@ namespace MediClinicTrack.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("Status")
-                        .IsConcurrencyToken()
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(20)

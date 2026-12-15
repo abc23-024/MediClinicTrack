@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿
+using System.ComponentModel.DataAnnotations;
 using MediClinicTrack.Data;
 
 namespace MediClinicTrack.Models;
@@ -13,7 +14,7 @@ public class AuditEntry
     // Always UTC. Shown in local time on the page.
     public DateTime OccurredAt { get; set; }
 
-    // The Admin who made the change. Accounts are never deleted.
+    // The Admin who made the change. Accounts are never deleted, so this always points somewhere.
     [Required]
     public string ActorUserId { get; set; } = string.Empty;
     public ApplicationUser ActorUser { get; set; } = null!;
@@ -24,13 +25,13 @@ public class AuditEntry
     public string? TargetUserId { get; set; }
     public ApplicationUser? TargetUser { get; set; }
 
-    // Plain-words description.
+    // Plain-words description, e.g. "Role: Clinician → Manager".
     [Required]
     [StringLength(500)]
     public string Summary { get; set; } = string.Empty;
 }
 
-// Stored as text in the database.
+// Stored as text in the database (e.g. "RoleChanged"), so the table is readable on its own.
 public enum AuditAction
 {
     AccountCreated,
@@ -42,18 +43,15 @@ public enum AuditAction
     ScheduleViewed,
     TriageViewed,
     AppointmentConfirmed,
-
-    // New values go at the END.
+    // New values go at the END (stored as text, but keep the order stable anyway).
     ClinicianLinked,
     ClinicianUnlinked,
     ClinicianDayViewed,
     AppointmentOutcomeRecorded,
-    RequestDeclined,
+    RequestDeclined, // Task A1: reception declines a request
     RequestCancelled,
-    FollowUpRequested,
-    FollowUpsViewed,
-    FollowUpBooked,
-
-    // Task A3: reception cancels a confirmed appointment.
-    AppointmentCancelled
+    FollowUpRequested, // Task C2: clinician asks reception to book a follow-up
+    FollowUpsViewed,   // Task C3: reception opens the open follow-ups list
+    FollowUpBooked,    // Task C3: reception books an appointment for a follow-up
+    AppointmentCancelled // Task A3: reception cancels an appointment
 }

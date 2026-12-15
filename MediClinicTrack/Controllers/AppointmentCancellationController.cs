@@ -15,13 +15,15 @@ namespace MediClinicTrack.Controllers
         private readonly ApplicationDbContext _context;
 
         private readonly AppointmentCancellationService _service;
+        private readonly ClinicTime _clock;
 
         public AppointmentCancellationController(
             ApplicationDbContext context,
-            AppointmentCancellationService service)
+            AppointmentCancellationService service, ClinicTime clock)
         {
             _context = context;
             _service = service;
+            _clock = clock;
         }
 
         [HttpGet("{id:int}/Cancel")]
@@ -38,10 +40,9 @@ namespace MediClinicTrack.Controllers
                 return NotFound();
             }
 
-            if (model.Status != AppointmentStatuses.Scheduled)
+            if (model.Status != AppointmentStatuses.Scheduled || model.StartTime <= _clock.GetLocalNow())
             {
-                return Conflict(
-                    "Only scheduled appointments can be cancelled.");
+                return View("Unavailable", model);
             }
 
             return View(model);
@@ -99,10 +100,11 @@ namespace MediClinicTrack.Controllers
             }
 
             TempData["SuccessMessage"] = result.Message;
+            var appointment = await BuildViewModelAsync(id, cancellationToken);
 
             return RedirectToAction(
                 "Index",
-                "Schedule");
+                "Schedule", new { date = appointment?.StartTime.ToString("yyyy-MM-dd") });
         }
 
         private async Task<CancelAppointmentViewModel?>
@@ -142,6 +144,9 @@ namespace MediClinicTrack.Controllers
             {
                 return NotFound();
             }
+
+            if (model.Status != AppointmentStatuses.Scheduled || model.StartTime <= _clock.GetLocalNow())
+                return View("Unavailable", model);
 
             model.Input.Reason = reason;
 
