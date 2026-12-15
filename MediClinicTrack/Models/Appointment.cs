@@ -31,5 +31,8 @@ namespace MediClinicTrack.Models
         // cancelled by a confirm race. Unique: one request gives at most one appointment.
         public int? AppointmentRequestId { get; set; }
         public AppointmentRequest? AppointmentRequest { get; set; }
+
+        // A3: Fixed administrative cancellation reason.
+        public string? CancellationReason { get; set; }
     }
 }

@@ -29,6 +29,10 @@ else
         .Configure<DatabaseKeyRepository>((options, repository) => options.XmlRepository = repository);
 
     var certificatePath = builder.Configuration["DataProtection:CertificatePath"];
+    if (!EF.IsDesignTime && !builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(certificatePath))
+        throw new InvalidOperationException(
+            $"DataProtection:CertificatePath is required in the {builder.Environment.EnvironmentName} environment.");
+
     if (!string.IsNullOrWhiteSpace(certificatePath))
     {
         var certificate = X509CertificateLoader.LoadPkcs12FromFile(certificatePath,
@@ -123,6 +127,9 @@ builder.Services.AddScoped<MediClinicTrack.Services.FollowUpService>();
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpBookingService>();
 // Reception: find a patient (phone or walk-in) before booking for them.
 builder.Services.AddScoped<MediClinicTrack.Services.PatientSearchService>();
+
+// A3: Receptionist appointment cancellation.
+builder.Services.AddScoped<MediClinicTrack.Services.AppointmentCancellationService>();
 
 builder.Services.AddControllersWithViews();
 
