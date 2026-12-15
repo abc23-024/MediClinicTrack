@@ -1326,3 +1326,13 @@ html[data-bs-theme="dark"] .app-brand img {
 .triage-table thead th { white-space: nowrap; }
 .triage-reason { max-width: 22rem; overflow-wrap: anywhere; }
 .triage-wait { display: block; font-size: 0.85rem; }
+/* ===== Manager report (task D2) ===== */
+.report-filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.75rem; }
+.report-field { flex: 1 1 12rem; max-width: 100%; }
+.report-filters .btn { align-self: flex-end; }
+.report-error { margin: 0.35rem 0 0; color: var(--danger); font-weight: 600; }
+.report-notice { margin: 0.75rem 0 0; padding: 0.5rem 0.75rem; border-left: 4px solid var(--border); background: var(--surface-tint); }
+.report-value { font-size: 1.75rem; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) {
+  .report-filters .btn { width: 100%; }
+}
