@@ -99,6 +99,10 @@ namespace MediClinicTrack.Data
                     .IsRequired()
                     .HasDefaultValue(AppointmentStatuses.Scheduled);
 
+                // A3: Retain the cancellation reason.
+                e.Property(a => a.CancellationReason)
+                    .HasMaxLength(200);
+
                 // Cancelled appointments do not occupy booking slots.
                 // MySQL allows multiple NULL values in a unique index.
                 e.Property(a => a.OccupiedStartTime)

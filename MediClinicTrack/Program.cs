@@ -126,6 +126,9 @@ builder.Services.AddScoped<MediClinicTrack.Services.ClinicianDayService>();
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpService>();
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpBookingService>();
 
+// A3: Receptionist appointment cancellation.
+builder.Services.AddScoped<MediClinicTrack.Services.AppointmentCancellationService>();
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();

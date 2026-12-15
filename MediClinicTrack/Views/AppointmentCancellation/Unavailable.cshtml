@@ -1,0 +1,6 @@
+@model MediClinicTrack.Models.CancelAppointmentViewModel
+@{ ViewData["Title"] = "Appointment unavailable"; }
+<h1 class="h3">Appointment unavailable for cancellation</h1>
+<p role="status">Only future scheduled appointments can be cancelled. This appointment may already have changed.</p>
+<p>Current status: @MediClinicTrack.Models.AppointmentStatuses.Label(Model.Status)</p>
+<a asp-controller="Schedule" asp-action="Index" asp-route-date="@Model.StartTime.ToString("yyyy-MM-dd")" class="btn btn-secondary">Back to schedule</a>
