@@ -12,8 +12,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace MediClinicTrack.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261213001916_AddAppointmentCancellation")]
-    partial class AddAppointmentCancellation
+    [Migration("20261213210627_AddDeclineReason")]
+    partial class AddDeclineReason
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -109,9 +109,6 @@ namespace MediClinicTrack.Migrations
                     b.Property<int?>("AppointmentRequestId")
                         .HasColumnType("int");
 
-                    b.Property<string>("CancellationReason")
-                        .HasColumnType("longtext");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
@@ -143,7 +140,8 @@ namespace MediClinicTrack.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("AppointmentRequestId");
+                    b.HasIndex("AppointmentRequestId")
+                        .IsUnique();
 
                     b.HasIndex("PatientId");
 
@@ -170,6 +168,10 @@ namespace MediClinicTrack.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DeclineReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
 
                     b.Property<int>("FacilityId")
                         .HasColumnType("int");
@@ -529,8 +531,9 @@ namespace MediClinicTrack.Migrations
             modelBuilder.Entity("MediClinicTrack.Models.Appointment", b =>
                 {
                     b.HasOne("MediClinicTrack.Models.AppointmentRequest", "AppointmentRequest")
-                        .WithMany()
-                        .HasForeignKey("AppointmentRequestId");
+                        .WithOne()
+                        .HasForeignKey("MediClinicTrack.Models.Appointment", "AppointmentRequestId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("MediClinicTrack.Models.Patient", "Patient")
                         .WithMany()

@@ -31,6 +31,10 @@ namespace MediClinicTrack.Models
         [Required]
         public string Reason { get; set; } = string.Empty;
 
+        // A1: The reason reception declines a request.
+        [StringLength(200)]
+        public string? DeclineReason { get; set; }
+
         public int PatientId { get; set; }
         public Patient Patient { get; set; } = null!;
 

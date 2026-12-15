@@ -12,8 +12,13 @@ public class StaffDashboardService
     public static readonly string[] ClinicStaffRoles = { "Receptionist", "Clinician", "Manager" };
 
     private readonly ApplicationDbContext _db;
+    private readonly ClinicTime _clinicTime;
 
-    public StaffDashboardService(ApplicationDbContext db) => _db = db;
+    public StaffDashboardService(ApplicationDbContext db, ClinicTime clinicTime)
+    {
+        _db = db;
+        _clinicTime = clinicTime;
+    }
 
     public async Task<ReceptionDashboardViewModel> GetReceptionAsync()
     {
@@ -34,8 +39,14 @@ public class StaffDashboardService
             .Take(10)
             .ToListAsync();
 
+        // Task C3: due-by dates are clinic dates.
+        var clinicToday = DateOnly.FromDateTime(_clinicTime.GetLocalNow());
+        var openFollowUps = _db.FollowUps.Where(f => f.Status == FollowUpStatuses.Open);
+
         return new ReceptionDashboardViewModel
         {
+            OpenFollowUps = await openFollowUps.CountAsync(),
+            OverdueFollowUps = await openFollowUps.CountAsync(f => f.DueBy < clinicToday),
             TotalPatients = await patients.CountAsync(),
             RegisteredToday = await patients.CountAsync(p => p.CreatedAt >= today),
             RegisteredLast7Days = await patients.CountAsync(p => p.CreatedAt >= weekStart),
@@ -49,7 +60,8 @@ public class StaffDashboardService
     {
         return new ClinicianDashboardViewModel
         {
-            Today = DateOnly.FromDateTime(DateTime.UtcNow),
+            // Clinic local time, so the header chip matches "My day" (task B3).
+            Today = DateOnly.FromDateTime(_clinicTime.GetLocalNow()),
             ActivePatients = await _db.Patients.CountAsync(p => p.ApplicationUser.IsActive)
         };
     }

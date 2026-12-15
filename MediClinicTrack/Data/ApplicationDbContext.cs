@@ -12,6 +12,9 @@ namespace MediClinicTrack.Data
         // makes every saved reason unreadable, so don't.
         public const string ReasonProtectionPurpose = "MediClinicTrack.AppointmentRequest.Reason.v1";
 
+        // Task C1: purpose string for the follow-up note. Same rule: never change it.
+        public const string FollowUpNoteProtectionPurpose = "MediClinicTrack.FollowUp.Note.v1";
+
         private readonly IDataProtectionProvider _dataProtection;
 
         // The app always passes the real Data Protection provider (from dependency injection).
@@ -32,6 +35,7 @@ namespace MediClinicTrack.Data
         public DbSet<WorkingHours> WorkingHours { get; set; }
         public DbSet<Appointment> Appointments { get; set; } //for the Appointments
         public DbSet<AppointmentRequest> AppointmentRequests { get; set; }
+        public DbSet<FollowUp> FollowUps { get; set; }
 
         public DbSet<AuditEntry> AuditEntries { get; set; }
 
@@ -92,7 +96,12 @@ namespace MediClinicTrack.Data
                 e.Property(a => a.Status)
                     .HasMaxLength(20)
                     .IsRequired()
-                    .HasDefaultValue(AppointmentStatuses.Scheduled);
+                    .HasDefaultValue(AppointmentStatuses.Scheduled)
+                    .IsConcurrencyToken();
+
+                // A3: Retain the cancellation reason.
+                e.Property(a => a.CancellationReason)
+                    .HasMaxLength(200);
 
                 // Cancelled appointments do not occupy booking slots.
                 // MySQL allows multiple NULL values in a unique index.
@@ -143,6 +152,13 @@ namespace MediClinicTrack.Data
                     .WithMany()
                     .HasForeignKey(a => a.PractitionerId)
                     .OnDelete(DeleteBehavior.Restrict);
+
+                // Task B2: optional one-to-one link to the confirmed request (unique index).
+                e.HasOne(a => a.AppointmentRequest)
+                    .WithOne()
+                    .HasForeignKey<Appointment>(a => a.AppointmentRequestId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(a => a.AppointmentRequestId).IsUnique();
             });
 
             // US02: appointment requests (original table by Munashe, PR #22).
@@ -190,23 +206,52 @@ namespace MediClinicTrack.Data
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
-            // A3: Cancellation reason.
-            builder.Entity<Appointment>()
-                .Property(a => a.CancellationReason)
-                .HasMaxLength(200);
+            // Task C1: follow-ups requested by a clinician after an attended appointment.
+            builder.Entity<FollowUp>(e =>
+            {
+                e.Property(f => f.Status)
+                    .HasMaxLength(20)
+                    .IsRequired()
+                    .HasDefaultValue(FollowUpStatuses.Open)
+                    // Like AppointmentRequest.Status: two receptionists booking the same
+                    // follow-up at once make the second save fail instead of overwriting.
+                    .IsConcurrencyToken();
 
-            // A3: Prevent concurrent appointment status changes
-            // from silently overwriting one another.
-            builder.Entity<Appointment>()
-                .Property(a => a.Status)
-                .IsConcurrencyToken();
+                // Encrypted at rest like AppointmentRequest.Reason, and sized the same way.
+                // Null stays null (no note), so it is never encrypted.
+                // (Cast: the converter is string -> string; EF never passes it a null.)
+                e.Property(f => f.Note)
+                    .HasConversion((Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter)new ProtectedTextConverter(
+                        _dataProtection.CreateProtector(FollowUpNoteProtectionPurpose)))
+                    .HasMaxLength(4000);
 
-            // A3: Associate an appointment with its originating request.
-            builder.Entity<Appointment>()
-                .HasOne(a => a.AppointmentRequest)
-                .WithMany()
-                .HasForeignKey(a => a.AppointmentRequestId)
-                .OnDelete(DeleteBehavior.Restrict);
+                e.ToTable("FollowUps", table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_FollowUps_Status",
+                        "`Status` IN ('Open', 'Booked', 'Closed')");
+                });
+
+                // At most one follow-up per attended appointment (unique index from WithOne).
+                e.HasOne(f => f.Appointment)
+                    .WithOne()
+                    .HasForeignKey<FollowUp>(f => f.AppointmentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(f => f.AppointmentId).IsUnique();
+
+                // Task C3: the appointment booked for it answers this follow-up only.
+                // MySQL allows many NULLs in a unique index, so open follow-ups don't clash.
+                e.HasOne(f => f.BookedAppointment)
+                    .WithOne()
+                    .HasForeignKey<FollowUp>(f => f.BookedAppointmentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(f => f.BookedAppointmentId).IsUnique();
+
+                e.HasOne(f => f.CreatedByUser)
+                    .WithMany()
+                    .HasForeignKey(f => f.CreatedByUserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
         }
     }
 }

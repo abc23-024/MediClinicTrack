@@ -1,0 +1,75 @@
+@using MediClinicTrack.Models
+@model ReceptionFollowUpListViewModel
+@{
+    ViewData["Title"] = "Follow-ups to book";
+}
+
+<div class="dash-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-3">
+    <div>
+        <span class="eyebrow">Front desk · Recalls</span>
+        <h1 class="h2 mb-1">Follow-ups to book</h1>
+        <p class="mb-0">Follow-ups clinicians have asked for, overdue first, then by due-by date.</p>
+    </div>
+    <a asp-controller="Reception" asp-action="Index" class="btn btn-secondary">Back to dashboard</a>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="alert alert-success" role="status" id="followups-status">@Model.StatusMessage</div>
+}
+
+<section class="dash-panel" aria-labelledby="open-followups-heading">
+    <h2 id="open-followups-heading" class="h5 mb-3">Open follow-ups (@Model.Rows.Count)</h2>
+    @if (Model.Rows.Count == 0)
+    {
+        <p class="mb-0" id="followups-empty">No follow-ups are waiting to be booked.</p>
+    }
+    else
+    {
+        <div class="triage-scroll" tabindex="0" role="region" aria-label="Open follow-ups">
+            <table class="table triage-table" id="followups-table">
+                <caption class="visually-hidden">Open follow-ups, overdue first, then by due-by date</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Patient</th>
+                        <th scope="col">Original practitioner</th>
+                        <th scope="col">Due by</th>
+                        <th scope="col">Note for reception</th>
+                        <th scope="col">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        <tr id="followup-@r.Id">
+                            <th scope="row">@r.PatientName</th>
+                            <td>@r.PractitionerName<span class="d-block small">@r.FacilityName</span></td>
+                            <td class="text-nowrap">
+                                <time datetime="@r.DueBy.ToString("yyyy-MM-dd")">@r.DueBy.ToString("ddd d MMM yyyy")</time>
+                                @if (r.IsOverdue)
+                                {
+                                    <span class="badge bg-danger d-block mt-1 followup-overdue">Overdue</span>
+                                }
+                            </td>
+                            <td class="triage-reason">
+                                @if (r.Note is null)
+                                {
+                                    <span class="text-body-secondary">No note</span>
+                                }
+                                else
+                                {
+                                    @r.Note
+                                }
+                            </td>
+                            <td>
+                                <a class="btn btn-primary btn-sm" asp-action="Book" asp-route-id="@r.Id">
+                                    Book<span class="visually-hidden"> follow-up for @r.PatientName</span>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

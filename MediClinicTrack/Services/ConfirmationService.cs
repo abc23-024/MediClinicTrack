@@ -162,9 +162,14 @@ namespace MediClinicTrack.Services
 
             // The new status and its audit row are saved in one transaction on MySQL (the
             // in-memory test database has no transactions), like StaffAccountService does.
+            // Task B2: the appointment remembers which request it came from. The link is set in
+            // the SAME save as the Confirmed status, so a failed save leaves it unset.
+            var appointment = await _db.Appointments.FirstAsync(a => a.Id == appointmentId);
+
             await using (var tx = _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync() : null)
             {
                 request.Status = AppointmentRequestStatuses.Confirmed;
+                appointment.AppointmentRequestId = request.Id;
                 try
                 {
                     await _db.SaveChangesAsync();
@@ -197,6 +202,8 @@ namespace MediClinicTrack.Services
         {
             var appointment = await _db.Appointments.FirstAsync(a => a.Id == appointmentId);
             appointment.Status = AppointmentStatuses.Cancelled;
+            // A cancelled extra appointment never keeps a request link (task B2).
+            appointment.AppointmentRequestId = null;
             await _db.SaveChangesAsync();
         }
     }

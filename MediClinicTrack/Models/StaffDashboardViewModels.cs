@@ -8,6 +8,10 @@ public class ReceptionDashboardViewModel
     public int RegisteredToday { get; init; }
     public int RegisteredLast7Days { get; init; }
     public IReadOnlyList<RecentPatientRow> RecentPatients { get; init; } = [];
+
+    // Task C3: follow-ups waiting to be booked, and how many of them are past their due-by date.
+    public int OpenFollowUps { get; init; }
+    public int OverdueFollowUps { get; init; }
 }
 
 // IdNumberMasked shows only the last 4 characters, e.g. "•••• 1234".
@@ -17,6 +21,12 @@ public class ClinicianDashboardViewModel
 {
     public DateOnly Today { get; init; }
     public int ActivePatients { get; init; }
+
+    // Task B2: "My day", filled in by ClinicianDayService.
+    public ClinicianDayViewModel Day { get; set; } = new();
+
+    // Task C2: the clinician's own Open and Booked follow-ups, overdue first.
+    public IReadOnlyList<ClinicianFollowUpRow> FollowUps { get; set; } = [];
 }
 
 // Manager sees totals only: no patient names or ID numbers.

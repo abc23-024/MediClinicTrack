@@ -1,5 +1,6 @@
 @model List<MediClinicTrack.Models.AppointmentRequestListItem>
 @using MediClinicTrack.Services
+@using MediClinicTrack.Models
 @{
     ViewData["Title"] = "My requests";
 }
@@ -12,6 +13,11 @@
         <a asp-controller="Patient" asp-action="Index" class="btn btn-outline-primary">Back to your dashboard</a>
     </div>
 </div>
+
+@if (TempData["Message"] is string message)
+{
+    <div class="alert alert-info" role="status">@message</div>
+}
 
 <section class="dash-panel" aria-labelledby="list-heading">
     <h2 id="list-heading" class="h5 mb-3">Requests</h2>
@@ -31,6 +37,7 @@
                         <th scope="col">Preferred date</th>
                         <th scope="col">Status</th>
                         <th scope="col">Submitted</th>
+                        <th scope="col">Action</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -41,9 +48,21 @@
                             <td>@r.FacilityName</td>
                             <td class="text-nowrap">@r.TargetDate.ToString("dd MMM yyyy")</td>
                             @* Patient-friendly wording ("Pending review"); the stored value is unchanged. *@
-                            <td>@PatientDashboardService.StatusLabel(r.Status)</td>
+                            <td>
+                                <span>@PatientDashboardService.StatusLabel(r.Status)</span>
+                                @if (r.DeclineReason is not null)
+                                {
+                                    <span class="d-block small">Reason: @r.DeclineReason</span>
+                                }
+                            </td>
                             @* CreatedAt is stored in UTC; show the clinic (Botswana) date. *@
                             <td class="text-nowrap">@ClinicTime.FromUtc(r.CreatedAt).ToString("dd MMM yyyy")</td>
+                            <td>
+                                @if (r.Status == AppointmentRequestStatuses.Pending)
+                                {
+                                    <a asp-action="Cancel" asp-route-reference="@r.TrackingReference" class="btn btn-sm btn-outline-danger">Cancel <span class="visually-hidden">request @r.TrackingReference</span></a>
+                                }
+                            </td>
                         </tr>
                     }
                 </tbody>

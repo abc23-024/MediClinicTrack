@@ -1,4 +1,5 @@
 @using MediClinicTrack.Services
+@inject FollowUpService FollowUpCounts
 @{
     // Workspace shell for every role (staff and patients), from the wireframes:
     // sidebar with this role's pages, top bar with Dark mode and who's signed in.
@@ -8,6 +9,8 @@
     var nav = WorkspaceNav.For(User);
     var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+    // Task C3: reception sees how many follow-ups are waiting, next to "Follow-ups" in the menu.
+    int? openFollowUps = role == "Receptionist" ? await FollowUpCounts.CountOpenAsync() : null;
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -49,6 +52,10 @@
                                class="@(active ? "app-nav-link active" : "app-nav-link")" aria-current="@(active ? "page" : null)">
                                 <partial name="_Icon" model="@item.Icon" />
                                 <span>@item.Label</span>
+                                @if (item.Controller == "FollowUps" && openFollowUps is int count)
+                                {
+                                    <span class="badge rounded-pill bg-primary ms-auto" id="nav-followups-count">@count<span class="visually-hidden"> open</span></span>
+                                }
                             </a>
                         </li>
                     }

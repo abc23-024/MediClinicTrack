@@ -96,6 +96,11 @@ builder.Services.AddScoped<MediClinicTrack.Services.AppointmentRequestService>()
 
 // US05 (5.4): the patient's own dashboard.
 builder.Services.AddScoped<MediClinicTrack.Services.PatientDashboardService>();
+// Task B2: the clinician's "My day".
+builder.Services.AddScoped<MediClinicTrack.Services.ClinicianDayService>();
+// Tasks C1-C3: follow-ups.
+builder.Services.AddScoped<MediClinicTrack.Services.FollowUpService>();
+builder.Services.AddScoped<MediClinicTrack.Services.FollowUpBookingService>();
 
 // A3: Receptionist appointment cancellation.
 builder.Services.AddScoped<MediClinicTrack.Services.AppointmentCancellationService>();

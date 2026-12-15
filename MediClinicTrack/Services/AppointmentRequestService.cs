@@ -20,11 +20,13 @@ public class AppointmentRequestService
 
     private readonly ApplicationDbContext _db;
     private readonly ClinicTime _clinicTime;
+    private readonly AuditService _audit;
 
-    public AppointmentRequestService(ApplicationDbContext db, ClinicTime clinicTime)
+    public AppointmentRequestService(ApplicationDbContext db, ClinicTime clinicTime, AuditService audit)
     {
         _db = db;
         _clinicTime = clinicTime;
+        _audit = audit;
     }
 
     // "Today" in Botswana, not on the server's clock.
@@ -88,7 +90,8 @@ public class AppointmentRequestService
             .Where(r => r.Patient.ApplicationUserId == userId)
             .OrderByDescending(r => r.CreatedAt)
             .Select(r => new AppointmentRequestListItem(
-                r.TrackingReference, r.Facility.Name, r.TargetDate, r.Status, r.CreatedAt))
+                r.TrackingReference, r.Facility.Name, r.TargetDate, r.Status, r.CreatedAt,
+                r.Status == AppointmentRequestStatuses.Declined ? r.DeclineReason : null))
             .ToListAsync();
 
     // Null when the reference doesn't exist OR belongs to someone else: the page shows
@@ -106,6 +109,55 @@ public class AppointmentRequestService
             .FirstOrDefaultAsync();
     }
 
+    // A2: the request to confirm. Null unless it is this patient's own and still Pending.
+    public async Task<AppointmentRequestSubmittedViewModel?> FindCancellableForUserAsync(string userId, string? reference)
+    {
+        if (string.IsNullOrWhiteSpace(reference))
+            return null;
+
+        return await _db.AppointmentRequests
+            .AsNoTracking()
+            .Where(r => r.TrackingReference == reference
+                        && r.Patient.ApplicationUserId == userId
+                        && r.Status == AppointmentRequestStatuses.Pending)
+            .Select(r => new AppointmentRequestSubmittedViewModel(
+                r.TrackingReference, r.Facility.Name, r.TargetDate, r.Status))
+            .FirstOrDefaultAsync();
+    }
+
+    // A2: cancels it and writes the audit row.
+    public async Task<CancelRequestResult> CancelAsync(string userId, string? reference)
+    {
+        if (string.IsNullOrWhiteSpace(reference))
+            return CancelRequestResult.NotFound;
+
+        var request = await _db.AppointmentRequests
+            .FirstOrDefaultAsync(r => r.TrackingReference == reference
+                                      && r.Patient.ApplicationUserId == userId);
+        if (request is null)
+            return CancelRequestResult.NotFound;
+        if (request.Status != AppointmentRequestStatuses.Pending)
+            return CancelRequestResult.Changed;
+
+        await using var tx = _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync() : null;
+
+        request.Status = AppointmentRequestStatuses.Cancelled;
+        try
+        {
+            await _db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return CancelRequestResult.Changed;
+        }
+
+        await _audit.RecordAsync(userId, AuditAction.RequestCancelled, null,
+            $"Patient cancelled request {request.TrackingReference}");
+
+        if (tx is not null) await tx.CommitAsync();
+        return CancelRequestResult.Cancelled;
+    }
+
     // Example: MCT-20261204-K7P2QX (date = clinic date the request was made).
     private async Task<string> NewReferenceAsync(DateOnly today)
     {
@@ -118,6 +170,13 @@ public class AppointmentRequestService
                 return reference;
         }
     }
+}
+
+public enum CancelRequestResult
+{
+    Cancelled,
+    NotFound,
+    Changed
 }
 
 public class AppointmentRequestResult

@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using MediClinicTrack.Data;
 
 namespace MediClinicTrack.Models;
@@ -13,7 +13,7 @@ public class AuditEntry
     // Always UTC. Shown in local time on the page.
     public DateTime OccurredAt { get; set; }
 
-    // The Admin who made the change. Accounts are never deleted, so this always points somewhere.
+    // The Admin who made the change. Accounts are never deleted.
     [Required]
     public string ActorUserId { get; set; } = string.Empty;
     public ApplicationUser ActorUser { get; set; } = null!;
@@ -24,13 +24,13 @@ public class AuditEntry
     public string? TargetUserId { get; set; }
     public ApplicationUser? TargetUser { get; set; }
 
-    // Plain-words description, e.g. "Role: Clinician → Manager".
+    // Plain-words description.
     [Required]
     [StringLength(500)]
     public string Summary { get; set; } = string.Empty;
 }
 
-// Stored as text in the database (e.g. "RoleChanged"), so the table is readable on its own.
+// Stored as text in the database.
 public enum AuditAction
 {
     AccountCreated,
@@ -42,5 +42,18 @@ public enum AuditAction
     ScheduleViewed,
     TriageViewed,
     AppointmentConfirmed,
+
+    // New values go at the END.
+    ClinicianLinked,
+    ClinicianUnlinked,
+    ClinicianDayViewed,
+    AppointmentOutcomeRecorded,
+    RequestDeclined,
+    RequestCancelled,
+    FollowUpRequested,
+    FollowUpsViewed,
+    FollowUpBooked,
+
+    // Task A3: reception cancels a confirmed appointment.
     AppointmentCancelled
 }

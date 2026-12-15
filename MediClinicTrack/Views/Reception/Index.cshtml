@@ -94,10 +94,21 @@
             <a asp-controller="Triage" asp-action="Index" class="btn btn-primary">Open triage list</a>
         </section>
 
-        <section class="dash-panel" aria-labelledby="followup-heading">
+        <section class="dash-panel" aria-labelledby="followup-heading" id="reception-followups">
             <span class="eyebrow">Recalls</span>
-            <h2 id="followup-heading" class="h5 mb-3">Overdue follow-ups</h2>
-            <partial name="_NotBuilt" model="@(new NotBuiltPanel("Follow-ups", "Follow-up tracking arrives with appointments."))" />
+            <h2 id="followup-heading" class="h5 mb-3">Follow-ups to book</h2>
+            <p class="mb-1"><strong id="followups-open-count">@Model.OpenFollowUps</strong> open follow-up@(Model.OpenFollowUps == 1 ? "" : "s").</p>
+            <p>
+                @if (Model.OverdueFollowUps > 0)
+                {
+                    <span><strong id="followups-overdue-count">@Model.OverdueFollowUps</strong> @(Model.OverdueFollowUps == 1 ? "is" : "are") overdue.</span>
+                }
+                else
+                {
+                    <text>None are overdue.</text>
+                }
+            </p>
+            <a asp-controller="FollowUps" asp-action="Index" class="btn btn-primary">Open follow-ups list</a>
         </section>
     </div>
 </div>

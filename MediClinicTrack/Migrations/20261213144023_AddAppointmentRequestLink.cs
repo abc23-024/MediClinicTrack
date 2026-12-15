@@ -5,7 +5,7 @@
 namespace MediClinicTrack.Migrations
 {
     /// <inheritdoc />
-    public partial class AddAppointmentCancellation : Migration
+    public partial class AddAppointmentRequestLink : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -16,24 +16,19 @@ namespace MediClinicTrack.Migrations
                 type: "int",
                 nullable: true);
 
-            migrationBuilder.AddColumn<string>(
-                name: "CancellationReason",
-                table: "Appointments",
-                type: "longtext",
-                nullable: true)
-                .Annotation("MySql:CharSet", "utf8mb4");
-
             migrationBuilder.CreateIndex(
                 name: "IX_Appointments_AppointmentRequestId",
                 table: "Appointments",
-                column: "AppointmentRequestId");
+                column: "AppointmentRequestId",
+                unique: true);
 
             migrationBuilder.AddForeignKey(
                 name: "FK_Appointments_AppointmentRequests_AppointmentRequestId",
                 table: "Appointments",
                 column: "AppointmentRequestId",
                 principalTable: "AppointmentRequests",
-                principalColumn: "Id");
+                principalColumn: "Id",
+                onDelete: ReferentialAction.Restrict);
         }
 
         /// <inheritdoc />
@@ -49,10 +44,6 @@ namespace MediClinicTrack.Migrations
 
             migrationBuilder.DropColumn(
                 name: "AppointmentRequestId",
-                table: "Appointments");
-
-            migrationBuilder.DropColumn(
-                name: "CancellationReason",
                 table: "Appointments");
         }
     }
