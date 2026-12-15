@@ -39,7 +39,8 @@ public class PatientDashboardService
                         && a.StartTime >= now)
             .OrderBy(a => a.StartTime)
             .Select(a => new UpcomingAppointmentRow(
-                a.StartTime, a.EndTime, a.Practitioner.FullName, a.Practitioner.Facility!.Name))
+                a.StartTime, a.EndTime, a.Practitioner.FullName, a.Practitioner.Facility!.Name,
+                _db.FollowUps.Any(f => f.BookedAppointmentId == a.Id) ? "Follow-up" : "Appointment"))
             .ToListAsync();
 
         var past = (await _db.Appointments

@@ -154,6 +154,81 @@ public class PatientDashboardTests : IClassFixture<TestAppFactory>
         Assert.Contains($"datetime=\"{soonestStart:yyyy-MM-dd}\"", upcoming);
     }
 
+    // C4: a booked follow-up appears in the patient's upcoming appointments with its own label.
+    [Fact]
+    public async Task Upcoming_BookedFollowUp_IsLabelledFollowUp()
+    {
+        var facilityId = AddFacility();
+        var (client, _, patientId) = await SignedInPatientAsync();
+        var practitioner = AddPractitioner(facilityId);
+
+        var clinicianEmail = await TestUsers.CreateAsync(_factory, "Clinician");
+        var clinicianUserId = WithDb(db =>
+            db.Users.Single(u => u.Email == clinicianEmail).Id);
+
+        var appointmentIds = WithDb(db =>
+        {
+            var originalAppointment = new Appointment
+            {
+                PatientId = patientId,
+                PractitionerId = practitioner.Id,
+                StartTime = ClinicNow.AddDays(-5),
+                EndTime = ClinicNow.AddDays(-5).AddMinutes(20),
+                Status = AppointmentStatuses.Completed
+            };
+
+            var bookedFollowUp = new Appointment
+            {
+                PatientId = patientId,
+                PractitionerId = practitioner.Id,
+                StartTime = ClinicNow.AddDays(3),
+                EndTime = ClinicNow.AddDays(3).AddMinutes(20),
+                Status = AppointmentStatuses.Scheduled
+            };
+
+            var ordinaryAppointment = new Appointment
+            {
+                PatientId = patientId,
+                PractitionerId = practitioner.Id,
+                StartTime = ClinicNow.AddDays(5),
+                EndTime = ClinicNow.AddDays(5).AddMinutes(20),
+                Status = AppointmentStatuses.Scheduled
+            };
+
+            db.Appointments.AddRange(originalAppointment, bookedFollowUp, ordinaryAppointment);
+            db.SaveChanges();
+
+            return (OriginalId: originalAppointment.Id, FollowUpId: bookedFollowUp.Id);
+        });
+
+        WithDb(db =>
+        {
+            db.FollowUps.Add(new FollowUp
+            {
+                AppointmentId = appointmentIds.OriginalId,
+                DueBy = DateOnly.FromDateTime(ClinicNow.AddDays(2)),
+                Status = FollowUpStatuses.Booked,
+                BookedAppointmentId = appointmentIds.FollowUpId,
+                CreatedByUserId = clinicianUserId
+            });
+
+            return 0;
+        });
+
+        var upcoming = UpcomingSection(await client.GetStringAsync(Page));
+        var followUpRow = RowFor(upcoming, ClinicNow.AddDays(3));
+        var ordinaryRow = RowFor(upcoming, ClinicNow.AddDays(5));
+
+        Assert.Contains(">Follow-up<", followUpRow);
+        Assert.Contains(">Appointment<", ordinaryRow);
+        Assert.DoesNotContain("Follow-up", ordinaryRow);
+    }
+
+    // The one table row for an appointment on this date.
+    private static string RowFor(string section, DateTime date) =>
+        Assert.Single(section.Split("</tr>"),
+            row => row.Contains($"datetime=\"{date:yyyy-MM-dd}\""));
+
     // ---- Recent requests ----
 
     [Fact]

@@ -23,11 +23,13 @@ namespace MediClinicTrack.Models
     }
 
     // StartTime and EndTime are clinic time (that is how appointments are stored).
+    // TypeLabel distinguishes ordinary appointments from booked follow-ups.
     public record UpcomingAppointmentRow(
         DateTime StartTime,
         DateTime EndTime,
         string PractitionerName,
-        string FacilityName);
+        string FacilityName,
+        string TypeLabel);
 
     // StatusLabel comes from AppointmentStatuses.Label.
     public record PastAppointmentRow(
