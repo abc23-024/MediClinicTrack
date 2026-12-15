@@ -75,6 +75,27 @@ public class AppointmentRequestService
             .Select(p => new DeskPatientSummary(p.Id, p.FullName, p.DateOfBirth, p.ApplicationUser.IsActive))
             .FirstOrDefaultAsync();
 
+    // The receptionist opens the book-for-patient form. Same lookup as above, plus one audit row
+    // (also for a deactivated patient: the page still shows their name). Ids only in the summary,
+    // never the name, date of birth or ID number. Null (and no row) when there is no such patient.
+    public async Task<DeskPatientSummary?> OpenFormForPatientAsync(int patientId, string actorUserId)
+    {
+        var found = await _db.Patients
+            .AsNoTracking()
+            .Where(p => p.Id == patientId)
+            .Select(p => new
+            {
+                Summary = new DeskPatientSummary(p.Id, p.FullName, p.DateOfBirth, p.ApplicationUser.IsActive),
+                p.ApplicationUserId
+            })
+            .FirstOrDefaultAsync();
+        if (found is null) return null;
+
+        await _audit.RecordAsync(actorUserId, AuditAction.BookForPatientViewed, found.ApplicationUserId,
+            $"Patient {patientId} request form opened");
+        return found.Summary;
+    }
+
     // Same rules, same tracking reference and same encrypted reason as the patient's own
     // request (SubmitAsync). The only differences: the patient comes from the page, not the
     // signed-in account, and an audit row records which receptionist made it.

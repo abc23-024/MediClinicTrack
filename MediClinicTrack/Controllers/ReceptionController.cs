@@ -33,10 +33,23 @@ public class ReceptionController : Controller
 
     private string ActorId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-    // GET /Reception/Patients?q=
-    // Search by part of the name, exact ID number or exact email. Each search that runs is audited
-    // with the number of results only (never the search text).
+    // GET /Reception/Patients
+    // The empty search page only. The search text can be a name, an ID number or an email, so it
+    // must never travel in a URL (browser history, server logs, Referer): any ?q= is ignored here,
+    // nothing is searched and nothing is audited.
     [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult Patients()
+    {
+        return View(new PatientSearchViewModel());
+    }
+
+    // POST /Reception/Patients
+    // Search by part of the name, exact ID number or exact email. Each search that runs is audited
+    // with the number of results only (never the search text). The results are rendered straight
+    // from the POST (no redirect), so the search text never reaches a URL.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Patients(string? q)
     {
@@ -44,12 +57,13 @@ public class ReceptionController : Controller
     }
 
     // GET /Reception/Patients/{patientId}/Request
-    // The request form for a patient who phoned or walked in.
+    // The request form for a patient who phoned or walked in. Opening it shows the patient's name
+    // and date of birth, so it is audited (ids only), also for a deactivated patient.
     [HttpGet("Reception/Patients/{patientId:int}/Request")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> BookForPatient(int patientId)
     {
-        var patient = await _requests.FindPatientForDeskAsync(patientId);
+        var patient = await _requests.OpenFormForPatientAsync(patientId, ActorId);
         if (patient is null) return NotFound();
 
         var input = new AppointmentRequestInput();

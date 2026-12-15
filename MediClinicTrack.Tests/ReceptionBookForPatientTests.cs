@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace MediClinicTrack.Tests;
 
-// Reception finds a patient (/Reception/Patients?q=) and books them an appointment
+// Reception finds a patient (POST /Reception/Patients) and books them an appointment
 // (/Reception/Patients/{id}/Request -> the existing Confirm page). All data is synthetic.
 public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
 {
@@ -36,7 +36,7 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
         var p = await AddPatientAsync($"Synthetic Kgosi{token} Testperson");
         var (client, _) = await SignedInReceptionistAsync();
 
-        var html = await client.GetStringAsync($"{Search}?q=kgosi{token.ToLowerInvariant()}");
+        var html = await SearchHtmlAsync(client, $"kgosi{token.ToLowerInvariant()}");
 
         Assert.Contains(p.FullName, html);
         Assert.Contains($"href=\"{BookPage(p.PatientId)}\"", html);
@@ -52,8 +52,8 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
         var p = await AddPatientAsync("Synthetic Idsearch " + Suffix());
         var (client, _) = await SignedInReceptionistAsync();
 
-        var exact = await client.GetStringAsync($"{Search}?q={p.IdNumber}");
-        var part = await client.GetStringAsync($"{Search}?q={p.IdNumber[..^2]}");
+        var exact = await SearchHtmlAsync(client, p.IdNumber);
+        var part = await SearchHtmlAsync(client, p.IdNumber[..^2]);
 
         // The exact full number still finds the patient...
         Assert.Contains(p.FullName, Results(exact));
@@ -70,7 +70,7 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
         var p = await AddPatientAsync("Synthetic Emailsearch " + Suffix());
         var (client, _) = await SignedInReceptionistAsync();
 
-        var html = await client.GetStringAsync($"{Search}?q={Uri.EscapeDataString(p.Email.ToUpperInvariant())}");
+        var html = await SearchHtmlAsync(client, p.Email.ToUpperInvariant());
 
         Assert.Contains(p.FullName, html);
         Assert.Contains(StaffDashboardService.MaskIdNumber(p.IdNumber), Results(html));
@@ -86,7 +86,7 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
             patients.Add(await AddPatientAsync($"Synthetic Masked{token} {i}"));
         var (client, _) = await SignedInReceptionistAsync();
 
-        var results = Results(await client.GetStringAsync($"{Search}?q=Masked{token}"));
+        var results = Results(await SearchHtmlAsync(client, $"Masked{token}"));
 
         foreach (var p in patients)
         {
@@ -104,7 +104,7 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
         await AddPatientAsync("Synthetic Shortquery " + Suffix());
         var (client, actorId) = await SignedInReceptionistAsync();
 
-        var response = await client.GetAsync($"{Search}?q={Uri.EscapeDataString(q)}");
+        var response = await PostSearchAsync(client, q);
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -123,7 +123,7 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
             await AddPatientAsync($"Synthetic Many{token} {i:D2}");
         var (client, actorId) = await SignedInReceptionistAsync();
 
-        var html = await client.GetStringAsync($"{Search}?q=Many{token}");
+        var html = await SearchHtmlAsync(client, $"Many{token}");
 
         Assert.Equal(20, Regex.Matches(html, $"Synthetic Many{token} \\d\\d</th>").Count);
         Assert.Contains("Showing the first 20 matches", html);
@@ -139,7 +139,7 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
         await AddPatientAsync($"Synthetic Audit{token} Two");
         var (client, actorId) = await SignedInReceptionistAsync();
 
-        await client.GetStringAsync($"{Search}?q=Audit{token}");
+        await SearchHtmlAsync(client, $"Audit{token}");
 
         var audit = Assert.Single(SearchAudits(actorId));
         Assert.Equal("Searched patients (2 shown)", audit.Summary);
@@ -153,7 +153,7 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
     {
         var (client, actorId) = await SignedInReceptionistAsync();
 
-        var html = await client.GetStringAsync($"{Search}?q=Nobody{Suffix()}");
+        var html = await SearchHtmlAsync(client, $"Nobody{Suffix()}");
 
         Assert.Contains("No patients match", html);
         Assert.Equal("Searched patients (0 shown)", Assert.Single(SearchAudits(actorId)).Summary);
@@ -165,7 +165,7 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
         var p = await AddPatientAsync("Synthetic Inactivesearch " + Suffix(), isActive: false);
         var (client, _) = await SignedInReceptionistAsync();
 
-        var html = await client.GetStringAsync($"{Search}?q={Uri.EscapeDataString(p.FullName)}");
+        var html = await SearchHtmlAsync(client, p.FullName);
 
         Assert.Contains(p.FullName, html);
         Assert.Contains(">Deactivated<", html);
@@ -177,13 +177,128 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
     {
         var (client, _) = await SignedInReceptionistAsync();
 
-        var html = await client.GetStringAsync($"{Search}?q=Synthetic");
+        var html = await SearchHtmlAsync(client, "Synthetic");
 
         Assert.Contains("href=\"/Reception/Register\"", html);
         Assert.DoesNotContain("style=\"", BodyOf(html));
     }
 
+    // ================= Search text never in a URL =================
+
+    [Fact]
+    public async Task Get_WithAQueryString_ShowsNoResults_AndWritesNoAuditRow()
+    {
+        var p = await AddPatientAsync("Synthetic Getquery " + Suffix());
+        var (client, actorId) = await SignedInReceptionistAsync();
+
+        // A real, exact ID number: a POST with it would find the patient.
+        var response = await client.GetAsync($"{Search}?q={Uri.EscapeDataString(p.IdNumber)}");
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("<label for=\"patient-search\"", html);
+        Assert.DoesNotContain("id=\"results-count\"", html);
+        Assert.DoesNotContain("id=\"patient-results\"", html);
+        Assert.DoesNotContain(p.FullName, html);
+        Assert.DoesNotContain(p.IdNumber, html);   // not even echoed back into the search box
+        Assert.Equal(0, SearchAuditCount(actorId));
+    }
+
+    [Fact]
+    public async Task SearchPost_WithoutAntiForgeryToken_IsRejected()
+    {
+        var p = await AddPatientAsync("Synthetic Searchnotoken " + Suffix());
+        var (client, actorId) = await SignedInReceptionistAsync();
+
+        var response = await client.PostAsync(Search, SearchForm(p.IdNumber));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.DoesNotContain(p.FullName, await response.Content.ReadAsStringAsync());
+        Assert.Equal(0, SearchAuditCount(actorId));
+    }
+
+    [Fact]
+    public async Task SearchForm_IsAPost_WithAToken()
+    {
+        var (client, _) = await SignedInReceptionistAsync();
+
+        var html = await client.GetStringAsync(Search);
+
+        var form = Regex.Match(html, "<form[^>]*role=\"search\"[^>]*>.*?</form>", RegexOptions.Singleline).Value;
+        Assert.Contains("method=\"post\"", form);
+        Assert.Contains("action=\"/Reception/Patients\"", form);
+        Assert.Contains("name=\"__RequestVerificationToken\"", form);
+    }
+
+    [Fact]
+    public async Task SearchText_IsInNoHrefOrActionUrl_OnTheResultsOrTheNextPages()
+    {
+        var token = Suffix();
+        var p = await AddPatientAsync($"Synthetic Nourl{token} Testperson");
+        var (client, _) = await SignedInReceptionistAsync();
+
+        // By name, by exact ID number and by email: none may leak into any link or form target.
+        foreach (var query in new[] { $"Nourl{token}", p.IdNumber, p.Email })
+        {
+            var response = await PostSearchAsync(client, query);
+            var html = await response.Content.ReadAsStringAsync();
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(Search, response.RequestMessage!.RequestUri!.AbsolutePath);
+            Assert.Empty(response.RequestMessage.RequestUri.Query);   // no redirect to a ?q= URL
+            Assert.Contains(p.FullName, Results(html));                // the search did run
+            AssertNotInAnyUrl(html, query);
+
+            // The page the row's link opens must not carry it either.
+            var bookHref = Regex.Match(html, "href=\"(/Reception/Patients/\\d+/Request)\"").Groups[1].Value;
+            Assert.Equal(BookPage(p.PatientId), bookHref);
+            AssertNotInAnyUrl(await client.GetStringAsync(bookHref), query);
+        }
+    }
+
     // ================= Book for a patient =================
+
+    [Fact]
+    public async Task OpeningTheForm_WritesOneAuditRow_TargetingThePatient_IdsOnly()
+    {
+        var p = await AddPatientAsync("Synthetic Formview " + Suffix());
+        var (client, actorId) = await SignedInReceptionistAsync();
+
+        var response = await client.GetAsync(BookPage(p.PatientId));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var audit = Assert.Single(FormViewAudits(actorId));
+        Assert.Equal(p.UserId, audit.TargetUserId);
+        Assert.Equal($"Patient {p.PatientId} request form opened", audit.Summary);
+        Assert.DoesNotContain("Formview", audit.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(p.IdNumber, audit.Summary);
+        Assert.DoesNotContain("1990", audit.Summary);   // date of birth
+        Assert.Equal("Book-for-patient form viewed", AuditService.Label(AuditAction.BookForPatientViewed));
+    }
+
+    [Fact]
+    public async Task OpeningTheForm_ForADeactivatedPatient_IsAlsoAudited()
+    {
+        var p = await AddPatientAsync("Synthetic Formviewinactive " + Suffix(), isActive: false);
+        var (client, actorId) = await SignedInReceptionistAsync();
+
+        await client.GetStringAsync(BookPage(p.PatientId));
+
+        var audit = Assert.Single(FormViewAudits(actorId));
+        Assert.Equal(p.UserId, audit.TargetUserId);
+        Assert.Equal($"Patient {p.PatientId} request form opened", audit.Summary);
+    }
+
+    [Fact]
+    public async Task OpeningTheForm_ForAnUnknownPatient_Gives404_AndWritesNoAuditRow()
+    {
+        var (client, actorId) = await SignedInReceptionistAsync();
+
+        var response = await client.GetAsync(BookPage(999_999));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Empty(FormViewAudits(actorId));
+    }
 
     [Fact]
     public async Task BookPage_ShowsThePatient_AndTheSameFormFields()
@@ -401,7 +516,7 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
         var (client, _) = await SignedInReceptionistAsync();
 
         // 1. Search, and follow the row's "Book appointment" link.
-        var results = await client.GetStringAsync($"{Search}?q={Uri.EscapeDataString(p.FullName)}");
+        var results = await SearchHtmlAsync(client, p.FullName);
         var bookHref = Regex.Match(results, "href=\"(/Reception/Patients/\\d+/Request)\"").Groups[1].Value;
         Assert.Equal(BookPage(p.PatientId), bookHref);
 
@@ -488,11 +603,12 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
         var facilityId = AddFacility(isActive: true);
         var client = await TestUsers.SignedInClientAsync(_factory, role);
 
-        var search = await client.GetAsync($"{Search}?q=Synthetic");
+        var search = await client.GetAsync(Search);
+        var searchPost = await client.PostAsync(Search, SearchForm("Synthetic"));
         var get = await client.GetAsync(BookPage(p.PatientId));
         var post = await client.PostAsync(BookPage(p.PatientId), Form(facilityId, Day, Reason));
 
-        foreach (var response in new[] { search, get, post })
+        foreach (var response in new[] { search, searchPost, get, post })
         {
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
             Assert.StartsWith("/Identity/Account/AccessDenied", response.Headers.Location!.PathAndQuery);
@@ -507,11 +623,12 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
         var facilityId = AddFacility(isActive: true);
         var client = TestUsers.CreateClient(_factory);
 
-        var search = await client.GetAsync($"{Search}?q=Synthetic");
+        var search = await client.GetAsync(Search);
+        var searchPost = await client.PostAsync(Search, SearchForm("Synthetic"));
         var get = await client.GetAsync(BookPage(p.PatientId));
         var post = await client.PostAsync(BookPage(p.PatientId), Form(facilityId, Day, Reason));
 
-        foreach (var response in new[] { search, get, post })
+        foreach (var response in new[] { search, searchPost, get, post })
         {
             Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
             Assert.StartsWith("/Identity/Account/Login", response.Headers.Location!.PathAndQuery);
@@ -602,6 +719,38 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
     private static async Task<string> TokenAsync(HttpClient client, int patientId) =>
         TestUsers.AntiforgeryToken(await client.GetStringAsync(BookPage(patientId)));
 
+    // The search is a POST with the page's token, exactly as the browser sends it.
+    private static async Task<HttpResponseMessage> PostSearchAsync(HttpClient client, string q)
+    {
+        var token = TestUsers.AntiforgeryToken(await client.GetStringAsync(Search));
+        return await client.PostAsync(Search, SearchForm(q, token));
+    }
+
+    private static async Task<string> SearchHtmlAsync(HttpClient client, string q)
+    {
+        var response = await PostSearchAsync(client, q);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadAsStringAsync();
+    }
+
+    private static FormUrlEncodedContent SearchForm(string q, string? token = null)
+    {
+        var fields = new Dictionary<string, string> { ["q"] = q };
+        if (token is not null) fields["__RequestVerificationToken"] = token;
+        return new FormUrlEncodedContent(fields);
+    }
+
+    // No href, action or formaction on the page holds the text, as typed or URL-encoded.
+    private static void AssertNotInAnyUrl(string html, string text)
+    {
+        var urls = Regex.Matches(html, "\\b(?:href|action|formaction)=\"([^\"]*)\"", RegexOptions.IgnoreCase)
+            .Select(m => WebUtility.UrlDecode(WebUtility.HtmlDecode(m.Groups[1].Value)))
+            .ToList();
+        Assert.NotEmpty(urls);
+        foreach (var url in urls)
+            Assert.DoesNotContain(text, url, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static FormUrlEncodedContent Form(int facilityId, DateOnly date, string reason, string? token = null)
     {
         var fields = new Dictionary<string, string>
@@ -660,6 +809,10 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
             .Where(a => a.Action == AuditAction.PatientSearched && a.ActorUserId == actorId).ToList());
 
     private int SearchAuditCount(string actorId) => SearchAudits(actorId).Count;
+
+    private List<AuditEntry> FormViewAudits(string actorId) =>
+        WithDb(db => db.AuditEntries.AsNoTracking()
+            .Where(a => a.Action == AuditAction.BookForPatientViewed && a.ActorUserId == actorId).ToList());
 
     private int BookAuditCount(string actorId) =>
         WithDb(db => db.AuditEntries.Count(a => a.Action == AuditAction.RequestCreatedForPatient && a.ActorUserId == actorId));

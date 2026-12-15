@@ -16,7 +16,8 @@
 
 <section class="dash-panel mb-3" aria-labelledby="search-heading">
     <h2 id="search-heading" class="h5 mb-3">Search</h2>
-    <form method="get" asp-action="Patients" class="triage-filters" role="search">
+    @* POST, not GET: the search text (a name, ID number or email) must never appear in a URL. *@
+    <form method="post" asp-action="Patients" asp-antiforgery="true" class="triage-filters" role="search">
         <div>
             <label for="patient-search" class="form-label mb-1">Name, ID number or email</label>
             <input id="patient-search" name="q" type="search" class="form-control" value="@Model.Query"

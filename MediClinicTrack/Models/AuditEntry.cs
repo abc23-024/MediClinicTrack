@@ -55,5 +55,6 @@ public enum AuditAction
     FollowUpBooked,    // Task C3: reception books an appointment for a follow-up
     ConfirmViewed,     // Task E3: reception opens the confirm page (shows reason for visit)
     PatientSearched,   // Reception searches for a patient (summary holds the count only)
-    RequestCreatedForPatient // Reception creates a request for a patient who phoned or walked in
+    RequestCreatedForPatient, // Reception creates a request for a patient who phoned or walked in
+    BookForPatientViewed      // Reception opens the book-for-patient form (shows name and date of birth)
 }

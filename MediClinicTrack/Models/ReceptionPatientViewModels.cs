@@ -12,7 +12,7 @@ namespace MediClinicTrack.Models
         string IdNumberMasked,
         bool IsActive);
 
-    // GET /Reception/Patients?q=
+    // GET /Reception/Patients (empty form) and POST /Reception/Patients (results)
     public class PatientSearchViewModel
     {
         public const int MinQueryLength = 2;
