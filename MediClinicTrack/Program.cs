@@ -89,6 +89,7 @@ builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, BcryptPasswordHashe
 // App services (rules and queries live here, not in controllers)
 builder.Services.AddScoped<MediClinicTrack.Services.AdminDashboardService>();
 builder.Services.AddScoped<MediClinicTrack.Services.StaffDashboardService>();
+builder.Services.AddScoped<MediClinicTrack.Services.ManagerReportService>();
 builder.Services.AddScoped<MediClinicTrack.Services.PatientRegistrationService>();
 builder.Services.AddScoped<MediClinicTrack.Services.StaffAccountService>();
 builder.Services.AddScoped<MediClinicTrack.Services.AuditService>();
