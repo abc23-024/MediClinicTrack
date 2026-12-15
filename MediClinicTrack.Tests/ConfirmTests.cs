@@ -50,6 +50,68 @@ public class ConfirmTests : IClassFixture<TestAppFactory>
         Assert.DoesNotContain("style=\"", BodyOf(html));
     }
 
+    [Fact]
+    public async Task OpeningConfirmPage_RecordsOneConfirmViewedAudit_WithPatientTarget_AndNoReason()
+    {
+        var s = await CreateScenarioAsync();
+        var client = await TestUsers.SignedInClientAsync(_factory, "Receptionist");
+
+        var response = await client.GetAsync(PageFor(s.RequestId));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var audits = WithDb(db => db.AuditEntries
+            .Where(a => a.Action == AuditAction.ConfirmViewed && a.Summary.Contains($"#{s.RequestId}"))
+            .ToList());
+
+        var audit = Assert.Single(audits);
+        Assert.Contains($"#{s.RequestId}", audit.Summary);
+        Assert.DoesNotContain(Reason, audit.Summary);
+        Assert.DoesNotContain(s.PatientName, audit.Summary);
+
+        var patientUserId = WithDb(db => db.Patients
+            .Where(p => p.Id == s.PatientId)
+            .Select(p => p.ApplicationUserId)
+            .Single());
+        Assert.Equal(patientUserId, audit.TargetUserId);
+    }
+
+    [Fact]
+    public async Task OpeningConfirmPage_ForMissingRequest_RecordsNoConfirmViewedAudit()
+    {
+        var client = await TestUsers.SignedInClientAsync(_factory, "Receptionist");
+        const int missingId = 999_999;
+
+        var before = WithDb(db => db.AuditEntries.Count(a =>
+            a.Action == AuditAction.ConfirmViewed && a.Summary.Contains($"#{missingId}")));
+
+        var response = await client.GetAsync(PageFor(missingId));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        var after = WithDb(db => db.AuditEntries.Count(a =>
+            a.Action == AuditAction.ConfirmViewed && a.Summary.Contains($"#{missingId}")));
+        Assert.Equal(before, after);
+    }
+
+    [Theory]
+    [InlineData("Patient")]
+    [InlineData("Clinician")]
+    [InlineData("Manager")]
+    [InlineData("Admin")]
+    public async Task OpeningConfirmPage_DeniedRole_RecordsNoConfirmViewedAudit(string role)
+    {
+        var s = await CreateScenarioAsync();
+        var client = await TestUsers.SignedInClientAsync(_factory, role);
+
+        var response = await client.GetAsync(PageFor(s.RequestId));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.StartsWith("/Identity/Account/AccessDenied", response.Headers.Location!.PathAndQuery);
+
+        var count = WithDb(db => db.AuditEntries.Count(a =>
+            a.Action == AuditAction.ConfirmViewed && a.Summary.Contains($"#{s.RequestId}")));
+        Assert.Equal(0, count);
+    }
+
     [Theory]
     [InlineData("Patient")]
     [InlineData("Clinician")]
@@ -71,12 +133,13 @@ public class ConfirmTests : IClassFixture<TestAppFactory>
         Assert.Equal(AppointmentRequestStatuses.Pending, StatusOf(s.RequestId));
     }
 
+
+
     [Fact]
     public async Task SignedOutUser_IsSentToLogin_OnGetAndPost()
     {
         var s = await CreateScenarioAsync();
         var client = TestUsers.CreateClient(_factory);
-
         var get = await client.GetAsync(PageFor(s.RequestId));
         var post = await client.PostAsync(PageFor(s.RequestId), Form(s.PractitionerId, Slot(8, 0)));
 

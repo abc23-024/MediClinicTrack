@@ -61,8 +61,7 @@ public class TriageController : Controller
         if (model is null) return NotFound();
 
         // Task E3: opening this page shows the full reason for visit, so audit it.
-        // Summary keeps only the internal request id: no names, reasons or reference numbers.
-        // D-19: target user is the patient account so the audit can be traced back.
+        // D-19: target user is the patient account so it can be traced back.
         var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (actorId is not null)
             await _audit.RecordAsync(actorId, AuditAction.ConfirmViewed,
