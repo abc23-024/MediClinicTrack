@@ -289,6 +289,58 @@ public class ReceptionBookForPatientTests : IClassFixture<TestAppFactory>
         Assert.Equal($"Patient {p.PatientId} request form opened", audit.Summary);
     }
 
+    // The POST shows the form again (with the name and date of birth) when the input is invalid
+    // or the patient is deactivated: that is audited too. The token comes from ANOTHER patient's
+    // page, so the only view row for this patient is the one the POST writes.
+    public static TheoryData<bool, int, string> RedisplayCases => new()
+    {
+        // isActive, daysFromToday, reason
+        { true, -1, Reason },   // date in the past
+        { true, 14, "" },       // no reason
+        { false, 14, Reason }   // deactivated patient, valid input
+    };
+
+    [Theory]
+    [MemberData(nameof(RedisplayCases))]
+    public async Task PostThatShowsTheFormAgain_WritesOneViewRow_TargetingThePatient_IdsOnly(bool isActive, int daysFromToday, string reason)
+    {
+        var p = await AddPatientAsync("Synthetic Redisplay " + Suffix(), isActive);
+        var tokenSource = await AddPatientAsync("Synthetic Redisplaytoken " + Suffix());
+        var facilityId = AddFacility(isActive: true);
+        var (client, actorId) = await SignedInReceptionistAsync();
+        var token = await TokenAsync(client, tokenSource.PatientId);
+        var dateOfBirth = WithDb(db => db.Patients.Single(x => x.Id == p.PatientId).DateOfBirth);
+
+        var response = await client.PostAsync(BookPage(p.PatientId),
+            Form(facilityId, ClinicToday.AddDays(daysFromToday), reason, token));
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Synthetic Redisplay", html);   // the form really was shown again
+        Assert.Empty(RequestsOf(p.PatientId));
+        var audit = Assert.Single(FormViewAudits(actorId), a => a.TargetUserId == p.UserId);
+        Assert.Equal($"Patient {p.PatientId} request form opened", audit.Summary);
+        Assert.DoesNotContain("Redisplay", audit.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(p.IdNumber, audit.Summary);
+        Assert.DoesNotContain(p.Email, audit.Summary, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(dateOfBirth.Year.ToString(), audit.Summary);
+    }
+
+    [Fact]
+    public async Task SuccessfulPost_WritesNoExtraViewRow()
+    {
+        var p = await AddPatientAsync("Synthetic Noredisplay " + Suffix());
+        var tokenSource = await AddPatientAsync("Synthetic Noredisplaytoken " + Suffix());
+        var facilityId = AddFacility(isActive: true);
+        var (client, actorId) = await SignedInReceptionistAsync();
+        var token = await TokenAsync(client, tokenSource.PatientId);
+
+        var response = await client.PostAsync(BookPage(p.PatientId), Form(facilityId, Day, Reason, token));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.DoesNotContain(FormViewAudits(actorId), a => a.TargetUserId == p.UserId);
+    }
+
     [Fact]
     public async Task OpeningTheForm_ForAnUnknownPatient_Gives404_AndWritesNoAuditRow()
     {

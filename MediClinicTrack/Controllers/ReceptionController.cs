@@ -98,8 +98,13 @@ public class ReceptionController : Controller
                 ModelState.AddModelError(field.Length == 0 ? string.Empty : "Input." + field, message);
         }
 
+        // Showing the form again (errors, or a deactivated patient) shows the name and date of
+        // birth again, so it is audited exactly like opening it by GET (ids only).
+        var shown = await _requests.OpenFormForPatientAsync(patientId, ActorId);
+        if (shown is null) return NotFound();
+
         await FillRequestFormAsync(input);
-        return View(new BookForPatientViewModel { Patient = patient, Input = input });
+        return View(new BookForPatientViewModel { Patient = shown, Input = input });
     }
 
     private async Task FillRequestFormAsync(AppointmentRequestInput input)
