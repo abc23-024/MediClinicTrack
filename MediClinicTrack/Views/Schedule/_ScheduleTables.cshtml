@@ -84,6 +84,11 @@ else
                                                 {
                                                     <span class="slot-detail">(@AppointmentStatuses.Label(cell.AppointmentStatus))</span>
                                                 }
+                                                @if (cell.CanReschedule && cell.AppointmentId is int appointmentId)
+                                                {
+                                                    <a class="slot-detail" asp-controller="Reschedule" asp-action="Index" asp-route-id="@appointmentId"
+                                                       id="reschedule-@appointmentId">Reschedule<span class="visually-hidden"> the appointment for @cell.PatientName at @time.ToString("HH:mm")</span></a>
+                                                }
                                             </td>
                                             break;
                                         case CellState.Unavailable:

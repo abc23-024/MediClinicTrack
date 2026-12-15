@@ -17,6 +17,11 @@
     <a asp-controller="Reception" asp-action="Index" class="btn btn-secondary">Back to reception dashboard</a>
 </div>
 
+@if (!string.IsNullOrEmpty(Model.StatusMessage))
+{
+    <div class="alert alert-success" role="status" id="schedule-status">@Model.StatusMessage</div>
+}
+
 <form method="get" asp-controller="Schedule" asp-action="Index" class="schedule-toolbar mb-3">
     <div class="schedule-date">
         <label for="schedule-date" class="form-label mb-1">Date</label>

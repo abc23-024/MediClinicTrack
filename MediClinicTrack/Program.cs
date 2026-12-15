@@ -125,6 +125,8 @@ builder.Services.AddScoped<MediClinicTrack.Services.ClinicianDayService>();
 // Tasks C1-C3: follow-ups.
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpService>();
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpBookingService>();
+// Task A4: reception moves an appointment to another free slot.
+builder.Services.AddScoped<MediClinicTrack.Services.ReschedulingService>();
 
 builder.Services.AddControllersWithViews();
 

@@ -9,6 +9,11 @@ namespace MediClinicTrack.Models
         public CellState State { get; init; }
         public string? PatientName { get; init; }
         public string? AppointmentStatus { get; init; }
+
+        // Task A4: the booked appointment, and whether reception may move it
+        // (Scheduled and not started yet).
+        public int? AppointmentId { get; init; }
+        public bool CanReschedule { get; init; }
     }
 
     public class ScheduleColumn
@@ -39,5 +44,8 @@ namespace MediClinicTrack.Models
         public int FreeCount { get; set; }
         public int BookedCount { get; set; }
         public int UnavailableCount { get; set; }
+
+        // Task A4: shown once after an appointment was moved to this day. Holds no patient name.
+        public string? StatusMessage { get; set; }
     }
 }

@@ -70,11 +70,12 @@ namespace MediClinicTrack.Services
                     .Where(a => ids.Contains(a.Id))
                     .ToDictionaryAsync(a => a.Id);
 
+            var now = _clinicTime.GetLocalNow();
             var board = new ScheduleBoardViewModel
             {
                 Date = date,
-                Today = Today(),
-                GeneratedAt = _clinicTime.GetLocalNow()
+                Today = DateOnly.FromDateTime(now),
+                GeneratedAt = now
             };
 
             foreach (var group in perPractitioner.GroupBy(x => x.P.FacilityId))
@@ -109,7 +110,7 @@ namespace MediClinicTrack.Services
 
                     foreach (var s in slots)
                     {
-                        var cell = BuildCell(s, appointments);
+                        var cell = BuildCell(s, appointments, now);
                         column.Cells[s.Start] = cell;
 
                         if (cell.State == CellState.Free) board.FreeCount++;
@@ -134,7 +135,7 @@ namespace MediClinicTrack.Services
             return board;
         }
 
-        private static ScheduleCell BuildCell(SlotInfo slot, Dictionary<int, Appointment> appointments)
+        private static ScheduleCell BuildCell(SlotInfo slot, Dictionary<int, Appointment> appointments, DateTime now)
         {
             switch (slot.Status)
             {
@@ -148,7 +149,11 @@ namespace MediClinicTrack.Services
                     {
                         State = CellState.Booked,
                         PatientName = appointment?.Patient?.FullName ?? "Patient details unavailable",
-                        AppointmentStatus = appointment?.Status
+                        AppointmentStatus = appointment?.Status,
+                        AppointmentId = appointment?.Id,
+                        // Task A4: same rule as ReschedulingService (Scheduled, not started yet).
+                        CanReschedule = appointment is not null &&
+                            ReschedulingService.RefusedReason(appointment.Status, appointment.StartTime, now) is null
                     };
 
                 default:
