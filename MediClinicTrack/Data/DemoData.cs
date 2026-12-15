@@ -1,4 +1,3 @@
-
 using MediClinicTrack.Models;
 using MediClinicTrack.Services;
 using Microsoft.AspNetCore.Identity;
@@ -33,13 +32,13 @@ public static class DemoData
         var one = await PatientAsync(db, users, password, 1, "Demo Patient One");
         var two = await PatientAsync(db, users, password, 2, "Demo Patient Two");
 
-        var past = Weekday(today.AddDays(-1), -1);
-        var futureSlots = FutureWeekdaySlots(clock.GetLocalNow());
+        var past = Weekday(today.AddDays(-1), -1).AddHours(9);
+        var future = Weekday(today, 1).AddHours(14);
 
-        await BookAsync(db, one, practitioner.Id, past.AddHours(9), AppointmentStatuses.Completed);
-        await BookAsync(db, two, practitioner.Id, past.AddHours(10), AppointmentStatuses.Missed);
-        await BookAsync(db, one, practitioner.Id, futureSlots.First, AppointmentStatuses.Scheduled);
-        await BookAsync(db, two, practitioner.Id, futureSlots.Second, AppointmentStatuses.Cancelled);
+        await BookAsync(db, clock, one, practitioner, "APPT-1", past, -1, AppointmentStatuses.Completed);
+        await BookAsync(db, clock, two, practitioner, "APPT-2", past.AddHours(1), -1, AppointmentStatuses.Missed);
+        await BookAsync(db, clock, one, practitioner, "APPT-3", future, 1, AppointmentStatuses.Scheduled);
+        await BookAsync(db, clock, two, practitioner, "APPT-4", future.AddHours(1), 1, AppointmentStatuses.Cancelled);
 
         var target = DateOnly.FromDateTime(Weekday(today.AddDays(7), 1));
 
@@ -60,22 +59,23 @@ public static class DemoData
         return date;
     }
 
-    private static (DateTime First, DateTime Second) FutureWeekdaySlots(DateTimeOffset now)
+    // Returns the first slot at or after "start" that is free. For future fixtures
+    // (step 1) it must also be later than now.
+    private static async Task<DateTime> FreeSlotAsync(
+        ApplicationDbContext db, int practitionerId, DateTime start, int step, DateTime now)
     {
-        var date = Weekday(now.Date, 1);
+        while ((step > 0 && start <= now) ||
+            await db.Appointments.AnyAsync(a =>
+                a.PractitionerId == practitionerId &&
+                a.StartTime == start &&
+                a.Status != AppointmentStatuses.Cancelled))
+        {
+            start = start.Hour < 16
+                ? start.AddHours(1)
+                : Weekday(start.Date.AddDays(step), step).AddHours(9);
+        }
 
-        var first = date.AddHours(14);
-        var second = date.AddHours(15);
-
-        if (now.DateTime < first)
-            return (first, second);
-
-        if (now.DateTime < second)
-            return (second, second.AddHours(1));
-
-        date = Weekday(date.AddDays(1), 1);
-
-        return (date.AddHours(14), date.AddHours(15));
+        return start;
     }
 
     private static async Task<Patient> PatientAsync(
@@ -122,27 +122,64 @@ public static class DemoData
         return patient;
     }
 
+    // Each demo appointment is identified by the tracking reference of its own demo
+    // request, not by its time, so seeding on a later day never adds a second copy.
     private static async Task BookAsync(
         ApplicationDbContext db,
+        ClinicTime clock,
         Patient patient,
-        int practitionerId,
+        Practitioner practitioner,
+        string suffix,
         DateTime start,
+        int step,
         string status)
     {
-        if (await db.Appointments.AnyAsync(a =>
-            a.PatientId == patient.Id &&
-            a.PractitionerId == practitionerId &&
-            a.StartTime == start))
-            return;
+        var reference = Prefix + suffix;
+        var now = clock.GetLocalNow();
 
-        db.Appointments.Add(new Appointment
+        var existing = await db.Appointments
+            .Include(a => a.AppointmentRequest)
+            .FirstOrDefaultAsync(a => a.AppointmentRequest != null &&
+                a.AppointmentRequest.TrackingReference == reference);
+
+        if (existing is not null)
         {
-            PatientId = patient.Id,
-            PractitionerId = practitionerId,
-            StartTime = start,
-            EndTime = start.AddMinutes(20),
-            Status = status
-        });
+            // Only move the upcoming fixture, and only if nobody has changed it.
+            if (status != AppointmentStatuses.Scheduled ||
+                existing.Status != AppointmentStatuses.Scheduled ||
+                existing.StartTime > now)
+                return;
+
+            existing.StartTime = await FreeSlotAsync(db, existing.PractitionerId, start, step, now);
+            existing.EndTime = existing.StartTime.AddMinutes(20);
+            existing.AppointmentRequest!.TargetDate = DateOnly.FromDateTime(existing.StartTime);
+        }
+        else
+        {
+            start = await FreeSlotAsync(db, practitioner.Id, start, step, now);
+
+            db.Appointments.Add(new Appointment
+            {
+                PatientId = patient.Id,
+                PractitionerId = practitioner.Id,
+                StartTime = start,
+                EndTime = start.AddMinutes(20),
+                Status = status,
+                AppointmentRequest = new AppointmentRequest
+                {
+                    TrackingReference = reference,
+                    Status = AppointmentRequestStatuses.Confirmed,
+                    FacilityId = practitioner.FacilityId,
+                    TargetDate = DateOnly.FromDateTime(start),
+                    Reason = "Synthetic demo request",
+                    PatientId = patient.Id,
+                    CreatedAt = clock.GetUtcNow()
+                }
+            });
+        }
+
+        // Save now so the next free-slot check can see this one.
+        await db.SaveChangesAsync();
     }
 
     private static async Task AddRequestAsync(
