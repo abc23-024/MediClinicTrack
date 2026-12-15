@@ -16,6 +16,8 @@ namespace MediClinicTrack.Models
         public int RequestId { get; init; }
         public string TrackingReference { get; init; } = string.Empty;
         public string PatientName { get; init; } = string.Empty;
+
+        public string PatientApplicationUserId { get; set; } = string.Empty;
         public string FacilityName { get; init; } = string.Empty;
         public DateOnly TargetDate { get; init; }
         public string Reason { get; init; } = string.Empty;
