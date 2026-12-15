@@ -29,6 +29,10 @@ else
         .Configure<DatabaseKeyRepository>((options, repository) => options.XmlRepository = repository);
 
     var certificatePath = builder.Configuration["DataProtection:CertificatePath"];
+    if (!EF.IsDesignTime && !builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(certificatePath))
+        throw new InvalidOperationException(
+            $"DataProtection:CertificatePath is required in the {builder.Environment.EnvironmentName} environment.");
+
     if (!string.IsNullOrWhiteSpace(certificatePath))
     {
         var certificate = X509CertificateLoader.LoadPkcs12FromFile(certificatePath,
@@ -123,6 +127,9 @@ builder.Services.AddScoped<MediClinicTrack.Services.ClinicianDayService>();
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpService>();
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpBookingService>();
 
+// A3: Receptionist appointment cancellation.
+builder.Services.AddScoped<MediClinicTrack.Services.AppointmentCancellationService>();
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -139,6 +146,8 @@ if (!app.Environment.IsEnvironment("Testing"))
 {
     using var scope = app.Services.CreateScope();
     await SeedData.InitialiseAsync(scope.ServiceProvider, app.Configuration);
+    if (app.Environment.IsDevelopment())
+        await DemoData.SeedAsync(scope.ServiceProvider, app.Configuration);
 }
 
 // Configure the HTTP request pipeline.

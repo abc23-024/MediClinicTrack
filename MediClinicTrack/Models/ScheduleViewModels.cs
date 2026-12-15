@@ -9,6 +9,7 @@ namespace MediClinicTrack.Models
         public CellState State { get; init; }
         public string? PatientName { get; init; }
         public string? AppointmentStatus { get; init; }
+        public int? AppointmentId { get; set; }
     }
 
     public class ScheduleColumn

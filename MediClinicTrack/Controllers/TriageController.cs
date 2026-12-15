@@ -58,7 +58,17 @@ public class TriageController : Controller
     public async Task<IActionResult> Confirm(int id, int? practitionerId, string? date)
     {
         var model = await _confirmation.GetPageAsync(id, practitionerId, date);
-        return model is null ? NotFound() : View(model);
+        if (model is null) return NotFound();
+
+        // Task E3: opening this page shows the full reason for visit, so audit it.
+        // D-19: target user is the patient account so it can be traced back.
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (actorId is not null)
+            await _audit.RecordAsync(actorId, AuditAction.ConfirmViewed,
+                model.PatientApplicationUserId,
+                $"Viewed confirm page for request #{id}");
+
+        return View(model);
     }
 
     // POST /Reception/Triage/Confirm/5  (practitionerId, startTime = "2026-12-10T09:20")

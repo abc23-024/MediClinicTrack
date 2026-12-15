@@ -148,7 +148,9 @@ namespace MediClinicTrack.Services
                     {
                         State = CellState.Booked,
                         PatientName = appointment?.Patient?.FullName ?? "Patient details unavailable",
-                        AppointmentStatus = appointment?.Status
+                        AppointmentStatus = appointment?.Status,
+                        // A3: Pass the appointment ID to the schedule view.
+                        AppointmentId = appointment?.Id
                     };
 
                 default:

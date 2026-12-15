@@ -75,6 +75,7 @@ else
                                                 <span class="slot-label">Free</span>
                                             </td>
                                             break;
+                                        
                                         case CellState.Booked:
                                             <td class="slot slot-booked">
                                                 <span aria-hidden="true">&#9679;</span>
@@ -84,8 +85,24 @@ else
                                                 {
                                                     <span class="slot-detail">(@AppointmentStatuses.Label(cell.AppointmentStatus))</span>
                                                 }
+
+                                                @* A3: Receptionist appointment cancellation *@
+                                                @if (cell.AppointmentStatus == AppointmentStatuses.Scheduled &&
+                                                    cell.AppointmentId.HasValue &&
+                                                    time > Model.GeneratedAt)
+                                                {
+                                                    <div class="mt-2">
+                                                        <a asp-controller="AppointmentCancellation"
+                                                        asp-action="Cancel"
+                                                        asp-route-id="@cell.AppointmentId.Value"
+                                                        class="btn btn-sm btn-outline-danger">
+                                                            Cancel appointment
+                                                        </a>
+                                                    </div>
+                                                }
                                             </td>
                                             break;
+
                                         case CellState.Unavailable:
                                             <td class="slot slot-unavailable">
                                                 <span aria-hidden="true">&#10005;</span>
