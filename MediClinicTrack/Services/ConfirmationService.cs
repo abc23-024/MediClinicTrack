@@ -45,18 +45,18 @@ namespace MediClinicTrack.Services
             var request = await _db.AppointmentRequests
                 .AsNoTracking()
                 .Where(r => r.Id == requestId)
-                .Select(r => new
-                {
-                    r.Id,
-                    r.TrackingReference,
-                    PatientName = r.Patient.FullName,
-                    PatientApplicationUserId = r.Patient.ApplicationUserId,
-                    r.FacilityId,
-                    FacilityName = r.Facility.Name,
-                    r.TargetDate,
-                    r.Reason,
-                    r.Status
-                })
+                                .Select(r => new
+                                {
+                                    r.Id,
+                                    r.TrackingReference,
+                                    PatientName = r.Patient.FullName,
+                                    PatientApplicationUserId = r.Patient.ApplicationUserId, // D-19: for audit target user
+                                    r.FacilityId,
+                                    FacilityName = r.Facility.Name,
+                                    r.TargetDate,
+                                    r.Reason,
+                                    r.Status
+                                })
                 .FirstOrDefaultAsync();
 
             if (request is null) return null;
@@ -66,7 +66,7 @@ namespace MediClinicTrack.Services
                 RequestId = request.Id,
                 TrackingReference = request.TrackingReference,
                 PatientName = request.PatientName,
-                PatientApplicationUserId = request.PatientApplicationUserId,
+                PatientApplicationUserId = request.PatientApplicationUserId,   // <-- ADD
                 FacilityName = request.FacilityName,
                 TargetDate = request.TargetDate,
                 Reason = request.Reason,
