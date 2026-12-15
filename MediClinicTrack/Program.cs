@@ -29,7 +29,7 @@ else
         .Configure<DatabaseKeyRepository>((options, repository) => options.XmlRepository = repository);
 
     var certificatePath = builder.Configuration["DataProtection:CertificatePath"];
-    if (!builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(certificatePath))
+    if (!EF.IsDesignTime && !builder.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(certificatePath))
         throw new InvalidOperationException(
             $"DataProtection:CertificatePath is required in the {builder.Environment.EnvironmentName} environment.");
 

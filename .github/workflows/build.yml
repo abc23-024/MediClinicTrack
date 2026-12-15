@@ -54,6 +54,9 @@ jobs:
       # missing its migration.
       - name: Apply all migrations to an empty MySQL database
         env:
+          # Exercise design-time context creation without a deployment certificate.
+          ASPNETCORE_ENVIRONMENT: Production
+          DOTNET_ENVIRONMENT: Production
           ConnectionStrings__DefaultConnection: "Server=127.0.0.1;Port=3306;Database=mediclinictrack_ci;User=root;Password=ci_only_password;"
         run: |
           dotnet tool install --global dotnet-ef --version 9.0.23
