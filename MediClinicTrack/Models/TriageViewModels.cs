@@ -24,6 +24,7 @@ namespace MediClinicTrack.Models
         public int PageCount { get; init; }
         public int TotalCount { get; init; }
         public string? Notice { get; set; }
+        public string? SuccessMessage { get; set; }
         public bool HasFilters => FacilityId.HasValue || Date.HasValue;
     }
 }
