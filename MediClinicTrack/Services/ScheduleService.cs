@@ -150,6 +150,7 @@ namespace MediClinicTrack.Services
                         State = CellState.Booked,
                         PatientName = appointment?.Patient?.FullName ?? "Patient details unavailable",
                         AppointmentStatus = appointment?.Status,
+                        // A3 and A4: the appointment id for the Cancel and Reschedule links.
                         AppointmentId = appointment?.Id,
                         // Task A4: same rule as ReschedulingService (Scheduled, not started yet).
                         CanReschedule = appointment is not null &&

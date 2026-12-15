@@ -21,6 +21,11 @@
 {
     <div class="alert alert-success" role="status" id="schedule-status">@Model.StatusMessage</div>
 }
+@* A3: shown after a cancellation *@
+@if (TempData["SuccessMessage"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
 
 <form method="get" asp-controller="Schedule" asp-action="Index" class="schedule-toolbar mb-3">
     <div class="schedule-date">

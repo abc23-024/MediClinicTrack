@@ -128,6 +128,9 @@ builder.Services.AddScoped<MediClinicTrack.Services.FollowUpBookingService>();
 // Task A4: reception moves an appointment to another free slot.
 builder.Services.AddScoped<MediClinicTrack.Services.ReschedulingService>();
 
+// A3: Receptionist appointment cancellation.
+builder.Services.AddScoped<MediClinicTrack.Services.AppointmentCancellationService>();
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();

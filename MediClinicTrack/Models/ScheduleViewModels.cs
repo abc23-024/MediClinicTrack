@@ -10,8 +10,8 @@ namespace MediClinicTrack.Models
         public string? PatientName { get; init; }
         public string? AppointmentStatus { get; init; }
 
-        // Task A4: the booked appointment, and whether reception may move it
-        // (Scheduled and not started yet).
+        // The booked appointment (used by A3 Cancel and A4 Reschedule links), and whether
+        // reception may move it (Task A4: Scheduled and not started yet).
         public int? AppointmentId { get; init; }
         public bool CanReschedule { get; init; }
     }

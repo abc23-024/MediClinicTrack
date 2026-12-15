@@ -1,0 +1,128 @@
+@model MediClinicTrack.Models.CancelAppointmentViewModel
+
+@{
+    ViewData["Title"] = "Cancel Appointment";
+}
+
+<div class="container py-4">
+
+    <h1 class="h3 mb-3">
+        Cancel Appointment
+    </h1>
+
+    <p class="text-muted">
+        Review the appointment details before confirming cancellation.
+    </p>
+
+    <div class="card mb-4">
+
+        <div class="card-body">
+
+            <dl class="row mb-0">
+
+                <dt class="col-sm-4">
+                    Appointment reference
+                </dt>
+
+                <dd class="col-sm-8">
+                    #@Model.Input.AppointmentId
+                </dd>
+
+                <dt class="col-sm-4">
+                    Date
+                </dt>
+
+                <dd class="col-sm-8">
+                    @Model.StartTime.ToString("dd MMM yyyy")
+                </dd>
+
+                <dt class="col-sm-4">
+                    Time
+                </dt>
+
+                <dd class="col-sm-8">
+                    @Model.StartTime.ToString("HH:mm")
+                    -
+                    @Model.EndTime.ToString("HH:mm")
+                </dd>
+
+                <dt class="col-sm-4">
+                    Current status
+                </dt>
+
+                <dd class="col-sm-8">
+                    @MediClinicTrack.Models.AppointmentStatuses.Label(Model.Status)
+                </dd>
+
+            </dl>
+
+        </div>
+
+    </div>
+
+    <div class="alert alert-warning" role="alert">
+
+        Cancelling this appointment will release its slot
+        if it is still available for booking.
+
+        If linked to a patient's appointment request, that request will also be marked Cancelled.
+
+    </div>
+
+    <form asp-controller="AppointmentCancellation"
+          asp-action="Cancel"
+          asp-route-id="@Model.Input.AppointmentId"
+          method="post"
+          asp-antiforgery="true">
+
+        <div asp-validation-summary="ModelOnly"
+             class="text-danger"
+             role="alert">
+        </div>
+
+        <input asp-for="Input.AppointmentId"
+               type="hidden" />
+
+        <div class="mb-3">
+
+            <label asp-for="Input.Reason"
+                   class="form-label">
+            </label>
+
+            <select asp-for="Input.Reason" class="form-select" required aria-describedby="reasonHelp">
+                <option value="">Choose a reason</option>
+                @foreach (var reason in MediClinicTrack.Models.CancellationReasons.All)
+                {
+                    <option value="@reason">@reason</option>
+                }
+            </select>
+            <div id="reasonHelp" class="form-text">Choose an administrative reason from the list.</div>
+
+            <span asp-validation-for="Input.Reason"
+                  class="text-danger">
+            </span>
+
+        </div>
+
+        <button type="submit"
+                class="btn btn-danger">
+
+            Confirm cancellation
+
+        </button>
+
+        <a asp-controller="Schedule"
+           asp-action="Index"
+           class="btn btn-secondary">
+
+            Back to schedule
+
+        </a>
+
+    </form>
+
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -123,6 +123,10 @@ namespace MediClinicTrack.Migrations
                     b.Property<int?>("AppointmentRequestId")
                         .HasColumnType("int");
 
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
