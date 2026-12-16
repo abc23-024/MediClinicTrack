@@ -1,0 +1,110 @@
+@using MediClinicTrack.Models
+@model RescheduleViewModel
+@{
+    ViewData["Title"] = "Reschedule appointment";
+    var currentDay = Model.StartTime.ToString("yyyy-MM-dd");
+}
+
+<div class="dash-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-3">
+    <div>
+        <span class="eyebrow">Front desk · Schedule</span>
+        <h1 class="h2 mb-1">Reschedule appointment</h1>
+        <p class="mb-0">Choose a practitioner and a free time to move this appointment.</p>
+    </div>
+    <a asp-controller="Schedule" asp-action="Index" asp-route-date="@currentDay" class="btn btn-secondary">Back to the schedule</a>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger" role="alert" id="reschedule-error">@Model.ErrorMessage</div>
+}
+
+<section class="dash-panel mb-3" aria-labelledby="current-heading">
+    <h2 id="current-heading" class="h5 mb-3">Current appointment</h2>
+    <dl class="row mb-0">
+        <dt class="col-sm-4">Patient</dt>
+        <dd class="col-sm-8">@Model.PatientName</dd>
+        <dt class="col-sm-4">Practitioner</dt>
+        <dd class="col-sm-8">@Model.CurrentPractitionerName</dd>
+        <dt class="col-sm-4">Facility</dt>
+        <dd class="col-sm-8">@Model.FacilityName</dd>
+        <dt class="col-sm-4">Date and time</dt>
+        <dd class="col-sm-8">
+            <time datetime="@Model.StartTime.ToString("yyyy-MM-ddTHH:mm")">@Model.StartTime.ToString("dddd d MMMM yyyy, HH:mm")–@Model.EndTime.ToString("HH:mm")</time>
+        </dd>
+        <dt class="col-sm-4">Status</dt>
+        <dd class="col-sm-8 mb-0" id="current-status">@Model.StatusLabel</dd>
+    </dl>
+</section>
+
+@if (!Model.CanReschedule)
+{
+    <section class="dash-panel" aria-labelledby="refused-heading">
+        <h2 id="refused-heading" class="h5 mb-2">This appointment can't be moved</h2>
+        <p class="mb-0" role="status" id="reschedule-refused">@Model.RefusedReason</p>
+    </section>
+}
+else
+{
+    <section class="dash-panel mb-3" aria-labelledby="choose-heading">
+        <h2 id="choose-heading" class="h5 mb-3">1. Practitioner and day</h2>
+        @if (Model.Practitioners.Count == 0)
+        {
+            <p class="mb-0">No active practitioners work at @Model.FacilityName, so this appointment can't be moved yet.</p>
+        }
+        else
+        {
+            <form method="get" asp-action="Index" asp-route-id="@Model.AppointmentId" class="triage-filters">
+                <div>
+                    <label for="reschedule-practitioner" class="form-label mb-1">Practitioner</label>
+                    <select id="reschedule-practitioner" name="practitionerId" class="form-select" required>
+                        <option value="">Choose a practitioner</option>
+                        @foreach (var p in Model.Practitioners)
+                        {
+                            <option value="@p.Value" selected="@p.Selected">@p.Text</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label for="reschedule-date" class="form-label mb-1">Day</label>
+                    <input id="reschedule-date" name="date" type="date" class="form-control"
+                           value="@Model.Date.ToString("yyyy-MM-dd")" required />
+                </div>
+                <button type="submit" class="btn btn-primary">Show free times</button>
+            </form>
+        }
+        @if (!string.IsNullOrEmpty(Model.Notice))
+        {
+            <p class="mt-3 mb-0" role="status">@Model.Notice</p>
+        }
+    </section>
+
+    @if (Model.PractitionerId is int practitionerId)
+    {
+        <section class="dash-panel" aria-labelledby="slots-heading">
+            <h2 id="slots-heading" class="h5 mb-1">2. Free times</h2>
+            <p class="mb-3">
+                @Model.PractitionerName on <time datetime="@Model.Date.ToString("yyyy-MM-dd")">@Model.Date.ToString("dddd d MMMM yyyy")</time>.
+                Choosing a time moves the appointment straight away and frees the current time.
+            </p>
+            @if (Model.Slots.Count == 0)
+            {
+                <p class="mb-0" role="status">No free times on this day. Try another day or practitioner.</p>
+            }
+            else
+            {
+                <form method="post" asp-action="Index" asp-route-id="@Model.AppointmentId" id="reschedule-form">
+                    <input type="hidden" name="practitionerId" value="@practitionerId" />
+                    <div class="d-flex flex-wrap gap-2" role="group" aria-label="Free times">
+                        @foreach (var slot in Model.Slots)
+                        {
+                            <button type="submit" name="startTime" value="@slot.Value" class="btn btn-outline-primary">
+                                @slot.StartTime.ToString("HH:mm")–@slot.EndTime.ToString("HH:mm")<span class="visually-hidden"> move to this time</span>
+                            </button>
+                        }
+                    </div>
+                </form>
+            }
+        </section>
+    }
+}

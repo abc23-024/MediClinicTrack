@@ -82,6 +82,8 @@ public class AuditService
         AuditAction.AppointmentCancelled => "Appointment cancelled",
         AuditAction.FollowUpBooked => "Follow-up booked",
         AuditAction.ConfirmViewed => "Confirm page viewed",
+        AuditAction.AppointmentRescheduled => "Appointment rescheduled",
+        AuditAction.RescheduleViewed => "Reschedule page viewed",
         _ => action.ToString()
     };
 }
