@@ -94,6 +94,7 @@ builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, BcryptPasswordHashe
 builder.Services.AddScoped<MediClinicTrack.Services.AdminDashboardService>();
 builder.Services.AddScoped<MediClinicTrack.Services.StaffDashboardService>();
 builder.Services.AddScoped<MediClinicTrack.Services.ManagerReportService>();
+builder.Services.AddScoped<MediClinicTrack.Services.ManagerReportPageService>();
 builder.Services.AddScoped<MediClinicTrack.Services.PatientRegistrationService>();
 builder.Services.AddScoped<MediClinicTrack.Services.StaffAccountService>();
 builder.Services.AddScoped<MediClinicTrack.Services.AuditService>();
@@ -125,6 +126,8 @@ builder.Services.AddScoped<MediClinicTrack.Services.ClinicianDayService>();
 // Tasks C1-C3: follow-ups.
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpService>();
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpBookingService>();
+// Task A4: reception moves an appointment to another free slot.
+builder.Services.AddScoped<MediClinicTrack.Services.ReschedulingService>();
 // Reception: find a patient (phone or walk-in) before booking for them.
 builder.Services.AddScoped<MediClinicTrack.Services.PatientSearchService>();
 

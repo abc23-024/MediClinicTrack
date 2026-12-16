@@ -11,6 +11,86 @@
     <p class="mb-0">Registrations and staffing across the clinic network. Totals only: no individual patient details are shown here.</p>
 </div>
 
+@* Task D2: appointment report for one facility and clinic date range. A GET form,
+   so the filtered page can be bookmarked. Totals only: no per-patient rows. *@
+<section aria-labelledby="report-heading" class="dash-panel mb-4" id="report">
+    <span class="eyebrow">Attendance</span>
+    <h2 id="report-heading" class="h5 mb-3">Appointments, requests and follow-ups</h2>
+
+    @if (Model.Report.Facilities.Count == 0)
+    {
+        <p class="mb-0" id="report-no-facilities">There are no facilities yet. Add one under Facilities to see its report.</p>
+    }
+    else
+    {
+        var r = Model.Report;
+        <form method="get" asp-controller="Manager" asp-action="Index" class="report-filters" novalidate>
+            <div class="report-field">
+                <label for="report-facility" class="form-label mb-1">Facility</label>
+                <select id="report-facility" name="facilityId" class="form-select">
+                    @foreach (var f in r.Facilities)
+                    {
+                        <option value="@f.Value" selected="@f.Selected">@f.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="report-field">
+                <label for="report-from" class="form-label mb-1">From (clinic date)</label>
+                <input id="report-from" name="from" type="date" class="form-control @(r.FromError is null ? "" : "is-invalid")"
+                       value="@r.FromText" aria-invalid="@(r.FromError is null ? "false" : "true")"
+                       aria-describedby="@(r.FromError is null ? null : "report-from-error")" />
+                @if (r.FromError is not null)
+                {
+                    <p id="report-from-error" class="report-error">Error: @r.FromError</p>
+                }
+            </div>
+            <div class="report-field">
+                <label for="report-to" class="form-label mb-1">To (clinic date)</label>
+                <input id="report-to" name="to" type="date" class="form-control @(r.ToError is null ? "" : "is-invalid")"
+                       value="@r.ToText" aria-invalid="@(r.ToError is null ? "false" : "true")"
+                       aria-describedby="@(r.ToError is null ? null : "report-to-error")" />
+                @if (r.ToError is not null)
+                {
+                    <p id="report-to-error" class="report-error">Error: @r.ToError</p>
+                }
+            </div>
+            <button type="submit" class="btn btn-primary">Show report</button>
+        </form>
+
+        @if (r.Notice is not null)
+        {
+            <p class="report-notice" role="status" id="report-notice">Note: @r.Notice</p>
+        }
+
+        @if (r.Tiles is null)
+        {
+            <p class="mt-3 mb-0" id="report-refused">Correct the dates above to see the report.</p>
+        }
+        else
+        {
+            <h3 class="h6 mt-3 mb-3" id="report-range">@r.Heading</h3>
+            @if (r.IsEmpty)
+            {
+                <p id="report-empty">No appointments, pending requests or open follow-ups for this facility in these dates.</p>
+            }
+            <ul class="row g-3 list-unstyled mb-0" aria-labelledby="report-range">
+                @foreach (var t in r.Tiles)
+                {
+                    <li class="col-12 col-sm-6 col-xl-4">
+                        <div class="stat-tile">
+                            <div>
+                                <p class="stat-label">@t.Label</p>
+                                <p class="stat-value report-value" id="@t.Id">@t.Value</p>
+                                <p class="stat-note">@t.Note</p>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</section>
+
 <section aria-labelledby="summary-heading" class="mb-4">
     <span class="eyebrow">Metrics snapshot</span>
     <h2 id="summary-heading" class="h5 mb-3">Summary</h2>
@@ -71,14 +151,6 @@
                 }
                 <li><span class="fw-semibold">Total</span> <strong>@totalStaff</strong></li>
             </ul>
-        </div>
-    </section>
-
-    <section class="col-12" aria-labelledby="appt-heading">
-        <div class="dash-panel">
-            <span class="eyebrow">Attendance</span>
-            <h2 id="appt-heading" class="h5 mb-3">Appointments, attendance and no-shows</h2>
-            <partial name="_NotBuilt" model="@(new NotBuiltPanel("Appointment figures", "Booked, attended, missed and no-show rates per clinic need an appointments table, which the team hasn't agreed yet."))" />
         </div>
     </section>
 </div>

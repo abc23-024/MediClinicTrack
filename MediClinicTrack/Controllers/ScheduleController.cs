@@ -20,12 +20,17 @@ public class ScheduleController : Controller
         _audit = audit;
     }
 
+    // Task A4: shown once after an appointment was moved. Holds no patient name.
+    [TempData(Key = "ScheduleMessage")]
+    public string? StatusMessage { get; set; }
+
     // GET /Reception/Schedule?date=2026-12-07
     [HttpGet("")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Index(string? date)
     {
         var board = await _schedule.GetBoardAsync(_schedule.ParseDateOrToday(date));
+        board.StatusMessage = StatusMessage;
 
         // The schedule shows patient names, so each page load is recorded once.
         // The summary holds only the date: no names, ID numbers or phone numbers.

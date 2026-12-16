@@ -39,9 +39,9 @@ public class TriageController : Controller
         if (!string.IsNullOrWhiteSpace(date) && parsed is null)
             model.Notice = "That date was not understood, so the date filter was ignored.";
 
-        // The success message from a confirmation reuses the list's existing notice line.
-        if (!string.IsNullOrEmpty(StatusMessage))
-            model.Notice = model.Notice is null ? StatusMessage : StatusMessage + " " + model.Notice;
+       // The success message from a confirmation or decline has its own field, separate from Notice.
+       if (!string.IsNullOrEmpty(StatusMessage))
+          model.SuccessMessage = StatusMessage;
 
         // The list shows patient names, so each page load is recorded once. The summary
         // holds only the filters: no names, reasons or reference numbers.
