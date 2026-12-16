@@ -27,4 +27,17 @@ public class ManagerController : Controller
         model.Report = await _reports.GetAsync(facilityId, from, to, cancellationToken);
         return View(model);
     }
+
+    // GET /Manager/FollowUps?facilityId=1&from=2026-12-01&to=2026-12-31
+    public async Task<IActionResult> FollowUps(int? facilityId, string? from, string? to,
+        [FromServices] FollowUpReportService followUps, CancellationToken cancellationToken)
+    {
+        // Same filters and date checks as the dashboard report.
+        var filters = await _reports.GetAsync(facilityId, from, to, cancellationToken);
+        IReadOnlyList<FollowUpReportRow> rows = [];
+        if (filters.FacilityId is int id && filters.FromError is null && filters.ToError is null)
+            rows = await followUps.GetAsync(id, FollowUpReportService.ParseBoxDate(filters.FromText),
+                FollowUpReportService.ParseBoxDate(filters.ToText), cancellationToken);
+        return View(new FollowUpReportViewModel(filters, rows));
+    }
 }

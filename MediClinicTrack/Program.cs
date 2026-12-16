@@ -95,6 +95,7 @@ builder.Services.AddScoped<MediClinicTrack.Services.AdminDashboardService>();
 builder.Services.AddScoped<MediClinicTrack.Services.StaffDashboardService>();
 builder.Services.AddScoped<MediClinicTrack.Services.ManagerReportService>();
 builder.Services.AddScoped<MediClinicTrack.Services.ManagerReportPageService>();
+builder.Services.AddScoped<MediClinicTrack.Services.FollowUpReportService>();
 builder.Services.AddScoped<MediClinicTrack.Services.PatientRegistrationService>();
 builder.Services.AddScoped<MediClinicTrack.Services.StaffAccountService>();
 builder.Services.AddScoped<MediClinicTrack.Services.AuditService>();

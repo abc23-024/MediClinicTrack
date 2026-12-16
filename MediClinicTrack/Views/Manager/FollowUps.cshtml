@@ -1,0 +1,71 @@
+@model MediClinicTrack.Services.FollowUpReportViewModel
+@{
+    ViewData["Title"] = "Follow-up performance";
+    var filters = Model.Filters;
+}
+
+<h1>Follow-up performance</h1>
+<p><a asp-action="Index">Back to dashboard</a></p>
+
+<form method="get" class="row g-3 mb-3">
+    <div class="col-md-4">
+        <label for="facility" class="form-label">Facility</label>
+        <select id="facility" name="facilityId" class="form-select" asp-items="filters.Facilities"></select>
+    </div>
+    <div class="col-md-3">
+        <label for="from" class="form-label">Due from</label>
+        <input id="from" type="date" name="from" value="@filters.FromText" class="form-control" />
+        <span class="text-danger">@filters.FromError</span>
+    </div>
+    <div class="col-md-3">
+        <label for="to" class="form-label">Due to</label>
+        <input id="to" type="date" name="to" value="@filters.ToText" class="form-control" />
+        <span class="text-danger">@filters.ToError</span>
+    </div>
+    <div class="col-md-2 align-self-end">
+        <button type="submit" class="btn btn-primary">Show</button>
+    </div>
+</form>
+
+@if (filters.Notice is not null)
+{
+    <p class="alert alert-info">@filters.Notice</p>
+}
+
+@if (filters.FromError is null && filters.ToError is null)
+{
+    if (Model.Rows.Count == 0)
+    {
+        <p>No practitioners at this facility.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Practitioner</th>
+                        <th scope="col">Requested</th>
+                        <th scope="col">Open</th>
+                        <th scope="col">Booked</th>
+                        <th scope="col">Closed</th>
+                        <th scope="col">Overdue</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <th scope="row">@row.Practitioner</th>
+                            <td>@row.Requested</td>
+                            <td>@row.Open</td>
+                            <td>@row.Booked</td>
+                            <td>@row.Closed</td>
+                            <td>@row.Overdue</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
