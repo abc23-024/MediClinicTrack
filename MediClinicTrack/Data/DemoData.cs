@@ -9,6 +9,8 @@ namespace MediClinicTrack.Data;
 // Runs only when SeedDemo:Password is set in user secrets. Every row is found again by a
 // stable key (an MCT-DEMO- request reference, a demo e-mail, or the rule in
 // CancelledAsync), so starting the app again on any day never adds copies.
+// The exception is the optional review records (SeedDemo:ReviewRecords = true), which are
+// added once per day and dated the day before.
 public static class DemoData
 {
     private const string Prefix = "MCT-DEMO-";
@@ -80,6 +82,31 @@ public static class DemoData
 
         if (attended is not null)
             await FollowUpAsync(db, clock, attended, clinician, today);
+
+        // Review demo: records dated the day before. Off unless switched on in user secrets.
+        if (configuration["SeedDemo:ReviewRecords"] == "true")
+        {
+            var stamp = yesterday.ToString("MMdd");
+            var done = await BookAsync(context, one, $"Y{stamp}-1", AppointmentStatuses.Completed,
+                Past(yesterday, new TimeSpan(13, 0, 0)), _ => false);
+            await BookAsync(context, two, $"Y{stamp}-2", AppointmentStatuses.Missed,
+                Past(yesterday, new TimeSpan(14, 0, 0)), _ => false);
+            await BookAsync(context, one, $"Y{stamp}-3", AppointmentStatuses.Scheduled,
+                Past(yesterday, new TimeSpan(15, 0, 0)), _ => false);
+
+            if (done is not null && !await db.FollowUps.AnyAsync(f => f.AppointmentId == done.Id))
+            {
+                db.FollowUps.Add(new FollowUp
+                {
+                    AppointmentId = done.Id,
+                    DueBy = yesterday,
+                    Status = FollowUpStatuses.Open,
+                    CreatedAt = clock.GetUtcNow(),
+                    CreatedByUserId = clinician.Id
+                });
+                await db.SaveChangesAsync();
+            }
+        }
 
         var target = DateOnly.FromDateTime(Weekday(today.AddDays(7).ToDateTime(TimeOnly.MinValue)));
 
