@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Security.Claims;
+using MediClinicTrack.Models;
 using MediClinicTrack.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,11 +14,19 @@ public class ManagerController : Controller
 {
     private readonly StaffDashboardService _dashboards;
     private readonly ManagerReportPageService _reports;
+    private readonly ManagerReportDetailsService _details;
+    private readonly AuditService _audit;
 
-    public ManagerController(StaffDashboardService dashboards, ManagerReportPageService reports)
+    public ManagerController(
+        StaffDashboardService dashboards,
+        ManagerReportPageService reports,
+        ManagerReportDetailsService details,
+        AuditService audit)
     {
         _dashboards = dashboards;
         _reports = reports;
+        _details = details;
+        _audit = audit;
     }
 
     // GET /Manager?facilityId=1&from=2026-11-15&to=2026-12-15
@@ -27,4 +38,39 @@ public class ManagerController : Controller
         model.Report = await _reports.GetAsync(facilityId, from, to, cancellationToken);
         return View(model);
     }
+
+    // GET /Manager/ReportDetails?facilityId=1&from=2026-11-15&to=2026-12-15&reportType=attended&page=1
+    // D3: the list behind a dashboard tile. It shows patient names, so each page load is
+    // audited once. The summary holds only the list and the filters, never a name or reason.
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ReportDetails(
+        int? facilityId, string? from, string? to, string? reportType, int page = 1,
+        CancellationToken cancellationToken = default)
+    {
+        if (facilityId is not int facility || !TryDate(from, out var fromDate)
+            || !TryDate(to, out var toDate) || toDate < fromDate)
+        {
+            return View(new ReportDetailsViewModel
+            {
+                Error = "The facility or dates in this link are not valid. Go back to the dashboard and choose them again."
+            });
+        }
+
+        var model = await _details.GetAsync(reportType, facility, fromDate, toDate, page, cancellationToken);
+        if (model is null)
+            return NotFound();
+
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (actorId is not null)
+        {
+            await _audit.RecordAsync(actorId, AuditAction.ManagerReportViewed, null,
+                $"Viewed manager report list '{reportType}' for facility {facility}, {fromDate:yyyy-MM-dd} to {toDate:yyyy-MM-dd}");
+        }
+
+        return View(model);
+    }
+
+    private static bool TryDate(string? text, out DateOnly date) =>
+        DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 }
