@@ -15,7 +15,8 @@ public sealed class ManagerReportDetailsService(ApplicationDbContext db, ClinicT
     public const int PageSize = 25;
 
     // Set to false to hide patient names from these lists (the column then reads "Not shown").
-    public static readonly bool ShowPatientNames = true;
+    // Hidden until the Product Owner confirms Managers may see patient names (brief: "limited management information").
+    public static readonly bool ShowPatientNames = false;
 
     private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
