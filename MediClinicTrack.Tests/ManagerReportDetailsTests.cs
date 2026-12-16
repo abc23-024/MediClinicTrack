@@ -2,6 +2,7 @@ using MediClinicTrack.Data;
 using MediClinicTrack.Models;
 using MediClinicTrack.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 namespace MediClinicTrack.Tests;
 
 public class ManagerReportDetailsTests
@@ -20,29 +21,67 @@ public class ManagerReportDetailsTests
 
     [Fact]
     public async Task EveryTileMatchesItsList()
+{
+    await using var db = CreateContext();
+    await SeedReportDataAsync(db);
+    await AssertEveryTileMatchesItsListAsync(db);
+}
+
+private static async Task AssertEveryTileMatchesItsListAsync(ApplicationDbContext db)
+{
+    var report = await new ManagerReportService(db, Clock()).GetAsync(1, StartDate, EndDate);
+    var details = Details(db);
+
+    async Task AssertTotalAsync(string reportType, int expected)
     {
-        await using var db = CreateContext();
-        await SeedReportDataAsync(db);
-        var report = await new ManagerReportService(db, Clock()).GetAsync(1, StartDate, EndDate);
-        var details = Details(db);
+        var model = await details.GetAsync(reportType, 1, StartDate, EndDate, 1);
+        Assert.NotNull(model);
+        Assert.Equal(expected, model!.Total);
+        Assert.Equal(expected, model.Rows.Count);
+    }
 
-        async Task AssertTotalAsync(string reportType, int expected)
+    await AssertTotalAsync(ManagerReportTypes.Appointments, report.Appointments);
+    await AssertTotalAsync(ManagerReportTypes.Attended, report.Attended);
+    await AssertTotalAsync(ManagerReportTypes.DidNotAttend, report.DidNotAttend);
+    await AssertTotalAsync(ManagerReportTypes.Cancelled, report.Cancelled);
+    await AssertTotalAsync(ManagerReportTypes.NoShowRate, report.Attended + report.DidNotAttend);
+    await AssertTotalAsync(ManagerReportTypes.PendingRequests, report.PendingRequests);
+    await AssertTotalAsync(ManagerReportTypes.OldestWait, report.PendingRequests);
+    await AssertTotalAsync(ManagerReportTypes.OpenFollowUps, report.OpenFollowUps);
+    await AssertTotalAsync(ManagerReportTypes.OverdueFollowUps, report.OverdueFollowUps);
+}
+
+    [MySqlFact]
+    public async Task ListsMatchTilesAndHidePrivateTextOnMySql()
+    {
+        var server = Environment.GetEnvironmentVariable(MySqlFactAttribute.EnvironmentVariable)!;
+        var connection = $"{server.TrimEnd(';')};Database=mct_test_{Guid.NewGuid():N}";
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDefaultIdentity<ApplicationUser>().AddEntityFrameworkStores<ApplicationDbContext>();
+        services.AddDbContext<ApplicationDbContext>(options =>
+            options.UseMySql(connection, ServerVersion.AutoDetect(connection)));
+        using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        try
         {
-            var model = await details.GetAsync(reportType, 1, StartDate, EndDate, 1);
-            Assert.NotNull(model);
-            Assert.Equal(expected, model!.Total);
-            Assert.Equal(expected, model.Rows.Count);
-        }
+            await db.Database.MigrateAsync();
+            await SeedReportDataAsync(db);
+            await AssertEveryTileMatchesItsListAsync(db);
 
-        await AssertTotalAsync(ManagerReportTypes.Appointments, report.Appointments);
-        await AssertTotalAsync(ManagerReportTypes.Attended, report.Attended);
-        await AssertTotalAsync(ManagerReportTypes.DidNotAttend, report.DidNotAttend);
-        await AssertTotalAsync(ManagerReportTypes.Cancelled, report.Cancelled);
-        await AssertTotalAsync(ManagerReportTypes.NoShowRate, report.Attended + report.DidNotAttend);
-        await AssertTotalAsync(ManagerReportTypes.PendingRequests, report.PendingRequests);
-        await AssertTotalAsync(ManagerReportTypes.OldestWait, report.PendingRequests);
-        await AssertTotalAsync(ManagerReportTypes.OpenFollowUps, report.OpenFollowUps);
-        await AssertTotalAsync(ManagerReportTypes.OverdueFollowUps, report.OverdueFollowUps);
+            foreach (var reportType in AllTypes)
+            {
+                var model = await Details(db).GetAsync(reportType, 1, StartDate, EndDate, 1);
+                Assert.NotNull(model);
+                foreach (var cell in model!.Rows.SelectMany(row => row))
+                    Assert.DoesNotContain("PRIVATE", cell);
+            }
+        }
+        finally
+        {
+            await db.Database.EnsureDeletedAsync();
+        }
     }
 
     [Fact]
