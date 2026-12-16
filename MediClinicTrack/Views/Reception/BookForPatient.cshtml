@@ -1,0 +1,73 @@
+@model BookForPatientViewModel
+@using MediClinicTrack.Services
+@{
+    ViewData["Title"] = "Book an appointment for a patient";
+}
+
+<div class="dash-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3">
+    <div>
+        <span class="eyebrow">Front desk · Phone and walk-in</span>
+        <h1 class="h2 mb-1">Book an appointment</h1>
+        <p class="mb-0">Next you choose a practitioner and a free time.</p>
+    </div>
+    <a asp-action="Patients" class="btn btn-secondary">Back to find a patient</a>
+</div>
+
+<section class="dash-panel mb-3" aria-labelledby="patient-heading">
+    <h2 id="patient-heading" class="h5 mb-3">Patient</h2>
+    <dl class="row mb-0">
+        <dt class="col-sm-4">Name</dt>
+        <dd class="col-sm-8">@Model.Patient.FullName</dd>
+        <dt class="col-sm-4">Date of birth</dt>
+        <dd class="col-sm-8 mb-0"><time datetime="@Model.Patient.DateOfBirth.ToString("yyyy-MM-dd")">@Model.Patient.DateOfBirth.ToString("d MMMM yyyy")</time></dd>
+    </dl>
+</section>
+
+@if (!Model.Patient.IsActive)
+{
+    <div class="alert alert-danger" role="alert" id="patient-deactivated">@AppointmentRequestService.DeactivatedPatientMessage</div>
+}
+else
+{
+    <form asp-action="BookForPatient" asp-route-patientId="@Model.Patient.PatientId" method="post"
+          class="dash-panel form-panel" novalidate aria-labelledby="form-heading">
+        <h2 id="form-heading" class="h5 mb-3">The request</h2>
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <label asp-for="Input.FacilityId" class="form-label"></label>
+                <select asp-for="Input.FacilityId" asp-items="Model.Input.Facilities" class="form-select"
+                        aria-describedby="Input_FacilityId-error">
+                    <option value="">Select a facility</option>
+                </select>
+                <span asp-validation-for="Input.FacilityId" id="Input_FacilityId-error" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12 col-md-6">
+                <label asp-for="Input.TargetDate" class="form-label"></label>
+                <input asp-for="Input.TargetDate" class="form-control"
+                       min="@Model.Input.EarliestDate.ToString("yyyy-MM-dd")"
+                       max="@Model.Input.LatestDate.ToString("yyyy-MM-dd")"
+                       aria-describedby="Input_TargetDate-help Input_TargetDate-error" />
+                <div id="Input_TargetDate-help" class="form-text">
+                    From today up to @Model.Input.LatestDate.ToString("dd MMM yyyy").
+                </div>
+                <span asp-validation-for="Input.TargetDate" id="Input_TargetDate-error" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Input.Reason" class="form-label"></label>
+                <textarea asp-for="Input.Reason" class="form-control" rows="4" maxlength="500"
+                          aria-describedby="Input_Reason-help Input_Reason-error"></textarea>
+                <div id="Input_Reason-help" class="form-text">In the patient's words, up to 500 characters.</div>
+                <span asp-validation-for="Input.Reason" id="Input_Reason-error" class="text-danger small"></span>
+            </div>
+
+            <div class="col-12 d-flex flex-column flex-sm-row gap-2">
+                <button type="submit" class="btn btn-primary">Continue to choose a time</button>
+                <a asp-action="Patients" class="btn btn-outline-primary">Cancel</a>
+            </div>
+        </div>
+    </form>
+}

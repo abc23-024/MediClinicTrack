@@ -42,6 +42,109 @@ public class AppointmentRequestService
     public async Task<AppointmentRequestResult> SubmitAsync(string userId, AppointmentRequestInput input)
     {
         var result = new AppointmentRequestResult();
+        await CheckInputAsync(input, result);
+
+        // Ownership comes from the signed-in account, never from the form.
+        var patient = await _db.Patients.FirstOrDefaultAsync(p => p.ApplicationUserId == userId);
+        if (patient is null)
+            result.AddError(string.Empty,
+                "We could not find a patient record for your account, so the request was not sent. Please contact your clinic's reception.");
+
+        if (!result.Succeeded)
+            return result;
+
+        var request = await NewRequestAsync(patient!.Id, input);
+        await _db.SaveChangesAsync();
+
+        result.TrackingReference = request.TrackingReference;
+        result.RequestId = request.Id;
+        return result;
+    }
+
+    // ---------------- Reception books for a patient (phone or walk-in) ----------------
+
+    public const string DeactivatedPatientMessage =
+        "This patient's account is deactivated, so an appointment request can't be made for them. " +
+        "An Admin can reactivate the account first.";
+
+    // Who the receptionist is booking for. Null when there is no such patient (404).
+    public async Task<DeskPatientSummary?> FindPatientForDeskAsync(int patientId) =>
+        await _db.Patients
+            .AsNoTracking()
+            .Where(p => p.Id == patientId)
+            .Select(p => new DeskPatientSummary(p.Id, p.FullName, p.DateOfBirth, p.ApplicationUser.IsActive))
+            .FirstOrDefaultAsync();
+
+    // The receptionist opens the book-for-patient form. Same lookup as above, plus one audit row
+    // (also for a deactivated patient: the page still shows their name). Ids only in the summary,
+    // never the name, date of birth or ID number. Null (and no row) when there is no such patient.
+    public async Task<DeskPatientSummary?> OpenFormForPatientAsync(int patientId, string actorUserId)
+    {
+        var found = await _db.Patients
+            .AsNoTracking()
+            .Where(p => p.Id == patientId)
+            .Select(p => new
+            {
+                Summary = new DeskPatientSummary(p.Id, p.FullName, p.DateOfBirth, p.ApplicationUser.IsActive),
+                p.ApplicationUserId
+            })
+            .FirstOrDefaultAsync();
+        if (found is null) return null;
+
+        await _audit.RecordAsync(actorUserId, AuditAction.BookForPatientViewed, found.ApplicationUserId,
+            $"Patient {patientId} request form opened");
+        return found.Summary;
+    }
+
+    // Same rules, same tracking reference and same encrypted reason as the patient's own
+    // request (SubmitAsync). The only differences: the patient comes from the page, not the
+    // signed-in account, and an audit row records which receptionist made it.
+    public async Task<AppointmentRequestResult> SubmitForPatientAsync(int patientId, AppointmentRequestInput input, string actorUserId)
+    {
+        var result = new AppointmentRequestResult();
+
+        var patient = await _db.Patients
+            .Where(p => p.Id == patientId)
+            .Select(p => new { p.Id, p.ApplicationUserId, p.ApplicationUser.IsActive })
+            .FirstOrDefaultAsync();
+        if (patient is null)
+        {
+            result.PatientNotFound = true;
+            return result;
+        }
+        if (!patient.IsActive)
+        {
+            result.AddError(string.Empty, DeactivatedPatientMessage);
+            return result;
+        }
+
+        await CheckInputAsync(input, result);
+        if (!result.Succeeded)
+            return result;
+
+        // The request and its audit row are saved together on MySQL (the in-memory test
+        // database has no transactions).
+        await using var tx = _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync() : null;
+
+        var request = await NewRequestAsync(patient.Id, input);
+        await _db.SaveChangesAsync();
+
+        // The tracking reference only: never the reason for visit or the patient's name.
+        await _audit.RecordAsync(actorUserId, AuditAction.RequestCreatedForPatient, patient.ApplicationUserId,
+            $"Created request {request.TrackingReference}");
+
+        if (tx is not null) await tx.CommitAsync();
+
+        result.TrackingReference = request.TrackingReference;
+        result.RequestId = request.Id;
+        return result;
+    }
+
+    // ---------------- Shared by both paths ----------------
+
+    // The date and facility rules. The [Required]/[StringLength] rules are on AppointmentRequestInput.
+    private async Task CheckInputAsync(AppointmentRequestInput input, AppointmentRequestResult result)
+    {
         var today = Today;
 
         if (input.TargetDate is { } date)
@@ -56,31 +159,24 @@ public class AppointmentRequestService
         if (input.FacilityId is { } facilityId &&
             !await _db.Facilities.AnyAsync(f => f.Id == facilityId && f.IsActive))
             result.AddError(nameof(input.FacilityId), "Please choose a facility from the list.");
+    }
 
-        // Ownership comes from the signed-in account, never from the form.
-        var patient = await _db.Patients.FirstOrDefaultAsync(p => p.ApplicationUserId == userId);
-        if (patient is null)
-            result.AddError(string.Empty,
-                "We could not find a patient record for your account, so the request was not sent. Please contact your clinic's reception.");
-
-        if (!result.Succeeded)
-            return result;
-
+    // A new Pending request, added but not saved yet. Reason goes through the entity property,
+    // so the ProtectedTextConverter encrypts it exactly as for every other request.
+    private async Task<AppointmentRequest> NewRequestAsync(int patientId, AppointmentRequestInput input)
+    {
         var request = new AppointmentRequest
         {
-            TrackingReference = await NewReferenceAsync(today),
+            TrackingReference = await NewReferenceAsync(Today),
             Status = AppointmentRequestStatuses.Pending,
             FacilityId = input.FacilityId!.Value,
             TargetDate = input.TargetDate!.Value,
             Reason = input.Reason.Trim(),
-            PatientId = patient!.Id,
+            PatientId = patientId,
             CreatedAt = _clinicTime.GetUtcNow()
         };
         _db.AppointmentRequests.Add(request);
-        await _db.SaveChangesAsync();
-
-        result.TrackingReference = request.TrackingReference;
-        return result;
+        return request;
     }
 
     // The signed-in patient's requests, newest first.
@@ -187,6 +283,10 @@ public class AppointmentRequestResult
 
     // Set when the request was saved.
     public string? TrackingReference { get; set; }
+    public int? RequestId { get; set; }
+
+    // Reception path only: the patient id on the page does not exist (the page shows 404).
+    public bool PatientNotFound { get; set; }
     public IReadOnlyList<(string Field, string Message)> Errors => _errors;
 
     public void AddError(string field, string message) => _errors.Add((field, message));

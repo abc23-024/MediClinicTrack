@@ -31,6 +31,7 @@ public static class WorkspaceNav
         "Receptionist" => new NavItem[]
         {
             new("Dashboard", "Reception", "Index", "grid"),
+            new("Find patient", "Reception", "Patients", "users"),
             new("Daily schedule", "Schedule", "Index", "calendar"),
             new("Appointment requests", "Triage", "Index", "activity"),
             new("Follow-ups", "FollowUps", "Index", "clock"),

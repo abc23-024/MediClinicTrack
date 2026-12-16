@@ -128,6 +128,8 @@ builder.Services.AddScoped<MediClinicTrack.Services.FollowUpService>();
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpBookingService>();
 // Task A4: reception moves an appointment to another free slot.
 builder.Services.AddScoped<MediClinicTrack.Services.ReschedulingService>();
+// Reception: find a patient (phone or walk-in) before booking for them.
+builder.Services.AddScoped<MediClinicTrack.Services.PatientSearchService>();
 
 // A3: Receptionist appointment cancellation.
 builder.Services.AddScoped<MediClinicTrack.Services.AppointmentCancellationService>();
