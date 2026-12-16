@@ -40,6 +40,13 @@ public class ReschedulingMySqlTests : IAsyncLifetime
         public override DateTimeOffset GetUtcNow() => utcNow;
     }
 
+    // A clock a test can move forward (e.g. from inside the race hook).
+    private sealed class MovableTime(DateTimeOffset utcNow) : TimeProvider
+    {
+        public DateTimeOffset UtcNow { get; set; } = utcNow;
+        public override DateTimeOffset GetUtcNow() => UtcNow;
+    }
+
     // Runs once, just before the first save that adds or changes an entity of type T:
     // "the other receptionist clicked a moment earlier", made deterministic.
     private sealed class BeforeFirstSaveOf<T>(Func<Task> action) : SaveChangesInterceptor
@@ -77,9 +84,9 @@ public class ReschedulingMySqlTests : IAsyncLifetime
             .AddInterceptors(interceptors)
             .Options);
 
-    private static ReschedulingService NewService(ApplicationDbContext db)
+    private static ReschedulingService NewService(ApplicationDbContext db, TimeProvider? time = null)
     {
-        var clock = new ClinicTime(new FixedTime(LastWeek));
+        var clock = new ClinicTime(time ?? new FixedTime(LastWeek));
         var slots = new SlotService(db, NullLogger<SlotService>.Instance, clock);
         var booking = new BookingService(db, slots, clock, NullLogger<BookingService>.Instance);
         return new ReschedulingService(db, slots, booking, new AuditService(db), clock);
@@ -233,6 +240,36 @@ public class ReschedulingMySqlTests : IAsyncLifetime
         await using var check = NewContext();
         var appointments = await check.Appointments.AsNoTracking().OrderBy(a => a.Id).ToListAsync();
         Assert.Equal(new[] { OriginalId, AttendedId }, appointments.Select(a => a.Id));   // no new appointment
+        var original = appointments.Single(a => a.Id == OriginalId);
+        Assert.Equal(AppointmentStatuses.Scheduled, original.Status);
+        Assert.Equal(RequestId, original.AppointmentRequestId);
+        Assert.Equal(OriginalId, (await check.FollowUps.AsNoTracking().SingleAsync()).BookedAppointmentId);
+        Assert.Empty(await check.AuditEntries.Where(a => a.Action == AuditAction.AppointmentRescheduled).ToListAsync());
+    }
+
+    // The checks pass at 07:59 clinic time; the clock reaches 08:00 (the original's start) while
+    // our new appointment is being saved, i.e. between the check and the conditional release.
+    // The release requires StartTime > now, matches no row, and the whole transaction rolls back:
+    // no new appointment exists, the original and both links are unchanged, no audit row.
+    [MySqlFact]
+    public async Task ClockPassesStartBeforeRelease_RollsBack_NoNewAppointment()
+    {
+        // Clinic time is UTC+2: clinic 07:59 on Monday is 05:59 UTC.
+        var clock = new MovableTime(new DateTimeOffset(At(5, 59), TimeSpan.Zero));
+        await using var db = NewContext(new BeforeFirstSaveOf<Appointment>(() =>
+        {
+            clock.UtcNow = new DateTimeOffset(At(6, 0), TimeSpan.Zero);   // clinic 08:00
+            return Task.CompletedTask;
+        }));
+
+        var outcome = await NewService(db, clock).RescheduleAsync(OriginalId, 1, Slot(9, 0), "test-reception-a");
+
+        Assert.Equal(RescheduleOutcomeKind.Refused, outcome.Kind);
+        Assert.Contains("already started", outcome.Message);
+
+        await using var check = NewContext();
+        var appointments = await check.Appointments.AsNoTracking().OrderBy(a => a.Id).ToListAsync();
+        Assert.Equal(new[] { OriginalId, AttendedId }, appointments.Select(a => a.Id));   // rolled back, not cancelled
         var original = appointments.Single(a => a.Id == OriginalId);
         Assert.Equal(AppointmentStatuses.Scheduled, original.Status);
         Assert.Equal(RequestId, original.AppointmentRequestId);

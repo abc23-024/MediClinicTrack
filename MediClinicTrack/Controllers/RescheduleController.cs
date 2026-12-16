@@ -26,7 +26,8 @@ public class RescheduleController : Controller
     [HttpGet("")]
     public async Task<IActionResult> Index(int id, int? practitionerId, string? date)
     {
-        var model = await _rescheduling.GetPageAsync(id, practitionerId, date);
+        // Writes one RescheduleViewed audit row when the page is shown (none for a 404).
+        var model = await _rescheduling.OpenPageAsync(id, practitionerId, date, UserId);
         return model is null ? NotFound() : View(model);
     }
 
@@ -47,8 +48,9 @@ public class RescheduleController : Controller
         }
 
         // Not moved: show the page again with fresh free times for the same practitioner and day.
+        // Showing it again shows the patient's details again, so it is audited like the GET.
         var day = ConfirmationService.ParseSlot(startTime)?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        var model = await _rescheduling.GetPageAsync(id, practitionerId, day);
+        var model = await _rescheduling.OpenPageAsync(id, practitionerId, day, UserId);
         if (model is null) return NotFound();
         model.ErrorMessage = outcome.Message;
         return View(model);

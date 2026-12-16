@@ -89,6 +89,100 @@ public class ReschedulingTests : IClassFixture<TestAppFactory>
             (await client.PostAsync(Page(999999), Form(s.PractitionerId, Slot(8, 0), token))).StatusCode);
     }
 
+    // ================= Audit of viewing the page (review fix) =================
+
+    [Fact]
+    public async Task Get_WritesOneViewRow_TargetingThePatient_IdsOnly()
+    {
+        var s = Scenario();
+        var patient = await AddPatientAsync();
+        const string reason = "Synthetic reason that must stay private";
+        var requestId = AddConfirmedRequest(patient.Id, s.FacilityId, reason);
+        var id = AddAppointment(patient.Id, s.PractitionerId, At(9, 0), requestId: requestId);
+        var (client, userId) = await ReceptionistAsync();
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(Page(id))).StatusCode);
+
+        var row = Assert.Single(ViewRows(patient.UserId));
+        Assert.Equal(userId, row.ActorUserId);
+        Assert.Equal($"Appointment {id} reschedule page opened", row.Summary);
+        Assert.DoesNotContain(patient.Name, row.Summary);
+        Assert.DoesNotContain(s.PractitionerName, row.Summary);
+        Assert.DoesNotContain(reason, row.Summary);
+        Assert.DoesNotContain("09:00", row.Summary);
+        Assert.Equal("Reschedule page viewed", AuditService.Label(AuditAction.RescheduleViewed));
+    }
+
+    [Fact]
+    public async Task PostToATakenSlot_ShowsThePageAgain_AndWritesOneViewRow()
+    {
+        var s = Scenario();
+        var patient = await AddPatientAsync();
+        var someoneElse = await AddPatientAsync();
+        var id = AddAppointment(patient.Id, s.PractitionerId, At(9, 0));
+        AddAppointment(someoneElse.Id, s.PractitionerId, At(8, 40));
+        var (client, userId) = await ReceptionistAsync();
+        // The token comes from a DIFFERENT appointment's page, so the only row for this
+        // patient can come from the POST showing the page again.
+        var token = await TokenFromOtherAppointmentAsync(client, s);
+
+        var response = await client.PostAsync(Page(id), Form(s.PractitionerId, Slot(8, 40), token));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("id=\"reschedule-error\"", await response.Content.ReadAsStringAsync());
+        var row = Assert.Single(ViewRows(patient.UserId));
+        Assert.Equal(userId, row.ActorUserId);
+        Assert.Equal($"Appointment {id} reschedule page opened", row.Summary);
+    }
+
+    [Fact]
+    public async Task RefusedPost_ShowsThePageAgain_AndWritesOneViewRow()
+    {
+        var s = Scenario();
+        var patient = await AddPatientAsync();
+        var id = AddAppointment(patient.Id, s.PractitionerId, At(9, 0), AppointmentStatuses.Cancelled);
+        var (client, _) = await ReceptionistAsync();
+        var token = await TokenFromOtherAppointmentAsync(client, s);
+
+        var response = await client.PostAsync(Page(id), Form(s.PractitionerId, Slot(8, 0), token));
+
+        Assert.Contains("id=\"reschedule-refused\"", await response.Content.ReadAsStringAsync());
+        Assert.Single(ViewRows(patient.UserId));
+    }
+
+    [Fact]
+    public async Task UnknownAppointment_Returns404_AndWritesNoViewRow()
+    {
+        var s = Scenario();
+        var (client, userId) = await ReceptionistAsync();
+        var token = await TokenFromOtherAppointmentAsync(client, s);
+        var before = WithDb(db => db.AuditEntries.Count(a => a.ActorUserId == userId && a.Action == AuditAction.RescheduleViewed));
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(Page(999999))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await client.PostAsync(Page(999999), Form(s.PractitionerId, Slot(8, 0), token))).StatusCode);
+
+        Assert.Equal(before,
+            WithDb(db => db.AuditEntries.Count(a => a.ActorUserId == userId && a.Action == AuditAction.RescheduleViewed)));
+        Assert.Empty(WithDb(db => db.AuditEntries.Where(a => a.Summary == ReschedulingService.ViewedSummary(999999)).ToList()));
+    }
+
+    [Fact]
+    public async Task SuccessfulMove_Redirects_AndAddsNoViewRow()
+    {
+        var s = Scenario();
+        var patient = await AddPatientAsync();
+        var id = AddAppointment(patient.Id, s.PractitionerId, At(9, 0));
+        var (client, _) = await ReceptionistAsync();
+        var token = await TokenFromOtherAppointmentAsync(client, s);
+
+        var response = await client.PostAsync(Page(id), Form(s.PractitionerId, Slot(8, 0), token));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Equal(AppointmentStatuses.Cancelled, Appointment(id).Status);
+        Assert.Empty(ViewRows(patient.UserId));
+    }
+
     // ================= Moving =================
 
     [Fact]
@@ -360,7 +454,9 @@ public class ReschedulingTests : IClassFixture<TestAppFactory>
         var id = AddAppointment(patient.Id, s.PractitionerId, At(9, 0));
         var (reception, _) = await ReceptionistAsync();
         // A real token from a receptionist's page, so only the role check can stop the POST.
-        var token = TestUsers.AntiforgeryToken(await reception.GetStringAsync(Page(id)));
+        // It comes from ANOTHER patient's appointment, so any view row for this patient would
+        // have been written by the refused requests.
+        var token = await TokenFromOtherAppointmentAsync(reception, s);
         var client = await TestUsers.SignedInClientAsync(_factory, role);
 
         foreach (var response in new[]
@@ -374,6 +470,7 @@ public class ReschedulingTests : IClassFixture<TestAppFactory>
         }
         Assert.Equal(AppointmentStatuses.Scheduled, Appointment(id).Status);
         Assert.Single(WithDb(db => db.Appointments.Where(a => a.PatientId == patient.Id).ToList()));
+        Assert.Empty(ViewRows(patient.UserId));
     }
 
     [Fact]
@@ -395,6 +492,7 @@ public class ReschedulingTests : IClassFixture<TestAppFactory>
             Assert.StartsWith("/Identity/Account/Login", response.Headers.Location!.PathAndQuery);
         }
         Assert.Equal(AppointmentStatuses.Scheduled, Appointment(id).Status);
+        Assert.Empty(ViewRows(patient.UserId));
     }
 
     [Fact]
@@ -454,6 +552,72 @@ public class ReschedulingTests : IClassFixture<TestAppFactory>
         Assert.Equal("race-actor-b", audit.ActorUserId);
     }
 
+    // ================= Start-time boundary inside the move (review fix) =================
+
+    // The clock says exactly the original's start time: "has started" (start <= now), so it is
+    // refused. Nothing is booked and the original, its follow-up link and the audit log are unchanged.
+    [Fact]
+    public async Task StartEqualsNow_IsRefused_NothingIsBooked_OriginalUnchanged()
+    {
+        var clock = new MovableTime(ClinicUtc(At(8, 0)));   // the original starts at 08:00
+        var race = RaceSetup.Create(clock);
+
+        var outcome = await race.Service.RescheduleAsync(RaceSetup.OriginalId, RaceSetup.PractitionerId, Slot(9, 0), "race-actor-a");
+
+        Assert.Equal(RescheduleOutcomeKind.Refused, outcome.Kind);
+        Assert.Contains("already started", outcome.Message);
+        AssertOriginalUntouched(race, expectedAppointments: 2);
+    }
+
+    // The checks pass at 07:59; the clock reaches 08:00 (the original's start) while our new
+    // appointment is being saved. The re-check sees it has started: our new appointment is
+    // cancelled (kept, not deleted) and the original stays as it was.
+    [Fact]
+    public async Task ClockPassesStartDuringBooking_IsRefused_OurNewAppointmentIsCancelled()
+    {
+        var clock = new MovableTime(ClinicUtc(At(7, 59)));
+        var race = RaceSetup.Create(clock);
+        race.Interceptor.Arm<Appointment>(() =>
+        {
+            clock.UtcNow = ClinicUtc(At(8, 0));
+            return Task.CompletedTask;
+        });
+
+        var outcome = await race.Service.RescheduleAsync(RaceSetup.OriginalId, RaceSetup.PractitionerId, Slot(9, 0), "race-actor-a");
+
+        Assert.Equal(RescheduleOutcomeKind.Refused, outcome.Kind);
+        Assert.Contains("already started", outcome.Message);
+        AssertOriginalUntouched(race, expectedAppointments: 3);
+        using var check = new ApplicationDbContext(race.Options);
+        var ours = check.Appointments.AsNoTracking().Single(a => a.StartTime == At(9, 0));
+        Assert.Equal(AppointmentStatuses.Cancelled, ours.Status);
+    }
+
+    // Original still Scheduled with its follow-up link, nothing else Scheduled, no audit row.
+    private static void AssertOriginalUntouched(RaceSetup race, int expectedAppointments)
+    {
+        using var check = new ApplicationDbContext(race.Options);
+        var all = check.Appointments.AsNoTracking().ToList();
+        Assert.Equal(expectedAppointments, all.Count);
+        var original = all.Single(a => a.Id == RaceSetup.OriginalId);
+        Assert.Equal(AppointmentStatuses.Scheduled, original.Status);
+        Assert.Equal(At(8, 0), original.StartTime);
+        Assert.Equal(RaceSetup.OriginalId, Assert.Single(all, a => a.Status == AppointmentStatuses.Scheduled).Id);
+        Assert.Equal(RaceSetup.OriginalId, check.FollowUps.AsNoTracking().Single().BookedAppointmentId);
+        Assert.Empty(check.AuditEntries.ToList());
+    }
+
+    // Clinic time is UTC+2, so clinic 08:00 is 06:00 UTC.
+    private static DateTimeOffset ClinicUtc(DateTime clinicLocal) =>
+        new(DateTime.SpecifyKind(clinicLocal.AddHours(-2), DateTimeKind.Unspecified), TimeSpan.Zero);
+
+    // A clock a test can move forward.
+    private sealed class MovableTime(DateTimeOffset utcNow) : TimeProvider
+    {
+        public DateTimeOffset UtcNow { get; set; } = utcNow;
+        public override DateTimeOffset GetUtcNow() => UtcNow;
+    }
+
     // Runs an action once, just before the first save that adds or changes an entity of the armed type.
     private sealed class OneShotInterceptor : SaveChangesInterceptor
     {
@@ -489,7 +653,7 @@ public class ReschedulingTests : IClassFixture<TestAppFactory>
         public required OneShotInterceptor Interceptor { get; init; }
         public required ReschedulingService Service { get; init; }
 
-        public static RaceSetup Create()
+        public static RaceSetup Create(TimeProvider? time = null)
         {
             var interceptor = new OneShotInterceptor();
             var options = new DbContextOptionsBuilder<ApplicationDbContext>()
@@ -538,13 +702,13 @@ public class ReschedulingTests : IClassFixture<TestAppFactory>
             {
                 Options = options,
                 Interceptor = interceptor,
-                Service = NewService(new ApplicationDbContext(options))
+                Service = NewService(new ApplicationDbContext(options), time)
             };
         }
 
-        public static ReschedulingService NewService(ApplicationDbContext db)
+        public static ReschedulingService NewService(ApplicationDbContext db, TimeProvider? time = null)
         {
-            var clock = new ClinicTime(TimeProvider.System);
+            var clock = new ClinicTime(time ?? TimeProvider.System);
             var slots = new SlotService(db, NullLogger<SlotService>.Instance, clock);
             var booking = new BookingService(db, slots, clock, NullLogger<BookingService>.Instance);
             return new ReschedulingService(db, slots, booking, new AuditService(db), clock);
@@ -576,6 +740,21 @@ public class ReschedulingTests : IClassFixture<TestAppFactory>
         WithDb(db => db.AuditEntries
             .Where(a => a.ActorUserId == actorUserId && a.Action == AuditAction.AppointmentRescheduled)
             .OrderBy(a => a.Id).ToList());
+
+    // RescheduleViewed rows whose target is this patient's account.
+    private List<AuditEntry> ViewRows(string patientUserId) =>
+        WithDb(db => db.AuditEntries.AsNoTracking()
+            .Where(a => a.Action == AuditAction.RescheduleViewed && a.TargetUserId == patientUserId)
+            .OrderBy(a => a.Id).ToList());
+
+    // An antiforgery token from the Reschedule page of ANOTHER patient's appointment, so the
+    // view row that GET writes never targets the patient a test is checking.
+    private async Task<string> TokenFromOtherAppointmentAsync(HttpClient client, Setup s)
+    {
+        var other = await AddPatientAsync();
+        var otherId = AddAppointment(other.Id, s.PractitionerId, At(9, 40));
+        return TestUsers.AntiforgeryToken(await client.GetStringAsync(Page(otherId)));
+    }
 
     private async Task<CellState> CellStateAsync(int practitionerId, DateTime time)
     {

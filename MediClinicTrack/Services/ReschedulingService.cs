@@ -11,10 +11,12 @@ namespace MediClinicTrack.Services;
 // The booking itself is BookingService.BookAppointmentAsync (unchanged); this class adds the
 // reschedule rules around it, the same way FollowUpBookingService does:
 // - on MySQL: book the new appointment, release the original with a CONDITIONAL update
-//   (only while it is still Scheduled), move the request / follow-up links and write the audit
-//   row, all in ONE transaction. If the original was already changed, everything rolls back.
+//   (only while it is still Scheduled and has not started), move the request / follow-up links
+//   and write the audit row, all in ONE transaction. If the original was already changed, or
+//   its start time has passed, everything rolls back.
 // - in-memory tests (no transactions, no ExecuteUpdate): if someone else changed the original
-//   meanwhile, our new appointment is cancelled (never deleted).
+//   meanwhile, or it has started, our new appointment is cancelled (never deleted).
+// - every showing of the page writes one RescheduleViewed audit row (OpenPageAsync).
 // - audit summaries hold ids and times only: no names, never the reason for visit
 public class ReschedulingService
 {
@@ -47,9 +49,29 @@ public class ReschedulingService
         return null;
     }
 
-    // Everything the Reschedule page shows. Null means there is no such appointment (404).
+    // The ONLY way to get the Reschedule page: the GET and every POST that shows the page again
+    // (slot taken, bad input, refused panel) come through here. The page shows a patient's
+    // appointment, so each showing writes one RescheduleViewed row (target: the patient's account;
+    // summary: ids only, no names, times, reason or notes). Null means there is no such
+    // appointment (404), and then nothing is written.
+    public async Task<RescheduleViewModel?> OpenPageAsync(int appointmentId, int? practitionerId,
+        string? dateText, string actorUserId)
+    {
+        var page = await BuildPageAsync(appointmentId, practitionerId, dateText);
+        if (page is null) return null;
+
+        await _audit.RecordAsync(actorUserId, AuditAction.RescheduleViewed, page.Value.PatientUserId,
+            ViewedSummary(appointmentId));
+        return page.Value.Model;
+    }
+
+    public static string ViewedSummary(int appointmentId) =>
+        $"Appointment {appointmentId} reschedule page opened";
+
+    // Everything the Reschedule page shows, plus the patient's account id for the audit row.
     // Defaults: the same practitioner and the same day as the current appointment.
-    public async Task<RescheduleViewModel?> GetPageAsync(int appointmentId, int? practitionerId, string? dateText)
+    private async Task<(RescheduleViewModel Model, string PatientUserId)?> BuildPageAsync(
+        int appointmentId, int? practitionerId, string? dateText)
     {
         var a = await _db.Appointments
             .AsNoTracking()
@@ -57,6 +79,7 @@ public class ReschedulingService
             .Select(x => new
             {
                 x.Id,
+                PatientUserId = x.Patient.ApplicationUserId,
                 PatientName = x.Patient.FullName,
                 x.PractitionerId,
                 PractitionerName = x.Practitioner.FullName,
@@ -83,7 +106,7 @@ public class ReschedulingService
         };
 
         // Cancelled, attended, missed or already started: details only, no form.
-        if (!model.CanReschedule) return model;
+        if (!model.CanReschedule) return (model, a.PatientUserId);
 
         var date = ConfirmationService.ParseDate(dateText);
         if (!string.IsNullOrWhiteSpace(dateText) && date is null)
@@ -121,7 +144,7 @@ public class ReschedulingService
                 .ToList();
         }
 
-        return model;
+        return (model, a.PatientUserId);
     }
 
     public async Task<RescheduleOutcome> RescheduleAsync(int appointmentId, int practitionerId, string? startTimeText, string actorUserId)
@@ -183,16 +206,21 @@ public class ReschedulingService
                 return new RescheduleOutcome(RescheduleOutcomeKind.Failed, result.Message);
             }
 
-            // 2. Release the original, but ONLY if it is still Scheduled. The UPDATE reads the
-            //    current row (not our snapshot) and locks it, so if another receptionist moved or
-            //    cancelled it first, no row matches and our whole attempt is undone.
+            // 2. Release the original, but ONLY if it is still Scheduled AND has not started yet.
+            //    The UPDATE reads the current row (not our snapshot) and locks it, so if another
+            //    receptionist moved or cancelled it first, or the clock passed its start time while
+            //    we were booking, no row matches and our whole attempt is undone.
+            //    "now" is read once here, from the same clinic clock as RefusedReason, and used
+            //    for both the UPDATE and the message.
+            var now = _clinicTime.GetLocalNow();
             var released = await _db.Appointments
-                .Where(a => a.Id == original.Id && a.Status == AppointmentStatuses.Scheduled)
+                .Where(a => a.Id == original.Id && a.Status == AppointmentStatuses.Scheduled
+                    && a.StartTime > now)
                 .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, AppointmentStatuses.Cancelled));
             if (released == 0)
             {
                 await RollBackAsync(tx);
-                return ChangedByOther();
+                return NotReleased(original, now);
             }
 
             // 3. The request link. AppointmentRequestId is a unique index, so clear it on the
@@ -238,15 +266,18 @@ public class ReschedulingService
         if (!result.Success || result.AppointmentId is not int newId)
             return new RescheduleOutcome(RescheduleOutcomeKind.Failed, result.Message);
 
-        // Another receptionist may have moved or cancelled the original while we were booking.
+        // Another receptionist may have moved or cancelled the original while we were booking,
+        // or the clock may have passed its start time. Same rule as the MySQL UPDATE, with
+        // "now" read once.
+        var now = _clinicTime.GetLocalNow();
         var current = await _db.Appointments.AsNoTracking()
             .Where(a => a.Id == original.Id)
-            .Select(a => a.Status)
+            .Select(a => new { a.Status, a.StartTime })
             .FirstAsync();
-        if (current != AppointmentStatuses.Scheduled)
+        if (current.Status != AppointmentStatuses.Scheduled || current.StartTime <= now)
         {
             await CancelAppointmentAsync(newId);
-            return ChangedByOther();
+            return NotReleased(original, now);
         }
 
         // Release the original and take its request link off it (unique index: clear first).
@@ -297,6 +328,13 @@ public class ReschedulingService
 
     private static RescheduleOutcome ChangedByOther() =>
         new(RescheduleOutcomeKind.ChangedByOther, ChangedByOtherMessage);
+
+    // The original could not be released. If its start time has passed, say so (same words as
+    // the page's refused panel); otherwise someone else changed it first.
+    private static RescheduleOutcome NotReleased(OriginalAppointment original, DateTime now) =>
+        original.StartTime <= now
+            ? new(RescheduleOutcomeKind.Refused, RefusedReason(AppointmentStatuses.Scheduled, original.StartTime, now)!)
+            : ChangedByOther();
 
     private static RescheduleOutcome Rescheduled(int newId, DateTime startTime) =>
         new(RescheduleOutcomeKind.Rescheduled,
