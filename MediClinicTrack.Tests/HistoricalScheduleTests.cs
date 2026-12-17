@@ -485,6 +485,23 @@ public class HistoricalStatusIntegrationTests : IClassFixture<FixedHistoricalApp
         Assert.Equal(AppointmentStatuses.Scheduled, awaitingRow.Status);
         Assert.False(awaitingRow.IsRescheduled);
         Assert.Equal("Awaiting outcome", awaitingRow.DisplayStatus);
+
+        var client = await TestUsers.SignedInClientAsync(_factory, "Receptionist");
+        foreach (var path in new[] { "/Reception/Schedule", "/Reception/Schedule/Data" })
+        {
+            var html = await client.GetStringAsync($"{path}?date=2026-12-16");
+            Assert.Contains("Appointment history", html);
+            Assert.Contains($"<td>{practitioner.FullName}</td>", html);
+            Assert.Contains("<td>Rescheduled</td>", html);
+            Assert.Contains("<td>Cancelled</td>", html);
+            Assert.Contains("<td>Awaiting outcome</td>", html);
+            Assert.DoesNotContain("/Cancel", html);
+            Assert.DoesNotContain("/Reschedule", html);
+        }
+
+        var empty = await client.GetStringAsync("/Reception/Schedule?date=2026-12-14");
+        Assert.Contains("No appointments were recorded for", empty);
+        Assert.DoesNotContain("open for booking", empty);
     }
 
     [Fact]

@@ -153,6 +153,19 @@ namespace MediClinicTrack.Services
 
         public async Task<ScheduleBoardViewModel> GetBoardAsync(DateOnly date)
         {
+            var now = _clinicTime.GetLocalNow();
+            var board = new ScheduleBoardViewModel
+            {
+                Date = date,
+                Today = DateOnly.FromDateTime(now),
+                GeneratedAt = now
+            };
+            if (board.IsHistorical)
+            {
+                board.HistoricalAppointments.AddRange(await GetHistoricalAppointmentsAsync(date));
+                return board;
+            }
+
             var practitioners = await _context.Practitioners
                 .AsNoTracking()
                 .Include(p => p.Facility)
@@ -183,26 +196,6 @@ namespace MediClinicTrack.Services
                     .Include(a => a.Patient)
                     .Where(a => ids.Contains(a.Id))
                     .ToDictionaryAsync(a => a.Id);
-
-            var now = _clinicTime.GetLocalNow();
-            var board = new ScheduleBoardViewModel
-            {
-                Date = date,
-                Today = DateOnly.FromDateTime(now),
-                GeneratedAt = now
-            };
-
-            // A2: Populate actual historical appointment records
-            // independently of the existing slot-based schedule.
-            // Retain the existing grid for backward compatibility
-            // until the historical interface is integrated under A3.
-            if (board.IsHistorical)
-            {
-                var records =
-                    await GetHistoricalAppointmentsAsync(date);
-
-                board.HistoricalAppointments.AddRange(records);
-            }
 
             foreach (var group in perPractitioner.GroupBy(x => x.P.FacilityId))
             {
