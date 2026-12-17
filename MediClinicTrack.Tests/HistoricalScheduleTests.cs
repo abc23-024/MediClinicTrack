@@ -84,24 +84,68 @@ public async Task HistoricalBoard_UsesHistoricalMode()
         Status = AppointmentStatuses.Completed
     };
 
-    // Appointment belonging to an adjacent day.
-    var adjacentStart = start.AddDays(-1);
+    // Boundary: one minute before the selected day begins.
+    var previousDayStart = yesterday.AddDays(-1)
+        .ToDateTime(new TimeOnly(23, 59));
 
-    var adjacent = new Appointment
+    var previousDayAppointment = new Appointment
     {
         PatientId = patient.Id,
         PractitionerId = practitioner.Id,
-        StartTime = adjacentStart,
-        EndTime = adjacentStart.AddMinutes(20),
+        StartTime = previousDayStart,
+        EndTime = previousDayStart.AddMinutes(20),
         Status = AppointmentStatuses.Completed
     };
 
-    db.Appointments.AddRange(
-        cancelled,
-        replacement,
-        adjacent);
+    // Boundary: exactly midnight after the selected day.
+    var nextDayStart = yesterday.AddDays(1)
+        .ToDateTime(TimeOnly.MinValue);
 
+    var nextDayAppointment = new Appointment
+    {
+        PatientId = patient.Id,
+        PractitionerId = practitioner.Id,
+        StartTime = nextDayStart,
+        EndTime = nextDayStart.AddMinutes(20),
+        Status = AppointmentStatuses.Completed
+    };
+
+    // A separate facility for testing facility isolation.
+    var otherFacility = new Facility
+    {
+        Name = "Other Historical Clinic " + suffix,
+        Location = "Test",
+        IsActive = true
+    };
+
+    var otherPractitioner = new Practitioner
+    {
+        FullName = "Other Historical Practitioner " + suffix,
+        Facility = otherFacility,
+        IsActive = true
+    };
+
+    db.Practitioners.Add(otherPractitioner);
     await db.SaveChangesAsync();
+
+    // Same selected date, but at a different facility.
+    var otherFacilityAppointment = new Appointment
+    {
+        PatientId = patient.Id,
+        PractitionerId = otherPractitioner.Id,
+        StartTime = start,
+        EndTime = start.AddMinutes(20),
+        Status = AppointmentStatuses.Completed
+    };
+
+db.Appointments.AddRange(
+    cancelled,
+    replacement,
+    previousDayAppointment,
+    nextDayAppointment,
+    otherFacilityAppointment);
+
+await db.SaveChangesAsync();
 
     // Independently verify the practitioner has no working hours.
     Assert.False(practitioner.IsActive);
@@ -162,10 +206,75 @@ var replacementRecord = Assert.Single(
         Assert.Equal(facility.Id, record.FacilityId);
     });
 
-    // The adjacent-day appointment must not appear.
+    // Neither adjacent-day boundary record may appear.
     Assert.DoesNotContain(
         board.HistoricalAppointments,
-        a => a.AppointmentId == adjacent.Id);
+        a => a.AppointmentId == previousDayAppointment.Id);
+
+    Assert.DoesNotContain(
+        board.HistoricalAppointments,
+        a => a.AppointmentId == nextDayAppointment.Id);
+
+    // The unfiltered historical board must include
+    // appointments from other facilities.
+    var otherFacilityRecord = Assert.Single(
+        board.HistoricalAppointments,
+        a => a.AppointmentId == otherFacilityAppointment.Id);
+
+    Assert.Equal(
+        otherFacility.Id,
+        otherFacilityRecord.FacilityId);
+
+    Assert.Equal(
+        AppointmentStatuses.Completed,
+        otherFacilityRecord.Status);
+
+    // Retrieve records for the original facility only.
+    var filteredRecords =
+        await service.GetHistoricalAppointmentsAsync(
+            yesterday,
+            facility.Id);
+
+    // Exactly the two known appointments must be returned.
+    Assert.Equal(2, filteredRecords.Count);
+
+    Assert.Equal(
+        new[] { cancelled.Id, replacement.Id }
+            .OrderBy(id => id).ToArray(),
+        filteredRecords
+            .Select(a => a.AppointmentId)
+            .OrderBy(id => id).ToArray());
+
+    // Verify statuses independently.
+    Assert.Equal(
+        AppointmentStatuses.Cancelled,
+        Assert.Single(
+            filteredRecords,
+            a => a.AppointmentId == cancelled.Id).Status);
+
+    Assert.Equal(
+        AppointmentStatuses.Completed,
+        Assert.Single(
+            filteredRecords,
+            a => a.AppointmentId == replacement.Id).Status);
+
+    // Every returned record must belong to the selected facility.
+    Assert.All(filteredRecords, record =>
+        Assert.Equal(facility.Id, record.FacilityId));
+
+    // The appointment at the other facility must be excluded.
+    Assert.DoesNotContain(
+        filteredRecords,
+        a => a.AppointmentId == otherFacilityAppointment.Id);
+
+    // The date boundaries must still be respected.
+    Assert.DoesNotContain(
+        filteredRecords,
+        a => a.AppointmentId == previousDayAppointment.Id);
+
+    Assert.DoesNotContain(
+        filteredRecords,
+        a => a.AppointmentId == nextDayAppointment.Id);
 
     Assert.Equal(
         board.HistoricalAppointments.Count,
