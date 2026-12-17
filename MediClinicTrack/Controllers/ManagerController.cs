@@ -44,7 +44,7 @@ public class ManagerController : Controller
 
     // GET /Manager/Reports/AppointmentOutcomes?facilityId=1&from=2026-11-15&to=2026-12-15&practitionerId=2
     // Task B3: appointment outcomes report. Totals only — no patient-identifiable fields.
-    [HttpGet("Reports/AppointmentOutcomes")]
+    [HttpGet("/Manager/Reports/AppointmentOutcomes")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> AppointmentOutcomes(
         int? facilityId, string? from, string? to, int? practitionerId,
@@ -63,7 +63,8 @@ public class ManagerController : Controller
                 $"{model.FromText} to {model.ToText}{practitioner})");
         }
 
-        return View(model);
+        // The view lives in Views/Manager/Reports/, so name it explicitly.
+        return View("Reports/AppointmentOutcomes", model);
     }
 
     // GET /Manager/ReportDetails?facilityId=1&from=2026-11-15&to=2026-12-15&reportType=attended&page=1
