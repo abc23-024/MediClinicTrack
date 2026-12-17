@@ -51,6 +51,242 @@ public class AppointmentCancellationMySqlTests : IAsyncLifetime
         await db.Database.EnsureDeletedAsync();
     }
 
+    private async Task SeedBookedFollowUpAsync()
+    {
+        await using var db = Db();
+
+        db.Users.Add(new ApplicationUser
+        {
+            Id = "clinician",
+            UserName = "clinician",
+            IsActive = true
+        });
+
+        var originalStart = Start.AddDays(-14);
+
+        db.Appointments.AddRange(
+            new Appointment
+            {
+                Id = 10,
+                PatientId = 1,
+                PractitionerId = 1,
+                StartTime = originalStart,
+                EndTime = originalStart.AddMinutes(20),
+                Status = AppointmentStatuses.Completed
+            },
+            new Appointment
+            {
+                Id = 11,
+                PatientId = 1,
+                PractitionerId = 1,
+                StartTime = Start,
+                EndTime = Start.AddMinutes(20),
+                Status = AppointmentStatuses.Scheduled
+            });
+
+        await db.SaveChangesAsync();
+
+        db.FollowUps.Add(new FollowUp
+        {
+            Id = 1,
+            AppointmentId = 10,
+            BookedAppointmentId = 11,
+            DueBy = DateOnly.FromDateTime(Start),
+            Note = "Synthetic follow-up note",
+            Status = FollowUpStatuses.Booked,
+            CreatedByUserId = "clinician",
+            CreatedAt = new DateTime(
+                2026, 11, 23, 8, 0, 0, DateTimeKind.Utc)
+        });
+
+        await db.SaveChangesAsync();
+    }
+
+    [MySqlFact]
+    public async Task CancelBookedFollowUp_ReopensFollowUpInMySql()
+    {
+        await SeedBookedFollowUpAsync();
+
+        await using (var db = Db())
+        {
+            var result = await CancelService(db).CancelAsync(
+                11,
+                CancellationReasons.PatientRequested,
+                "reception-a");
+
+            Assert.True(result.Success);
+        }
+
+        await using var check = Db();
+
+        var cancelled = await check.Appointments
+            .SingleAsync(a => a.Id == 11);
+
+        var original = await check.Appointments
+            .SingleAsync(a => a.Id == 10);
+
+        var followUp = await check.FollowUps
+            .SingleAsync(f => f.Id == 1);
+
+        Assert.Equal(
+            AppointmentStatuses.Cancelled,
+            cancelled.Status);
+
+        Assert.Null(cancelled.OccupiedStartTime);
+
+        Assert.Equal(
+            CancellationReasons.PatientRequested,
+            cancelled.CancellationReason);
+
+        Assert.Equal(FollowUpStatuses.Open, followUp.Status);
+        Assert.Null(followUp.BookedAppointmentId);
+
+        // Original follow-up information is preserved.
+        Assert.Equal(10, followUp.AppointmentId);
+        Assert.Equal(DateOnly.FromDateTime(Start), followUp.DueBy);
+        Assert.Equal("Synthetic follow-up note", followUp.Note);
+        Assert.Equal("clinician", followUp.CreatedByUserId);
+
+        Assert.Equal(
+            AppointmentStatuses.Completed,
+            original.Status);
+
+        var audit = Assert.Single(
+            await check.AuditEntries
+                .Where(a =>
+                    a.Action == AuditAction.AppointmentCancelled)
+                .ToListAsync());
+
+        Assert.Equal("patient", audit.TargetUserId);
+        Assert.Equal("reception-a", audit.ActorUserId);
+        Assert.Equal("Appointment #11 cancelled.", audit.Summary);
+    }
+
+    [MySqlFact]
+    public async Task ReopenedFollowUp_CanBeBookedAgainInMySql()
+    {
+        await SeedBookedFollowUpAsync();
+
+        await using (var cancelDb = Db())
+        {
+            var cancellation = await CancelService(cancelDb)
+                .CancelAsync(
+                    11,
+                    CancellationReasons.PatientRequested,
+                    "reception-a");
+
+            Assert.True(cancellation.Success);
+        }
+
+        await using (var bookingDb = Db())
+        {
+            var slots = new SlotService(
+                bookingDb,
+                NullLogger<SlotService>.Instance,
+                Clock);
+
+            var booking = new BookingService(
+                bookingDb,
+                slots,
+                Clock,
+                NullLogger<BookingService>.Instance);
+
+            var service = new FollowUpBookingService(
+                bookingDb,
+                slots,
+                booking,
+                new AuditService(bookingDb),
+                Clock);
+
+            var result = await service.BookAsync(
+                1,
+                1,
+                Start.ToString("yyyy-MM-ddTHH:mm"),
+                "reception-b");
+
+            Assert.Equal(
+                FollowUpBookOutcomeKind.Booked,
+                result.Kind);
+        }
+
+        await using var check = Db();
+
+        var followUp = await check.FollowUps
+            .SingleAsync(f => f.Id == 1);
+
+        Assert.Equal(FollowUpStatuses.Booked, followUp.Status);
+        Assert.NotNull(followUp.BookedAppointmentId);
+        Assert.NotEqual((int?)11, followUp.BookedAppointmentId);
+
+        var replacement = await check.Appointments
+            .SingleAsync(a => a.Id == followUp.BookedAppointmentId);
+
+        Assert.Equal(
+            AppointmentStatuses.Scheduled,
+            replacement.Status);
+
+        Assert.Equal(1, replacement.PatientId);
+        Assert.Equal(Start, replacement.StartTime);
+
+        var cancelled = await check.Appointments
+            .SingleAsync(a => a.Id == 11);
+
+        Assert.Equal(
+            AppointmentStatuses.Cancelled,
+            cancelled.Status);
+
+        Assert.Single(await check.AuditEntries
+            .Where(a => a.Action == AuditAction.AppointmentCancelled)
+            .ToListAsync());
+
+        Assert.Single(await check.AuditEntries
+            .Where(a => a.Action == AuditAction.FollowUpBooked)
+            .ToListAsync());
+    }
+
+[MySqlFact]
+public async Task CancellationAuditFailure_RollsBackFollowUpReopening()
+{
+    await SeedBookedFollowUpAsync();
+
+    await using (var db = Db(new FailCancellationAudit()))
+    {
+        var exception =
+            await Assert.ThrowsAsync<InvalidOperationException>(
+                () => CancelService(db).CancelAsync(
+                    11,
+                    CancellationReasons.PatientRequested,
+                    "reception-a"));
+
+        Assert.Equal(
+            "Synthetic cancellation audit failure.",
+            exception.Message);
+    }
+
+    await using var check = Db();
+
+    var appointment = await check.Appointments
+        .SingleAsync(a => a.Id == 11);
+
+    var followUp = await check.FollowUps
+        .SingleAsync(f => f.Id == 1);
+
+    Assert.Equal(
+        AppointmentStatuses.Scheduled,
+        appointment.Status);
+
+    Assert.Null(appointment.CancellationReason);
+    Assert.Equal(Start, appointment.OccupiedStartTime);
+
+    Assert.Equal(FollowUpStatuses.Booked, followUp.Status);
+    Assert.Equal((int?)11, followUp.BookedAppointmentId);
+
+    Assert.Empty(await check.AuditEntries
+        .Where(a =>
+            a.Action == AuditAction.AppointmentCancelled)
+        .ToListAsync());
+}
+
     [MySqlFact]
     public async Task TwoReceptionists_CancelSameAppointment_ExactlyOneSucceeds()
     {
@@ -122,6 +358,35 @@ public class AppointmentCancellationMySqlTests : IAsyncLifetime
         Assert.Equal(AppointmentRequestStatuses.Confirmed, (await check.AppointmentRequests.SingleAsync()).Status);
         Assert.Single(await check.AuditEntries.Where(x => x.Action == AuditAction.AppointmentConfirmed).ToListAsync());
     }
+    private sealed class FailCancellationAudit
+            : SaveChangesInterceptor
+        {
+            public override ValueTask<InterceptionResult<int>>
+                SavingChangesAsync(
+                    DbContextEventData eventData,
+                    InterceptionResult<int> result,
+                    CancellationToken cancellationToken = default)
+            {
+                var hasCancellationAudit = eventData.Context!
+                    .ChangeTracker
+                    .Entries<AuditEntry>()
+                    .Any(e =>
+                        e.State == EntityState.Added &&
+                        e.Entity.Action ==
+                            AuditAction.AppointmentCancelled);
+
+                if (hasCancellationAudit)
+                {
+                    throw new InvalidOperationException(
+                        "Synthetic cancellation audit failure.");
+                }
+
+                return base.SavingChangesAsync(
+                    eventData,
+                    result,
+                    cancellationToken);
+            }
+        }
     private sealed class OtherConfirmationFirst(Func<Task> other) : SaveChangesInterceptor
     {
         private bool done;
@@ -135,5 +400,6 @@ public class AppointmentCancellationMySqlTests : IAsyncLifetime
             }
             return result;
         }
+
     }
 }
