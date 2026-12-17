@@ -17,19 +17,22 @@ public class ManagerController : Controller
     private readonly AppointmentOutcomesReportService _outcomes;
     private readonly ManagerReportDetailsService _details;
     private readonly AuditService _audit;
+    private readonly ReportCsvExportService _exports;
 
     public ManagerController(
         StaffDashboardService dashboards,
         ManagerReportPageService reports,
         AppointmentOutcomesReportService outcomes,
         ManagerReportDetailsService details,
-        AuditService audit)
+        AuditService audit,
+        ReportCsvExportService exports)
     {
         _dashboards = dashboards;
         _reports = reports;
         _outcomes = outcomes;
         _details = details;
         _audit = audit;
+        _exports = exports;
     }
 
     // GET /Manager?facilityId=1&from=2026-11-15&to=2026-12-15
@@ -40,6 +43,32 @@ public class ManagerController : Controller
         var model = await _dashboards.GetManagerAsync();
         model.Report = await _reports.GetAsync(facilityId, from, to, cancellationToken);
         return View(model);
+    }
+
+    // GET /Manager/Export?facilityId=1&from=2026-11-15&to=2026-12-15
+    // The dashboard's report tiles as a CSV file. Same filters and numbers as the page.
+    // Filters the page would warn about (bad range, unknown facility, unreadable date):
+    // no file and no audit row; the user is sent back to the page, which shows the message.
+    [HttpGet("/Manager/Export")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> Export(int? facilityId, string? from, string? to, CancellationToken cancellationToken)
+    {
+        var file = ModelState.IsValid ? await _exports.DashboardAsync(facilityId, from, to, cancellationToken) : null;
+        return await CsvOrBackAsync(file, "/Manager");
+    }
+
+    // GET /Manager/Reports/AppointmentOutcomes/Export?facilityId=1&from=...&to=...&practitionerId=2
+    // The appointment outcomes report as a CSV file. Same rules as Export above.
+    [HttpGet("/Manager/Reports/AppointmentOutcomes/Export")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> AppointmentOutcomesExport(
+        int? facilityId, string? from, string? to, int? practitionerId,
+        CancellationToken cancellationToken)
+    {
+        var file = ModelState.IsValid
+            ? await _exports.AppointmentOutcomesAsync(facilityId, from, to, practitionerId, cancellationToken)
+            : null;
+        return await CsvOrBackAsync(file, "/Manager/Reports/AppointmentOutcomes");
     }
 
     // GET /Manager/Reports/AppointmentOutcomes?facilityId=1&from=2026-11-15&to=2026-12-15&practitionerId=2
@@ -106,6 +135,20 @@ public class ManagerController : Controller
         }
 
         return View(model);
+    }
+
+    // A good file: one ManagerReportExported audit row, then the download.
+    // No file: back to the report page with the same query, so it shows its usual message.
+    private async Task<IActionResult> CsvOrBackAsync(ReportCsvFile? file, string pagePath)
+    {
+        if (file is null)
+            return LocalRedirect(pagePath + Request.QueryString);
+
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (actorId is not null)
+            await _audit.RecordAsync(actorId, AuditAction.ManagerReportExported, null, file.AuditSummary);
+
+        return File(file.Content, "text/csv; charset=utf-8", file.FileName);
     }
 
     private static bool TryDate(string? text, out DateOnly date) =>

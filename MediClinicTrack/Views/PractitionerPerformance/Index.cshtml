@@ -25,6 +25,13 @@
         <div><label for="to" class="form-label">To (clinic date)</label>
             <input id="to" class="form-control" name="to" type="date" value="@filters.ToText" /></div>
         <button class="btn btn-primary" type="submit">Apply filters</button>
+        @* The CSV uses the filters shown on the page now. Hidden while the page shows an error. *@
+        @if (Model.Error is null && filters.Heading is not null)
+        {
+            <a id="performance-export" class="btn btn-secondary" asp-controller="PractitionerPerformance" asp-action="Export"
+               asp-route-facilityId="@filters.FacilityId" asp-route-practitionerId="@Model.SelectedId"
+               asp-route-from="@filters.FromText" asp-route-to="@filters.ToText"><partial name="_Icon" model="@("download")" /> Export CSV</a>
+        }
     </form>
     @if (filters.Notice is not null) { <p role="status">@filters.Notice</p> }
     @if ((Model.Error ?? filters.FromError ?? filters.ToError) is string error) { <p role="alert">@error</p> }
