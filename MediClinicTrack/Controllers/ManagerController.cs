@@ -48,12 +48,21 @@ public class ManagerController : Controller
         int? facilityId, string? from, string? to, string? reportType, int page = 1,
         CancellationToken cancellationToken = default)
     {
-        if (facilityId is not int facility || !TryDate(from, out var fromDate)
-            || !TryDate(to, out var toDate) || toDate < fromDate)
+        if (facilityId is not int facility || !TryDate(from, out var fromDate) || !TryDate(to, out var toDate))
         {
             return View(new ReportDetailsViewModel
             {
                 Error = "The facility or dates in this link are not valid. Go back to the dashboard and choose them again."
+            });
+        }
+
+        // The same range rule as the dashboard: From not after To, and at most 366 days.
+        var (fromError, toError) = ManagerReportPageService.CheckRange(fromDate, toDate);
+        if (fromError is not null || toError is not null)
+        {
+            return View(new ReportDetailsViewModel
+            {
+                Error = $"{fromError ?? toError} Go back to the dashboard and choose the dates again."
             });
         }
 

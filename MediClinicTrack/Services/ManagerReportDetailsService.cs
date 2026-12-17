@@ -81,7 +81,7 @@ public sealed class ManagerReportDetailsService(ApplicationDbContext db, ClinicT
                 var note = total == 0
                     ? "There are no attended or missed appointments in these dates, so there is no rate."
                     : $"{missed} of {total} recorded outcomes were Did not attend " +
-                      $"({((decimal)missed / total).ToString("P0", Inv)}). " +
+                      $"({ManagerReportPageService.Percent((decimal)missed / total)}). " +
                       "Scheduled and cancelled appointments are not counted.";
                 return await AppointmentListAsync(c, outcomes,
                     "Appointments behind the no-show rate",
@@ -141,22 +141,28 @@ public sealed class ManagerReportDetailsService(ApplicationDbContext db, ClinicT
 
     // ---- The three kinds of list ----
 
+        // One row per list item. Patient is null while names are hidden: FullName is never selected.
+    private sealed record AppointmentRow(DateTime StartTime, string Practitioner, string? Patient, string Status);
+    private sealed record PendingRow(string TrackingReference, string? Patient, DateOnly TargetDate, DateTime CreatedAt);
+    private sealed record FollowUpRow(string? Patient, string Practitioner, DateOnly DueBy);
+
     private async Task<ReportDetailsViewModel> AppointmentListAsync(
         Ctx c, IQueryable<Appointment> query, string title, string description, string? note,
         CancellationToken cancellationToken)
     {
         var (total, pageCount, page) = await PagingAsync(query, c.Page, cancellationToken);
-        var rows = await query
+        var pageOfRows = query
             .OrderBy(a => a.StartTime).ThenBy(a => a.Id)
-            .Skip((page - 1) * PageSize).Take(PageSize)
-            .Select(a => new
-            {
-                a.StartTime,
-                Practitioner = a.Practitioner.FullName,
-                Patient = a.Patient.FullName,
-                a.Status
-            })
-            .ToListAsync(cancellationToken);
+            .Skip((page - 1) * PageSize).Take(PageSize);
+
+        // While names are hidden, FullName is not selected at all, so the Patients table is never read.
+        var rows = ShowPatientNames
+            ? await pageOfRows
+                .Select(a => new AppointmentRow(a.StartTime, a.Practitioner.FullName, a.Patient.FullName, a.Status))
+                .ToListAsync(cancellationToken)
+            : await pageOfRows
+                .Select(a => new AppointmentRow(a.StartTime, a.Practitioner.FullName, null, a.Status))
+                .ToListAsync(cancellationToken);
 
         return Build(c, title, description, note, total, page, pageCount,
             new[] { "Date and time", "Practitioner", "Patient", "Status" },
@@ -174,11 +180,17 @@ public sealed class ManagerReportDetailsService(ApplicationDbContext db, ClinicT
         CancellationToken cancellationToken)
     {
         var (total, pageCount, page) = await PagingAsync(query, c.Page, cancellationToken);
-        var rows = await query
+        var pageOfRows = query
             .OrderBy(r => r.CreatedAt).ThenBy(r => r.Id)
-            .Skip((page - 1) * PageSize).Take(PageSize)
-            .Select(r => new { r.TrackingReference, Patient = r.Patient.FullName, r.TargetDate, r.CreatedAt })
-            .ToListAsync(cancellationToken);
+            .Skip((page - 1) * PageSize).Take(PageSize);
+
+        var rows = ShowPatientNames
+            ? await pageOfRows
+                .Select(r => new PendingRow(r.TrackingReference, r.Patient.FullName, r.TargetDate, r.CreatedAt))
+                .ToListAsync(cancellationToken)
+            : await pageOfRows
+                .Select(r => new PendingRow(r.TrackingReference, null, r.TargetDate, r.CreatedAt))
+                .ToListAsync(cancellationToken);
 
         return Build(c, title, description, null, total, page, pageCount,
             new[] { "Reference", "Patient", "Date wanted", "Received", "Waiting" },
@@ -197,16 +209,17 @@ public sealed class ManagerReportDetailsService(ApplicationDbContext db, ClinicT
         CancellationToken cancellationToken)
     {
         var (total, pageCount, page) = await PagingAsync(query, c.Page, cancellationToken);
-        var rows = await query
+        var pageOfRows = query
             .OrderBy(f => f.DueBy).ThenBy(f => f.Id)
-            .Skip((page - 1) * PageSize).Take(PageSize)
-            .Select(f => new
-            {
-                Patient = f.Appointment.Patient.FullName,
-                Practitioner = f.Appointment.Practitioner.FullName,
-                f.DueBy
-            })
-            .ToListAsync(cancellationToken);
+            .Skip((page - 1) * PageSize).Take(PageSize);
+
+        var rows = ShowPatientNames
+            ? await pageOfRows
+                .Select(f => new FollowUpRow(f.Appointment.Patient.FullName, f.Appointment.Practitioner.FullName, f.DueBy))
+                .ToListAsync(cancellationToken)
+            : await pageOfRows
+                .Select(f => new FollowUpRow(null, f.Appointment.Practitioner.FullName, f.DueBy))
+                .ToListAsync(cancellationToken);
 
         return Build(c, title, description, null, total, page, pageCount,
             new[] { "Patient", "Practitioner", "Due by", "Timing", "Status" },
@@ -219,6 +232,11 @@ public sealed class ManagerReportDetailsService(ApplicationDbContext db, ClinicT
                 "Open"
             }).ToList());
     }
+
+    private static string PatientCell(string? name) =>
+        !ShowPatientNames ? "Not shown"
+        : string.IsNullOrWhiteSpace(name) ? "Patient details unavailable"
+        : name;
 
     // ---- Helpers ----
 
@@ -250,8 +268,6 @@ public sealed class ManagerReportDetailsService(ApplicationDbContext db, ClinicT
             Headers = headers,
             Rows = rows
         };
-
-    private static string PatientCell(string name) => ShowPatientNames ? name : "Not shown";
 
     private static string Waiting(TimeSpan span)
     {

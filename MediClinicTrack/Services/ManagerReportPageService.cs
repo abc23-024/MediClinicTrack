@@ -47,11 +47,7 @@ public sealed class ManagerReportPageService(ApplicationDbContext db, ClinicTime
         // Both ends count, so the default is exactly DefaultDays clinic dates (today and the 29 before it).
         from ??= to.Value.AddDays(-(DefaultDays - 1));
 
-        string? fromError = null, toError = null;
-        if (from > to)
-            fromError = "The From date must be on or before the To date.";
-        else if (to.Value.DayNumber - from.Value.DayNumber + 1 > MaxDays)
-            toError = $"Choose a range of {MaxDays} days or fewer.";
+        var (fromError, toError) = CheckRange(from.Value, to.Value);
 
         var model = new ManagerReportSectionViewModel
         {
@@ -79,6 +75,17 @@ public sealed class ManagerReportPageService(ApplicationDbContext db, ClinicTime
         model.Tiles = Tiles(report);
         model.IsEmpty = report.Appointments == 0 && report.PendingRequests == 0 && report.OpenFollowUps == 0;
         return model;
+    }
+
+    // The one rule for a report date range, used by the dashboard and by the lists behind its tiles.
+    // At most one message is set. Both null means the range is fine.
+    public static (string? FromError, string? ToError) CheckRange(DateOnly from, DateOnly to)
+    {
+        if (from > to)
+            return ("The From date must be on or before the To date.", null);
+        if (to.DayNumber - from.DayNumber + 1 > MaxDays)
+            return (null, $"Choose a range of {MaxDays} days or fewer.");
+        return (null, null);
     }
 
     private static List<ReportTile> Tiles(ManagerReport r) =>

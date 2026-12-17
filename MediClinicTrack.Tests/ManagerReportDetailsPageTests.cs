@@ -183,6 +183,23 @@ public class ManagerReportDetailsPageTests : IClassFixture<TestAppFactory>
         Assert.Contains("to=2026-12-31", html);
     }
 
+    [Fact]
+    public async Task Range366Days_IsAccepted_And367IsRefused_OnBothPages()
+    {
+        var facilityId = SeedFacility();
+        var client = await TestUsers.SignedInClientAsync(_factory, "Manager");
+
+        // 2025-12-31 to 2026-12-31 is 366 days counting both ends. One day earlier is 367.
+        var listOk = await client.GetStringAsync(Url(facilityId, ManagerReportTypes.Attended, "2025-12-31", "2026-12-31"));
+        var listTooLong = await client.GetStringAsync(Url(facilityId, ManagerReportTypes.Attended, "2025-12-30", "2026-12-31"));
+        var dashboardTooLong = await client.GetStringAsync($"/Manager?facilityId={facilityId}&from=2025-12-30&to=2026-12-31");
+
+        Assert.DoesNotContain("This list cannot be shown", listOk);
+        Assert.Contains("This list cannot be shown", listTooLong);
+        Assert.Contains("Choose a range of 366 days or fewer.", listTooLong);
+        Assert.Contains("Choose a range of 366 days or fewer.", dashboardTooLong);
+    }
+
     // One active facility with no appointments. Names are unique so other tests can't clash.
     private int SeedFacility()
     {

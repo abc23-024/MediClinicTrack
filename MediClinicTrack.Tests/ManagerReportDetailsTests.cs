@@ -1,8 +1,10 @@
+using System.Globalization;
 using MediClinicTrack.Data;
 using MediClinicTrack.Models;
 using MediClinicTrack.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace MediClinicTrack.Tests;
 
 public class ManagerReportDetailsTests
@@ -21,46 +23,48 @@ public class ManagerReportDetailsTests
 
     [Fact]
     public async Task EveryTileMatchesItsList()
-{
-    await using var db = CreateContext();
-    await SeedReportDataAsync(db);
-    await AssertEveryTileMatchesItsListAsync(db);
-}
-
-private static async Task AssertEveryTileMatchesItsListAsync(ApplicationDbContext db)
-{
-    var report = await new ManagerReportService(db, Clock()).GetAsync(1, StartDate, EndDate);
-    var details = Details(db);
-
-    async Task AssertTotalAsync(string reportType, int expected)
     {
-        var model = await details.GetAsync(reportType, 1, StartDate, EndDate, 1);
-        Assert.NotNull(model);
-        Assert.Equal(expected, model!.Total);
-        Assert.Equal(expected, model.Rows.Count);
+        await using var db = CreateContext();
+        await SeedReportDataAsync(db);
+        await AssertEveryTileMatchesItsListAsync(db);
     }
 
-    await AssertTotalAsync(ManagerReportTypes.Appointments, report.Appointments);
-    await AssertTotalAsync(ManagerReportTypes.Attended, report.Attended);
-    await AssertTotalAsync(ManagerReportTypes.DidNotAttend, report.DidNotAttend);
-    await AssertTotalAsync(ManagerReportTypes.Cancelled, report.Cancelled);
-    await AssertTotalAsync(ManagerReportTypes.NoShowRate, report.Attended + report.DidNotAttend);
-    await AssertTotalAsync(ManagerReportTypes.PendingRequests, report.PendingRequests);
-    await AssertTotalAsync(ManagerReportTypes.OldestWait, report.PendingRequests);
-    await AssertTotalAsync(ManagerReportTypes.OpenFollowUps, report.OpenFollowUps);
-    await AssertTotalAsync(ManagerReportTypes.OverdueFollowUps, report.OverdueFollowUps);
-}
+    private static async Task AssertEveryTileMatchesItsListAsync(ApplicationDbContext db)
+    {
+        var report = await new ManagerReportService(db, Clock()).GetAsync(1, StartDate, EndDate);
+        var details = Details(db);
+
+        async Task AssertTotalAsync(string reportType, int expected)
+        {
+            var model = await details.GetAsync(reportType, 1, StartDate, EndDate, 1);
+            Assert.NotNull(model);
+            Assert.Equal(expected, model!.Total);
+            Assert.Equal(expected, model.Rows.Count);
+        }
+
+        await AssertTotalAsync(ManagerReportTypes.Appointments, report.Appointments);
+        await AssertTotalAsync(ManagerReportTypes.Attended, report.Attended);
+        await AssertTotalAsync(ManagerReportTypes.DidNotAttend, report.DidNotAttend);
+        await AssertTotalAsync(ManagerReportTypes.Cancelled, report.Cancelled);
+        await AssertTotalAsync(ManagerReportTypes.NoShowRate, report.Attended + report.DidNotAttend);
+        await AssertTotalAsync(ManagerReportTypes.PendingRequests, report.PendingRequests);
+        await AssertTotalAsync(ManagerReportTypes.OldestWait, report.PendingRequests);
+        await AssertTotalAsync(ManagerReportTypes.OpenFollowUps, report.OpenFollowUps);
+        await AssertTotalAsync(ManagerReportTypes.OverdueFollowUps, report.OverdueFollowUps);
+    }
 
     [MySqlFact]
     public async Task ListsMatchTilesAndHidePrivateTextOnMySql()
     {
         var server = Environment.GetEnvironmentVariable(MySqlFactAttribute.EnvironmentVariable)!;
         var connection = $"{server.TrimEnd(';')};Database=mct_test_{Guid.NewGuid():N}";
+        var commands = new List<string>();
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddDefaultIdentity<ApplicationUser>().AddEntityFrameworkStores<ApplicationDbContext>();
-        services.AddDbContext<ApplicationDbContext>(options =>
-            options.UseMySql(connection, ServerVersion.AutoDetect(connection)));
+        services.AddDbContext<ApplicationDbContext>(options => options
+            .UseMySql(connection, ServerVersion.AutoDetect(connection))
+            .LogTo(commands.Add, new[] { RelationalEventId.CommandExecuting }));
         using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -68,6 +72,8 @@ private static async Task AssertEveryTileMatchesItsListAsync(ApplicationDbContex
         {
             await db.Database.MigrateAsync();
             await SeedReportDataAsync(db);
+            commands.Clear();   // from here on, only the report queries are recorded
+
             await AssertEveryTileMatchesItsListAsync(db);
 
             foreach (var reportType in AllTypes)
@@ -77,6 +83,10 @@ private static async Task AssertEveryTileMatchesItsListAsync(ApplicationDbContex
                 foreach (var cell in model!.Rows.SelectMany(row => row))
                     Assert.DoesNotContain("PRIVATE", cell);
             }
+
+            // While names are hidden, no report query may read the Patients table at all.
+            if (!ManagerReportDetailsService.ShowPatientNames)
+                Assert.DoesNotContain(commands, sql => sql.Contains("`Patients`"));
         }
         finally
         {
@@ -154,6 +164,59 @@ private static async Task AssertEveryTileMatchesItsListAsync(ApplicationDbContex
         Assert.Equal(2, model.PageCount);
         Assert.Equal(2, model.Page);
         Assert.Single(model.Rows);
+    }
+
+    [Theory]
+    [InlineData("2026-12-01", "2026-12-31", false, false)]
+    [InlineData("2025-12-31", "2026-12-31", false, false)]   // 366 days: allowed
+    [InlineData("2025-12-30", "2026-12-31", false, true)]    // 367 days: refused
+    [InlineData("2026-12-31", "2026-12-01", true, false)]    // reversed: refused
+    public void RangeRule_IsOneRuleForBothPages(string from, string to, bool fromRefused, bool toRefused)
+    {
+        var (fromError, toError) = ManagerReportPageService.CheckRange(
+            DateOnly.ParseExact(from, "yyyy-MM-dd", CultureInfo.InvariantCulture),
+            DateOnly.ParseExact(to, "yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+        Assert.Equal(fromRefused, fromError is not null);
+        Assert.Equal(toRefused, toError is not null);
+    }
+
+    [Fact]
+    public async Task NoShowNote_UsesTheSamePercentageAsTheTile()
+    {
+        await using var db = CreateContext();
+        SeedBase(db);
+        var start = StartDate.ToDateTime(TimeOnly.MinValue);
+        db.Appointments.AddRange(
+            Appointment(1, 1, start.AddHours(1), AppointmentStatuses.Completed),
+            Appointment(2, 1, start.AddHours(2), AppointmentStatuses.Completed),
+            Appointment(3, 1, start.AddHours(3), AppointmentStatuses.Missed));   // 1 missed of 3 outcomes
+        await db.SaveChangesAsync();
+
+        var report = await new ManagerReportService(db, Clock()).GetAsync(1, StartDate, EndDate);
+        var tileText = ManagerReportPageService.Percent(report.NoShowRate!.Value);
+        var model = await Details(db).GetAsync(ManagerReportTypes.NoShowRate, 1, StartDate, EndDate, 1);
+
+        Assert.Equal("33.3%", tileText);
+        Assert.Contains($"({tileText})", model!.SummaryNote);
+    }
+
+    [Fact]
+    public async Task WhileNamesAreHidden_NoPatientNameReachesAnyList()
+    {
+        // Only applies while names are hidden. If the setting is ever turned back on, this is a no-op.
+        if (ManagerReportDetailsService.ShowPatientNames) return;
+
+        await using var db = CreateContext();
+        await SeedReportDataAsync(db);
+
+        foreach (var reportType in AllTypes)
+        {
+            var model = await Details(db).GetAsync(reportType, 1, StartDate, EndDate, 1);
+            Assert.NotNull(model);
+            foreach (var cell in model!.Rows.SelectMany(row => row))
+                Assert.DoesNotContain("Synthetic Patient", cell);
+        }
     }
 
     private static void SeedBase(ApplicationDbContext db)
