@@ -136,6 +136,7 @@ builder.Services.AddScoped<MediClinicTrack.Services.PatientSearchService>();
 builder.Services.AddScoped<MediClinicTrack.Services.AppointmentCancellationService>();
 
 builder.Services.AddScoped<MediClinicTrack.Services.ManagerReportDetailsService>();
+builder.Services.AddScoped<MediClinicTrack.Services.ReportFilterService>();
 
 builder.Services.AddControllersWithViews();
 

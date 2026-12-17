@@ -41,6 +41,7 @@ public static class WorkspaceNav
         "Manager" => new NavItem[]
         {
             new("Dashboard", "Manager", "Index", "grid"),
+            new("Reports", "ManagerReports", "Index", "activity"),
             new("Facilities", "Facility", "Index", "activity"),
             new("Practitioners", "Practitioner", "Index", "users")
         },
