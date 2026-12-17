@@ -9,6 +9,8 @@ namespace MediClinicTrack.Data;
 // Runs only when SeedDemo:Password is set in user secrets. Every row is found again by a
 // stable key (an MCT-DEMO- request reference, a demo e-mail, or the rule in
 // CancelledAsync), so starting the app again on any day never adds copies.
+// The exception is the optional review records (SeedDemo:ReviewRecords = true), which are
+// added once per day and dated the day before.
 public static class DemoData
 {
     private const string Prefix = "MCT-DEMO-";
@@ -81,6 +83,31 @@ public static class DemoData
         if (attended is not null)
             await FollowUpAsync(db, clock, attended, clinician, today);
 
+        // Review demo: records dated the day before. Off unless switched on in user secrets.
+        if (configuration["SeedDemo:ReviewRecords"] == "true")
+        {
+            var stamp = yesterday.ToString("yyyyMMdd");
+            var done = await BookAsync(context, one, $"Y{stamp}-1", AppointmentStatuses.Completed,
+                Past(yesterday, new TimeSpan(13, 0, 0)) with { ExactDay = true }, _ => false);
+            await BookAsync(context, two, $"Y{stamp}-2", AppointmentStatuses.Missed,
+                Past(yesterday, new TimeSpan(14, 0, 0)) with { ExactDay = true }, _ => false);
+            await BookAsync(context, one, $"Y{stamp}-3", AppointmentStatuses.Scheduled,
+                Past(yesterday, new TimeSpan(15, 0, 0)) with { ExactDay = true }, _ => false);
+
+            if (done is not null && !await db.FollowUps.AnyAsync(f => f.AppointmentId == done.Id))
+            {
+                db.FollowUps.Add(new FollowUp
+                {
+                    AppointmentId = done.Id,
+                    DueBy = yesterday,
+                    Status = FollowUpStatuses.Open,
+                    CreatedAt = clock.GetUtcNow(),
+                    CreatedByUserId = clinician.Id
+                });
+                await db.SaveChangesAsync();
+            }
+        }
+
         var target = DateOnly.FromDateTime(Weekday(today.AddDays(7).ToDateTime(TimeOnly.MinValue)));
 
         await AddRequestAsync(db, clock, one, practitioner.FacilityId,
@@ -108,7 +135,8 @@ public static class DemoData
         int Step,
         TimeSpan Preferred,
         bool Past,
-        bool LogIfNotToday = false);
+        bool LogIfNotToday = false,
+        bool ExactDay = false);
 
     private static SlotSearch Past(DateOnly from, TimeSpan preferred) => new(from, -1, preferred, true);
 
@@ -129,8 +157,9 @@ public static class DemoData
     {
         var now = c.Clock.GetLocalNow();
         var day = search.From;
+        var days = search.ExactDay ? 1 : SearchDays;
 
-        for (var i = 0; i < SearchDays; i++, day = day.AddDays(search.Step))
+        for (var i = 0; i < days; i++, day = day.AddDays(search.Step))
         {
             var usable = (await c.Slots.GetDailySlotsAsync(c.Practitioner.Id, day))
                 .Where(s => search.Past
@@ -150,7 +179,7 @@ public static class DemoData
 
         c.Logger.LogWarning(
             "Demo data: no usable slot for practitioner {PractitionerId} within {Days} days of {From}.",
-            c.Practitioner.Id, SearchDays, search.From);
+            c.Practitioner.Id, days, search.From);
         return null;
     }
 

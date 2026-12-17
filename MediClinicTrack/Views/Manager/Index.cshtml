@@ -1,3 +1,4 @@
+@using MediClinicTrack.Models
 @model ManagerDashboardViewModel
 @{
     ViewData["Title"] = "Manager dashboard";
@@ -77,14 +78,47 @@
             <ul class="row g-3 list-unstyled mb-0" aria-labelledby="report-range">
                 @foreach (var t in r.Tiles)
                 {
+                    var reportType = t.Id switch
+                    {
+                        "report-appointments" => ManagerReportTypes.Appointments,
+                        "report-attended" => ManagerReportTypes.Attended,
+                        "report-did-not-attend" => ManagerReportTypes.DidNotAttend,
+                        "report-cancelled" => ManagerReportTypes.Cancelled,
+                        "report-no-show-rate" => ManagerReportTypes.NoShowRate,
+                        "report-pending" => ManagerReportTypes.PendingRequests,
+                        "report-oldest-wait" => ManagerReportTypes.OldestWait,
+                        "report-open-followups" => ManagerReportTypes.OpenFollowUps,
+                        "report-overdue-followups" => ManagerReportTypes.OverdueFollowUps,
+                        _ => null
+                    };
+
                     <li class="col-12 col-sm-6 col-xl-4">
-                        <div class="stat-tile">
-                            <div>
-                                <p class="stat-label">@t.Label</p>
-                                <p class="stat-value report-value" id="@t.Id">@t.Value</p>
-                                <p class="stat-note">@t.Note</p>
+                        @if (reportType is not null && r.FacilityId.HasValue)
+                        {
+                            <a asp-controller="Manager" asp-action="ReportDetails"
+                               asp-route-facilityId="@r.FacilityId" asp-route-from="@r.FromText"
+                               asp-route-to="@r.ToText" asp-route-reportType="@reportType"
+                               class="stat-tile-link">
+                                <div class="stat-tile">
+                                    <div>
+                                        <p class="stat-label">@t.Label</p>
+                                        <p class="stat-value report-value" id="@t.Id">@t.Value</p>
+                                        <p class="stat-note">@t.Note</p>
+                                        <p class="stat-link-hint">View the list<span class="visually-hidden"> behind @t.Label</span></p>
+                                    </div>
+                                </div>
+                            </a>
+                        }
+                        else
+                        {
+                            <div class="stat-tile">
+                                <div>
+                                    <p class="stat-label">@t.Label</p>
+                                    <p class="stat-value report-value" id="@t.Id">@t.Value</p>
+                                    <p class="stat-note">@t.Note</p>
+                                </div>
                             </div>
-                        </div>
+                        }
                     </li>
                 }
             </ul>

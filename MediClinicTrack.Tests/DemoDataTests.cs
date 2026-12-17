@@ -302,4 +302,44 @@ public class DemoDataTests
             Assert.Contains(day, slot => slot.StartTime == a.StartTime && slot.EndTime == a.EndTime);
         }
     }
+
+    private static Task SeedReviewAsync(Setup s) =>
+        DemoData.SeedAsync(s.Provider, new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["SeedDemo:Password"] = Password,
+                ["SeedDemo:ReviewRecords"] = "true"
+            })
+            .Build());
+
+    // The clock starts on a Monday, so yesterday is a Sunday with no working hours.
+    [Fact]
+    public async Task Review_records_are_skipped_when_yesterday_has_no_slots()
+    {
+        using var s = await CreateAsync();
+
+        await SeedReviewAsync(s);
+
+        Assert.False(await s.Db.AppointmentRequests.AnyAsync(r => r.TrackingReference.StartsWith("MCT-DEMO-Y")));
+        Assert.Equal(6, await s.Db.Appointments.CountAsync());
+    }
+
+    [Fact]
+    public async Task Review_records_are_on_yesterday_and_not_repeated()
+    {
+        using var s = await CreateAsync();
+        s.Clock.Now = s.Clock.Now.AddDays(1);
+        var yesterday = DateOnly.FromDateTime(s.LocalNow).AddDays(-1);
+
+        await SeedReviewAsync(s);
+        var first = await CountsAsync(s.Db);
+        await SeedReviewAsync(s);
+
+        Assert.Equal(first, await CountsAsync(s.Db));
+        foreach (var number in new[] { 1, 2, 3 })
+        {
+            var appointment = await ByReferenceAsync(s.Db, $"Y{yesterday:yyyyMMdd}-{number}");
+            Assert.Equal(yesterday, DateOnly.FromDateTime(appointment.StartTime));
+        }
+    }
 }
