@@ -308,6 +308,53 @@ public class ManagerReportPageTests : IClassFixture<ManagerReportAppFactory>
 
     // ================= Helpers =================
 
+    private const string PerformanceUrl = "/Manager/Reports/PractitionerPerformance";
+
+    [Fact]
+    public async Task PractitionerPerformance_CountsPatientsAndVisitsAndScopesTheSelection()
+    {
+        var s = await SeedAsync();
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var practitioner = db.Practitioners.Single(p => p.FacilityId == s.FacilityA);
+        var other = db.Practitioners.Single(p => p.FacilityId == s.FacilityB);
+        var quiet = new Practitioner { FullName = "Synthetic New Practitioner", FacilityId = s.FacilityA };
+        db.Practitioners.Add(quiet);
+        var patient = db.Appointments.First(a => a.PractitionerId == practitioner.Id).PatientId;
+        var noon = ClinicTime.FromUtc(Now);
+        foreach (var start in new[] { noon.AddMinutes(-20), noon, noon.AddMinutes(20) })
+            db.Appointments.Add(new Appointment { PractitionerId = practitioner.Id, PatientId = patient,
+                StartTime = start, EndTime = start.AddMinutes(20), Status = AppointmentStatuses.Scheduled });
+        await db.SaveChangesAsync();
+        var client = await TestUsers.SignedInClientAsync(_factory, "Manager");
+        var url = $"{PerformanceUrl}?facilityId={s.FacilityA}&from=2026-12-01&to=2026-12-20";
+        var html = await client.GetStringAsync(url);
+        Assert.Contains("<td>1</td><td>6</td><td>2</td><td>2</td><td>1</td><td>25%</td><td>4</td>", html);
+        Assert.Contains("<td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>N/A</td><td>0</td>", html);
+        foreach (var secret in s.Secrets) Assert.DoesNotContain(secret, html);
+        var selected = await client.GetStringAsync($"{url}&practitionerId={quiet.Id}");
+        Assert.DoesNotContain("<td>25%</td>", selected);
+        Assert.Contains("<td>N/A</td>", selected);
+        var mismatch = await client.GetStringAsync($"{url}&practitionerId={other.Id}");
+        Assert.Contains("Choose a practitioner at the selected facility", mismatch);
+        Assert.DoesNotContain("<tbody>", mismatch);
+    }
+
+    [Theory]
+    [InlineData("Receptionist")]
+    [InlineData("Clinician")]
+    [InlineData("Admin")]
+    [InlineData("Patient")]
+    [InlineData(null)]
+    public async Task PractitionerPerformance_RequiresManager(string? role)
+    {
+        var client = role is null ? TestUsers.CreateClient(_factory) : await TestUsers.SignedInClientAsync(_factory, role);
+        var response = await client.GetAsync(PerformanceUrl);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.StartsWith(role is null ? "/Identity/Account/Login" : "/Identity/Account/AccessDenied",
+            response.Headers.Location!.PathAndQuery);
+    }
+
     private static string Url(int facilityId, string from, string to) =>
         $"/Manager?facilityId={facilityId}&from={Uri.EscapeDataString(from)}&to={Uri.EscapeDataString(to)}";
 

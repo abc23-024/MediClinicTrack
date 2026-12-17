@@ -1,0 +1,47 @@
+@model MediClinicTrack.Services.PractitionerPerformancePage
+@{
+    Layout = "_AppLayout";
+    ViewData["Title"] = "Practitioner performance";
+    var filters = Model.Filters;
+}
+<div class="dash-header">
+    <a asp-controller="Manager" asp-action="Index" asp-route-facilityId="@filters.FacilityId" asp-route-from="@filters.FromText" asp-route-to="@filters.ToText">Manager dashboard</a>
+    <h1>Practitioner performance</h1>
+    <p>Counts use the appointment’s clinic date. Patients assisted counts each patient once per practitioner for completed consultations.</p>
+</div>
+<section class="dash-panel">
+    <form method="get" class="report-filters">
+        <div><label for="facility" class="form-label">Facility</label>
+            <select id="facility" name="facilityId" class="form-select">
+                @foreach (var item in filters.Facilities) { <option value="@item.Value" selected="@item.Selected">@item.Text</option> }
+            </select></div>
+        <div><label for="practitioner" class="form-label">Practitioner</label>
+            <select id="practitioner" name="practitionerId" class="form-select">
+                <option value="">All practitioners</option>
+                @foreach (var p in Model.Practitioners) { <option value="@p.Id" selected="@(p.Id == Model.SelectedId)">@p.Name@(p.Active ? "" : " (inactive)")</option> }
+            </select></div>
+        <div><label for="from" class="form-label">From (clinic date)</label>
+            <input id="from" class="form-control" name="from" type="date" value="@filters.FromText" /></div>
+        <div><label for="to" class="form-label">To (clinic date)</label>
+            <input id="to" class="form-control" name="to" type="date" value="@filters.ToText" /></div>
+        <button class="btn btn-primary" type="submit">Apply filters</button>
+    </form>
+    @if (filters.Notice is not null) { <p role="status">@filters.Notice</p> }
+    @if ((Model.Error ?? filters.FromError ?? filters.ToError) is string error) { <p role="alert">@error</p> }
+    else if (filters.FacilityId is null) { <p>No facilities are available.</p> }
+    else if (Model.Rows.Count == 0) { <p>No practitioners at this facility.</p> }
+    else
+    {
+        <div class="table-responsive"><table class="table">
+            <caption>@filters.Heading</caption>
+            <thead><tr><th scope="col">Practitioner</th><th scope="col">Patients assisted</th><th scope="col">Completed consultations</th><th scope="col">Did not attend</th><th scope="col">Cancelled</th><th scope="col">Awaiting outcome</th><th scope="col">No-show rate</th><th scope="col">Follow-ups requested</th></tr></thead>
+            <tbody>
+                @foreach (var row in Model.Rows)
+                {
+                    <tr><th scope="row">@row.Name</th><td>@row.Patients</td><td>@row.Completed</td><td>@row.Missed</td><td>@row.Cancelled</td><td>@row.Awaiting</td><td>@row.NoShowRate</td><td>@row.FollowUps</td></tr>
+                }
+            </tbody>
+        </table></div>
+        <p>Cancelled includes original appointments released by rescheduling. Follow-ups count against the originating appointment. No-show rate uses completed and missed consultations only. N/A means neither outcome was recorded.</p>
+    }
+</section>
