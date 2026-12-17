@@ -68,7 +68,8 @@ namespace MediClinicTrack.Services
                 return CancellationResult.Failed("The linked request is no longer eligible for cancellation.");
 
             // MySQL: the guarded UPDATE locks the appointment row until commit. The loser
-            // updates zero rows. Request and audit changes share the same transaction.
+            // updates zero rows. Request, follow-up reopening and audit changes share
+            // the same transaction.
             // In-memory HTTP tests have no relational transactions or ExecuteUpdate support.
             await using var tx = _context.Database.IsRelational()
                 ? await _context.Database.BeginTransactionAsync(cancellationToken) : null;
@@ -109,6 +110,37 @@ namespace MediClinicTrack.Services
                     {
                         var tracked = await _context.AppointmentRequests.SingleAsync(r => r.Id == request.Id, cancellationToken);
                         tracked.Status = AppointmentRequestStatuses.Cancelled;
+                    }
+                }
+
+                // C3: Reopen a follow-up when its booked appointment is cancelled.
+                // Preserve the original attended appointment, due date and note.
+                // The cancelled appointment remains in the appointment history.
+                if (tx is not null)
+                {
+                    // MySQL: this update joins the existing cancellation transaction.
+                    await _context.FollowUps
+                        .Where(f =>
+                            f.BookedAppointmentId == appointmentId &&
+                            f.Status == FollowUpStatuses.Booked)
+                        .ExecuteUpdateAsync(set => set
+                            .SetProperty(f => f.Status, FollowUpStatuses.Open)
+                            .SetProperty(f => f.BookedAppointmentId, (int?)null),
+                            cancellationToken);
+                }
+                else
+                {
+                    // In-memory test provider does not support ExecuteUpdate.
+                    var followUp = await _context.FollowUps
+                        .SingleOrDefaultAsync(f =>
+                            f.BookedAppointmentId == appointmentId &&
+                            f.Status == FollowUpStatuses.Booked,
+                            cancellationToken);
+
+                    if (followUp is not null)
+                    {
+                        followUp.Status = FollowUpStatuses.Open;
+                        followUp.BookedAppointmentId = null;
                     }
                 }
 

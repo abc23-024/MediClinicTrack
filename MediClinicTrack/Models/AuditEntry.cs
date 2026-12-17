@@ -55,6 +55,7 @@ public enum AuditAction
     FollowUpBooked,    // Task C3: reception books an appointment for a follow-up
     ConfirmViewed,     // Task E3: reception opens the confirm page (shows reason for visit)
     AppointmentCancelled, // Task A3: reception cancels an appointment
+    ManagerReportViewed,
     AppointmentRescheduled, // Task A4: reception moves an appointment to another slot
     RescheduleViewed,  // Task A4: reception opens the reschedule page (shows the patient's appointment)
     PatientSearched,   // Reception searches for a patient (summary holds the count only)

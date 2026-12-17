@@ -1,0 +1,94 @@
+@using MediClinicTrack.Models
+@model ReportDetailsViewModel
+@{
+    ViewData["Title"] = Model.Error is null ? Model.Title : "Report list";
+}
+
+<div class="dash-header mb-3">
+    <span class="eyebrow">Manager · Report details</span>
+    @if (Model.Error is not null)
+    {
+        <h1 class="h2 mb-2">This list cannot be shown</h1>
+        <p class="mb-3" role="alert">@Model.Error</p>
+        <a asp-controller="Manager" asp-action="Index" class="btn btn-primary">Back to the manager dashboard</a>
+    }
+    else
+    {
+        <h1 class="h2 mb-1">@Model.Title</h1>
+        <p class="mb-1">@Model.FacilityName · @Model.RangeText</p>
+        <p class="mb-3">@Model.Description</p>
+        <a asp-controller="Manager" asp-action="Index" asp-fragment="report"
+           asp-route-facilityId="@Model.FacilityId" asp-route-from="@Model.FromText" asp-route-to="@Model.ToText"
+           class="btn btn-secondary">Back to the report</a>
+    }
+</div>
+
+@if (Model.Error is null)
+{
+    <section class="dash-panel" aria-labelledby="list-heading">
+        <h2 id="list-heading" class="h5 mb-1">@Model.Total @(Model.Total == 1 ? "record" : "records")</h2>
+        @if (!string.IsNullOrEmpty(Model.SummaryNote))
+        {
+            <p class="mb-1" id="report-summary-note">@Model.SummaryNote</p>
+        }
+        <p class="small mb-3">Reasons for visit and notes are never shown here.</p>
+
+        @if (Model.Rows.Count == 0)
+        {
+            <p class="mb-0" id="report-list-empty">Nothing to list for these dates.</p>
+        }
+        else
+        {
+            <div class="triage-scroll" tabindex="0" role="region" aria-label="@Model.Title">
+                <table class="table triage-table" id="report-list">
+                    <caption class="visually-hidden">@Model.Title, @Model.FacilityName, @Model.RangeText</caption>
+                    <thead>
+                        <tr>
+                            @foreach (var header in Model.Headers)
+                            {
+                                <th scope="col">@header</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in Model.Rows)
+                        {
+                            <tr>
+                                @for (var i = 0; i < row.Count; i++)
+                                {
+                                    if (i == 0)
+                                    {
+                                        <th scope="row" class="text-nowrap">@row[i]</th>
+                                    }
+                                    else
+                                    {
+                                        <td>@row[i]</td>
+                                    }
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (Model.PageCount > 1)
+            {
+                <nav aria-label="Report list pages" class="d-flex flex-wrap align-items-center gap-3 mt-3">
+                    @if (Model.Page > 1)
+                    {
+                        <a class="btn btn-secondary btn-sm" asp-action="ReportDetails" asp-route-facilityId="@Model.FacilityId"
+                           asp-route-from="@Model.FromText" asp-route-to="@Model.ToText"
+                           asp-route-reportType="@Model.ReportType" asp-route-page="@(Model.Page - 1)">Previous page</a>
+                    }
+                    <span>Page @Model.Page of @Model.PageCount</span>
+                    @if (Model.Page < Model.PageCount)
+                    {
+                        <a class="btn btn-secondary btn-sm" asp-action="ReportDetails" asp-route-facilityId="@Model.FacilityId"
+                           asp-route-from="@Model.FromText" asp-route-to="@Model.ToText"
+                           asp-route-reportType="@Model.ReportType" asp-route-page="@(Model.Page + 1)">Next page</a>
+                    }
+                </nav>
+            }
+        }
+    </section>
+}
