@@ -87,6 +87,7 @@ public class AuditService
         AuditAction.PatientSearched => "Patients searched",
         AuditAction.RequestCreatedForPatient => "Request created for patient",
         AuditAction.BookForPatientViewed => "Book-for-patient form viewed",
+        AuditAction.ManagerReportViewed => "Manager report viewed",
         _ => action.ToString()
     };
 }
