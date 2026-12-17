@@ -37,8 +37,9 @@ namespace MediClinicTrack.Services
         private static SlotInfo Read(ScheduleSlot s) =>
             new(s.StartTime, s.EndTime, s.Status, s.AppointmentId);
 
-        // A2: Retrieve actual historical appointments independently
-        // of current working hours and generated appointment slots.
+        // A2/A4: Retrieve actual historical appointments independently
+        // of current working hours and generated appointment slots, and mark
+        // cancelled originals released by a reschedule using reliable audit evidence.
         public async Task<List<HistoricalAppointmentViewModel>>
             GetHistoricalAppointmentsAsync(
                 DateOnly date,
@@ -60,40 +61,94 @@ namespace MediClinicTrack.Services
                     a.Practitioner.FacilityId == facilityId.Value);
             }
 
-            return await query
+            var rows = await query
                 .OrderBy(a => a.StartTime)
                 .ThenBy(a => a.Practitioner.FullName)
                 .ThenBy(a => a.Id)
-                .Select(a => new HistoricalAppointmentViewModel
+                .Select(a => new
                 {
-                    AppointmentId = a.Id,
-
-                    FacilityId = a.Practitioner.FacilityId,
-
+                    a.Id,
+                    a.Practitioner.FacilityId,
                     FacilityName =
                         a.Practitioner.Facility != null
                             ? a.Practitioner.Facility.Name
                             : "Facility unavailable",
-
-                    PractitionerId = a.PractitionerId,
-
+                    a.PractitionerId,
                     PractitionerName = a.Practitioner.FullName,
-
                     PractitionerIsActive = a.Practitioner.IsActive,
-
                     PatientName = a.Patient.FullName,
-
-                    StartTime = a.StartTime,
-
-                    EndTime = a.EndTime,
-
-                    Status = a.Status,
-
-                    IsRescheduled =
-                        a.Status == AppointmentStatuses.Cancelled &&
-                        a.CancellationReason == CancellationReasons.Rescheduled
+                    a.StartTime,
+                    a.EndTime,
+                    a.Status
                 })
                 .ToListAsync();
+
+            var rescheduledIds = await GetRescheduledAppointmentIdsAsync(
+                date,
+                rows.Where(r => r.Status == AppointmentStatuses.Cancelled).Select(r => r.Id));
+
+            return rows.Select(a => new HistoricalAppointmentViewModel
+            {
+                AppointmentId = a.Id,
+                FacilityId = a.FacilityId,
+                FacilityName = a.FacilityName,
+                PractitionerId = a.PractitionerId,
+                PractitionerName = a.PractitionerName,
+                PractitionerIsActive = a.PractitionerIsActive,
+                PatientName = a.PatientName,
+                StartTime = a.StartTime,
+                EndTime = a.EndTime,
+                Status = a.Status,
+                IsRescheduled =
+                    a.Status == AppointmentStatuses.Cancelled &&
+                    rescheduledIds.Contains(a.Id)
+            }).ToList();
+        }
+
+        private async Task<HashSet<int>> GetRescheduledAppointmentIdsAsync(
+            DateOnly date,
+            IEnumerable<int> cancelledIds)
+        {
+            var targetIds = cancelledIds.ToHashSet();
+            if (targetIds.Count == 0)
+                return new HashSet<int>();
+
+            var dayMarker = $" on {date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)} ";
+            var summaries = await _context.AuditEntries
+                .AsNoTracking()
+                .Where(a => a.Action == AuditAction.AppointmentRescheduled
+                         && a.Summary.StartsWith("Appointment ")
+                         && a.Summary.Contains(dayMarker))
+                .Select(a => a.Summary)
+                .ToListAsync();
+
+            var rescheduled = new HashSet<int>();
+            foreach (var summary in summaries)
+            {
+                if (TryParseRescheduledOriginalId(summary, out var originalId) && targetIds.Contains(originalId))
+                    rescheduled.Add(originalId);
+            }
+
+            return rescheduled;
+        }
+
+        public static bool TryParseRescheduledOriginalId(string? summary, out int appointmentId)
+        {
+            appointmentId = 0;
+            const string prefix = "Appointment ";
+            if (string.IsNullOrEmpty(summary) || !summary.StartsWith(prefix, StringComparison.Ordinal))
+                return false;
+
+            var afterPrefix = summary.AsSpan(prefix.Length);
+            var markerIndex = afterPrefix.IndexOf(" on ", StringComparison.Ordinal);
+            if (markerIndex <= 0)
+                return false;
+
+            return int.TryParse(
+                afterPrefix[..markerIndex],
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out appointmentId);
         }
 
         public async Task<ScheduleBoardViewModel> GetBoardAsync(DateOnly date)

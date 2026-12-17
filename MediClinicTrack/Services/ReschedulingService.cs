@@ -214,16 +214,9 @@ public class ReschedulingService
             //    for both the UPDATE and the message.
             var now = _clinicTime.GetLocalNow();
             var released = await _db.Appointments
-                .Where(a => a.Id == original.Id &&
-                    a.Status == AppointmentStatuses.Scheduled
+                .Where(a => a.Id == original.Id && a.Status == AppointmentStatuses.Scheduled
                     && a.StartTime > now)
-                .ExecuteUpdateAsync(s => s
-                    .SetProperty(
-                        a => a.Status,
-                        AppointmentStatuses.Cancelled)
-                    .SetProperty(
-                        a => a.CancellationReason,
-                        CancellationReasons.Rescheduled));
+                .ExecuteUpdateAsync(s => s.SetProperty(a => a.Status, AppointmentStatuses.Cancelled));
             if (released == 0)
             {
                 await RollBackAsync(tx);
@@ -291,7 +284,6 @@ public class ReschedulingService
         var old = await _db.Appointments.FirstAsync(a => a.Id == original.Id);
         var requestId = old.AppointmentRequestId;
         old.Status = AppointmentStatuses.Cancelled;
-        old.CancellationReason = CancellationReasons.Rescheduled;
         old.AppointmentRequestId = null;
         await _db.SaveChangesAsync();
 

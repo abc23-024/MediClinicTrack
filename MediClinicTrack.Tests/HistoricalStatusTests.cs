@@ -1,4 +1,5 @@
 using MediClinicTrack.Models;
+using MediClinicTrack.Services;
 
 namespace MediClinicTrack.Tests;
 
@@ -160,11 +161,35 @@ public class HistoricalStatusTests
         Assert.Equal(status, cell.AppointmentStatus);
     }
 
-    [Fact]
-    public void ReschedulingReason_IsNotAnOrdinaryCancellationOption()
+    [Theory]
+    [InlineData(42, "2026-12-16 09:00", 99, "2026-12-16 14:00", true, 42)]
+    [InlineData(7, "2026-12-16 09:00", 42, "2026-12-17 10:00", true, 7)]
+    public void TryParseRescheduledOriginalId_ReadsOnlyOriginalAppointmentId(
+        int oldId, string oldStart, int newId, string newStart, bool expectedOk, int expectedId)
     {
-        Assert.DoesNotContain(
-            CancellationReasons.Rescheduled,
-            CancellationReasons.All);
+        var summary = ReschedulingService.AuditSummary(
+            oldId,
+            DateTime.ParseExact(oldStart, "yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+            newId,
+            DateTime.ParseExact(newStart, "yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+
+        var ok = ScheduleService.TryParseRescheduledOriginalId(summary, out var parsedId);
+
+        Assert.Equal(expectedOk, ok);
+        Assert.Equal(expectedId, parsedId);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("Appointment #42 cancelled.")]
+    [InlineData("Appointment abc on 2026-12-16 09:00 moved to appointment 99 on 2026-12-16 14:00")]
+    [InlineData("Moved appointment 42 on 2026-12-16 09:00")]
+    public void TryParseRescheduledOriginalId_RejectsNonRescheduleSummaries(string? summary)
+    {
+        var ok = ScheduleService.TryParseRescheduledOriginalId(summary, out var parsedId);
+
+        Assert.False(ok);
+        Assert.Equal(0, parsedId);
     }
 }
