@@ -10,7 +10,7 @@
 </div>
 
 <form asp-action="Create" method="post" class="dash-panel form-panel mb-4" novalidate aria-labelledby="add-heading">
-    <h2 id="add-heading" class="h5 mb-3">Add new facility</h2>
+    <h2 id="add-heading" class="section-title"><partial name="_Icon" model="@("building")" /> Add new facility</h2>
     <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
 
     <div class="row g-3">
@@ -31,7 +31,7 @@
 </form>
 
 <section class="dash-panel" aria-labelledby="list-heading">
-    <h2 id="list-heading" class="h5 mb-3">Facilities</h2>
+    <h2 id="list-heading" class="section-title"><partial name="_Icon" model="@("list")" /> Facilities</h2>
     @if (Model.Facilities.Count == 0)
     {
         <p class="mb-0" id="facilities-empty">No facilities yet.</p>

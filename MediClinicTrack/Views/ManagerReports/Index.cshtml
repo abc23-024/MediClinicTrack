@@ -28,12 +28,12 @@
 else
 {
     <section class="dash-panel mb-4" aria-labelledby="report-filter-heading">
-        <h2 id="report-filter-heading" class="h5 mb-3">Filters</h2>
+        <h2 id="report-filter-heading" class="section-title"><partial name="_Icon" model="@("search")" /> Filters</h2>
         <partial name="_ReportFilters" model="f" />
     </section>
 
     <section aria-labelledby="report-list-heading">
-        <h2 id="report-list-heading" class="h5 mb-1">Available reports</h2>
+        <h2 id="report-list-heading" class="section-title"><partial name="_Icon" model="@("file-chart")" /> Available reports</h2>
         @if (!f.CanReport)
         {
             <p id="report-refused" class="mb-0">Correct the dates above to open a report.</p>

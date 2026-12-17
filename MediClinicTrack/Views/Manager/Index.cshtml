@@ -4,20 +4,42 @@
     ViewData["Title"] = "Manager dashboard";
     var maxMonth = Math.Max(1, Model.RegistrationsByMonth.Select(m => m.Count).DefaultIfEmpty(0).Max());
     var totalStaff = Model.StaffByRole.Sum(r => r.Count);
+
+    // "New patients per month" line chart: points worked out here, drawn as inline SVG.
+    // Display only; the same numbers are in a list for screen readers.
+    const double chartW = 640, chartH = 220, padL = 36, padR = 16, padT = 24, padB = 32;
+    var months = Model.RegistrationsByMonth;
+    var stepX = months.Count > 1 ? (chartW - padL - padR) / (months.Count - 1) : 0;
+    string X(int i) => (months.Count > 1 ? padL + i * stepX : chartW / 2).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    string Y(int count) => (padT + (chartH - padT - padB) * (1 - (double)count / maxMonth)).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    var linePoints = string.Join(" ", months.Select((m, i) => $"{X(i)},{Y(m.Count)}"));
+    var baseY = (chartH - padB).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    var areaPoints = months.Count == 0 ? "" : $"{X(0)},{baseY} {linePoints} {X(months.Count - 1)},{baseY}";
 }
 
 <div class="dash-header">
-    <span class="eyebrow">Executive overview · Manager dashboard</span>
-    <h1 class="h2 mb-1">Clinic operational performance</h1>
-    <p class="mb-0">Registrations and staffing across the clinic network. Totals only: no individual patient details are shown here.</p>
+    <div class="page-head">
+        <div>
+            <span class="eyebrow">Executive overview</span>
+            <h1 class="h2 mb-1">Clinic operational performance</h1>
+            <p class="mb-0">Registrations and staffing across the clinic network. Totals only: no individual patient details are shown here.</p>
+        </div>
+        <div class="page-actions">
+            <a asp-controller="Manager" asp-action="AppointmentOutcomes" asp-route-facilityId="@Model.Report.FacilityId" asp-route-from="@Model.Report.FromText" asp-route-to="@Model.Report.ToText" class="btn btn-secondary">
+                <partial name="_Icon" model="@("file-chart")" /> Appointment outcomes report
+            </a>
+            <a asp-controller="PractitionerPerformance" asp-action="Index" asp-route-facilityId="@Model.Report.FacilityId" asp-route-from="@Model.Report.FromText" asp-route-to="@Model.Report.ToText" class="btn btn-primary">
+                <partial name="_Icon" model="@("stethoscope")" /> Practitioner performance report
+            </a>
+        </div>
+    </div>
 </div>
 
 @* Task D2: appointment report for one facility and clinic date range. A GET form,
    so the filtered page can be bookmarked. Totals only: no per-patient rows. *@
-<section aria-labelledby="report-heading" class="dash-panel mb-4" id="report">
-    <p><a asp-controller="PractitionerPerformance" asp-action="Index" asp-route-facilityId="@Model.Report.FacilityId" asp-route-from="@Model.Report.FromText" asp-route-to="@Model.Report.ToText">Practitioner performance report</a></p>
-    <span class="eyebrow">Attendance</span>
-    <h2 id="report-heading" class="h5 mb-3">Appointments, requests and follow-ups</h2>
+<section aria-labelledby="report-heading" class="mb-5" id="report">
+    <h2 id="report-heading" class="section-title"><partial name="_Icon" model="@("activity")" /> Appointments, requests and follow-ups</h2>
+    <div class="dash-panel">
 
     @if (Model.Report.Facilities.Count == 0)
     {
@@ -26,7 +48,7 @@
     else
     {
         var r = Model.Report;
-        <form method="get" asp-controller="Manager" asp-action="Index" class="report-filters" novalidate>
+        <form method="get" asp-controller="Manager" asp-action="Index" class="report-filters toolbar-inline" novalidate>
             <div class="report-field">
                 <label for="report-facility" class="form-label mb-1">Facility</label>
                 <select id="report-facility" name="facilityId" class="form-select">
@@ -70,7 +92,7 @@
         }
         else
         {
-            <h3 class="h6 mt-3 mb-3" id="report-range">@r.Heading</h3>
+            <h3 class="report-range" id="report-range">@r.Heading</h3>
             @if (r.IsEmpty)
             {
                 <p id="report-empty">No appointments, pending requests or open follow-ups for this facility in these dates.</p>
@@ -102,10 +124,11 @@
                                 <div class="stat-tile">
                                     <div>
                                         <p class="stat-label">@t.Label</p>
-                                        <p class="stat-value report-value" id="@t.Id">@t.Value</p>
+                                        <partial name="_ReportTileValue" model="@t" />
                                         <p class="stat-note">@t.Note</p>
-                                        <p class="stat-link-hint">View the list<span class="visually-hidden"> behind @t.Label</span></p>
+                                        <span class="visually-hidden">Open the list behind @t.Label</span>
                                     </div>
+                                    <span class="tile-go" aria-hidden="true"><partial name="_Icon" model="@("arrow-up-right")" /></span>
                                 </div>
                             </a>
                         }
@@ -114,7 +137,7 @@
                             <div class="stat-tile">
                                 <div>
                                     <p class="stat-label">@t.Label</p>
-                                    <p class="stat-value report-value" id="@t.Id">@t.Value</p>
+                                    <partial name="_ReportTileValue" model="@t" />
                                     <p class="stat-note">@t.Note</p>
                                 </div>
                             </div>
@@ -124,11 +147,11 @@
             </ul>
         }
     }
+    </div>
 </section>
 
-<section aria-labelledby="summary-heading" class="mb-4">
-    <span class="eyebrow">Metrics snapshot</span>
-    <h2 id="summary-heading" class="h5 mb-3">Summary</h2>
+<section aria-labelledby="summary-heading" class="mb-5">
+    <h2 id="summary-heading" class="section-title"><partial name="_Icon" model="@("grid")" /> Summary</h2>
     <div class="row g-3">
         <div class="col-12 col-sm-6 col-xl-3">
             <partial name="_StatTile" model="@(new StatTile("All patients", Model.TotalPatients, "Registered patient records", "users", "stat-patients"))" />
@@ -150,21 +173,34 @@
         <div class="dash-panel">
             <div class="panel-head">
                 <div>
-                    <span class="eyebrow">Comparative analytics</span>
+                    <p class="eyebrow mb-1">Registrations</p>
                     <h2 id="months-heading" class="h5 mb-0">New patients per month</h2>
                 </div>
-                <span class="stat-icon"><partial name="_Icon" model="@("chart")" /></span>
+                <span class="stat-icon"><partial name="_Icon" model="@("trend")" /></span>
             </div>
-            <ul class="list-unstyled mb-0 bar-list">
+            @* The chart is a picture of the list below it; screen readers get the list. *@
+            <svg class="line-chart" viewBox="0 0 @chartW @chartH" role="img" aria-labelledby="months-heading" data-draw-chart>
+                @for (var g = 0; g <= 2; g++)
+                {
+                    var gy = (padT + (chartH - padT - padB) * g / 2.0).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+                    <line class="grid" x1="@padL" x2="@(chartW - padR)" y1="@gy" y2="@gy" />
+                }
+                @if (months.Count > 0)
+                {
+                    <polygon class="area" points="@areaPoints" />
+                    <polyline class="line" points="@linePoints" pathLength="1" />
+                    @for (var i = 0; i < months.Count; i++)
+                    {
+                        <circle class="dot" cx="@X(i)" cy="@Y(months[i].Count)" r="4" />
+                        @:<text class="value-label" x="@X(i)" y="@Y(months[i].Count)" dy="-10" text-anchor="middle">@months[i].Count</text>
+                        @:<text class="axis-label" x="@X(i)" y="@chartH" dy="-8" text-anchor="middle">@months[i].Month</text>
+                    }
+                }
+            </svg>
+            <ul class="visually-hidden">
                 @foreach (var m in Model.RegistrationsByMonth)
                 {
-                    <li>
-                        <span class="bar-label">@m.Month</span>
-                        <span class="bar-track" aria-hidden="true">
-                            <span class="bar-fill" style="width: @(m.Count * 100 / maxMonth)%"></span>
-                        </span>
-                        <strong class="bar-value">@m.Count</strong>
-                    </li>
+                    <li>@m.Month: @m.Count</li>
                 }
             </ul>
         </div>

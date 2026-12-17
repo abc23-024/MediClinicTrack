@@ -1,0 +1,13 @@
+@model ReportTile
+@* The big number on a report tile. A value that is words, not a number ("No pending requests",
+   "No attendance recorded") shows as a dash with the words small and muted underneath.
+   The id stays on the element that holds the words/number, so tests and links still find it.
+   Numbers get data-count-up: site.js counts them up from 0 when they scroll into view. *@
+@if (Model.Value.Length == 0 || !char.IsDigit(Model.Value[0]))
+{
+    <p class="stat-value report-value stat-empty"><span aria-hidden="true">&mdash;</span><span class="stat-empty-note" id="@Model.Id">@Model.Value</span></p>
+}
+else
+{
+    <p class="stat-value report-value" data-count-up id="@Model.Id">@Model.Value</p>
+}

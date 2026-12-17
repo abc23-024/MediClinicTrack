@@ -16,7 +16,7 @@
 </div>
 
 <section class="dash-panel mb-3" aria-labelledby="search-heading">
-    <h2 id="search-heading" class="h5 mb-3">Search</h2>
+    <h2 id="search-heading" class="section-title"><partial name="_Icon" model="@("search")" /> Search</h2>
     @* POST, not GET: the search text (a name, ID number or email) must never appear in a URL. *@
     <form method="post" asp-action="Patients" asp-antiforgery="true" class="triage-filters" role="search">
         <div>
@@ -35,7 +35,7 @@
 @if (Model.Searched)
 {
     <section class="dash-panel" aria-labelledby="results-heading">
-        <h2 id="results-heading" class="h5 mb-3">Results</h2>
+        <h2 id="results-heading" class="section-title"><partial name="_Icon" model="@("users")" /> Results</h2>
         <p role="status" id="results-count">
             @if (Model.Results.Count == 0)
             {

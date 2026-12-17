@@ -19,7 +19,7 @@
 }
 
 <section class="dash-panel" aria-labelledby="open-followups-heading">
-    <h2 id="open-followups-heading" class="h5 mb-3">Open follow-ups (@Model.Rows.Count)</h2>
+    <h2 id="open-followups-heading" class="section-title"><partial name="_Icon" model="@("repeat")" /> Open follow-ups (@Model.Rows.Count)</h2>
     @if (Model.Rows.Count == 0)
     {
         <p class="mb-0" id="followups-empty">No follow-ups are waiting to be booked.</p>

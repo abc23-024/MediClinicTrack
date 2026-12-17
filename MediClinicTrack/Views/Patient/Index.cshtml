@@ -2,20 +2,34 @@
 @using MediClinicTrack.Services
 @{
     ViewData["Title"] = "My dashboard";
+
+    // Pill colour for a status word (the word itself is always shown).
+    static string Tone(string label) => label switch
+    {
+        "Confirmed" or "Attended" => "status-ok",
+        "Pending review" or "Awaiting outcome" => "status-wait",
+        "Declined" or "Did not attend" => "status-bad",
+        _ => "status-off"
+    };
 }
 
 <div class="dash-header">
-    <div class="d-flex flex-wrap gap-2 mb-2">
-        <span class="chip chip-dark">Patient</span>
-        <span class="chip chip-soft">
-            <time datetime="@Model.Today.ToString("yyyy-MM-dd")">@Model.Today.ToString("dddd d MMMM yyyy")</time>
-        </span>
-    </div>
-    <h1 class="h2 mb-1">Hello, @(Model.PatientName ?? User.Identity?.Name)</h1>
-    <p class="mb-3">Your upcoming appointments and your latest appointment requests.</p>
-    <div class="d-flex flex-wrap gap-2">
-        <a asp-controller="AppointmentRequests" asp-action="Create" class="btn btn-primary">Request an appointment</a>
-        <a asp-controller="AppointmentRequests" asp-action="Index" class="btn btn-outline-primary">My requests</a>
+    <div class="page-head">
+        <div>
+            <p class="eyebrow mb-1">
+                <time datetime="@Model.Today.ToString("yyyy-MM-dd")">@Model.Today.ToString("dddd d MMMM yyyy")</time>
+            </p>
+            <h1 class="h2 mb-1">Hello, @(Model.PatientName ?? User.Identity?.Name)</h1>
+            <p class="mb-0">Your upcoming appointments and your latest appointment requests.</p>
+        </div>
+        <div class="page-actions">
+            <a asp-controller="AppointmentRequests" asp-action="Index" class="btn btn-secondary">
+                <partial name="_Icon" model="@("list")" /> My requests
+            </a>
+            <a asp-controller="AppointmentRequests" asp-action="Create" class="btn btn-primary">
+                <partial name="_Icon" model="@("calendar-plus")" /> Request an appointment
+            </a>
+        </div>
     </div>
 </div>
 
@@ -28,127 +42,122 @@
 
 <div class="row g-4">
     <section class="col-xl-7" aria-labelledby="upcoming-heading">
-        <div class="dash-panel">
-            <span class="eyebrow">Booked by your clinic</span>
-            <h2 id="upcoming-heading" class="h5 mb-3">Upcoming appointments</h2>
-            @if (Model.Upcoming.Count == 0)
-            {
-                <div id="upcoming-empty">
-                    <p>You have no upcoming appointments.</p>
-                    <a asp-controller="AppointmentRequests" asp-action="Create" class="btn btn-primary">Request an appointment</a>
-                </div>
-            }
-            else
-            {
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0" id="upcoming-table">
-                        <caption class="visually-hidden">Your upcoming appointments, soonest first</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">Date</th>
-                                <th scope="col">Time</th>
-                                <th scope="col">Practitioner</th>
-                                <th scope="col">Facility</th>
-                                <th scope="col">Type</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var a in Model.Upcoming)
-                            {
-                                <tr>
-                                    <td class="text-nowrap">
-                                        <time datetime="@a.StartTime.ToString("yyyy-MM-dd")">@a.StartTime.ToString("ddd d MMM yyyy")</time>
-                                    </td>
-                                    <td class="text-nowrap">@a.StartTime.ToString("HH:mm") to @a.EndTime.ToString("HH:mm")</td>
-                                    <td>@a.PractitionerName</td>
-                                    <td>@a.FacilityName</td>
-                                    <td>@a.TypeLabel</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            }
-        </div>
+        <h2 id="upcoming-heading" class="section-title"><partial name="_Icon" model="@("calendar")" /> Upcoming appointments</h2>
+        @if (Model.Upcoming.Count == 0)
+        {
+            <div id="upcoming-empty" class="dash-panel empty-state">
+                <p>You have no upcoming appointments.</p>
+                <a asp-controller="AppointmentRequests" asp-action="Create" class="btn btn-primary">Request an appointment</a>
+            </div>
+        }
+        else
+        {
+            @* A real table (screen readers get rows and columns), drawn as one card per appointment. *@
+            <table class="table appt-cards" id="upcoming-table">
+                <caption class="visually-hidden">Your upcoming appointments, soonest first</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Date</th>
+                        <th scope="col">Time</th>
+                        <th scope="col">Practitioner</th>
+                        <th scope="col">Facility</th>
+                        <th scope="col">Type</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.Upcoming)
+                    {
+                        <tr>
+                            <td class="appt-date">
+                                <time class="date-block" datetime="@a.StartTime.ToString("yyyy-MM-dd")">
+                                    <span class="dow">@a.StartTime.ToString("ddd")</span>
+                                    <span class="day">@a.StartTime.ToString("%d")</span>
+                                    <span class="mon">@a.StartTime.ToString("MMM yyyy")</span>
+                                </time>
+                            </td>
+                            <td class="appt-time">@a.StartTime.ToString("HH:mm") to @a.EndTime.ToString("HH:mm")</td>
+                            <td class="appt-who">@a.PractitionerName</td>
+                            <td class="appt-where">@a.FacilityName</td>
+                            <td class="appt-type"><span class="status @(a.TypeLabel == "Appointment" ? "status-info" : "status-ok")"><span>@a.TypeLabel</span></span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
     </section>
 
     <section class="col-xl-5" aria-labelledby="requests-heading">
+        <h2 id="requests-heading" class="section-title"><partial name="_Icon" model="@("inbox")" /> Recent requests</h2>
         <div class="dash-panel">
-            <span class="eyebrow">Your latest @PatientDashboardService.RecentRequestCount</span>
-            <h2 id="requests-heading" class="h5 mb-3">Recent requests</h2>
+            <p class="eyebrow">Your latest @PatientDashboardService.RecentRequestCount</p>
             @if (Model.RecentRequests.Count == 0)
             {
                 <p class="mb-0" id="requests-empty">You have not made any requests yet.</p>
             }
             else
             {
-                <div class="table-responsive">
-                    <table class="table align-middle" id="requests-table">
-                        <caption class="visually-hidden">Your newest appointment requests, newest first</caption>
-                        <thead>
+                <table class="table list-rows" id="requests-table">
+                    <caption class="visually-hidden">Your newest appointment requests, newest first</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Request (facility, reference, date wanted)</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.RecentRequests)
+                        {
                             <tr>
-                                <th scope="col">Reference</th>
-                                <th scope="col">Facility</th>
-                                <th scope="col">Date wanted</th>
-                                <th scope="col">Status</th>
+                                <td class="lr-main">
+                                    <span class="lr-title">@r.FacilityName</span>
+                                    <span class="row-muted"><span class="ref-id">@r.TrackingReference</span> · for @r.TargetDate.ToString("dd MMM yyyy")</span>
+                                </td>
+                                <td class="lr-side"><span class="status @Tone(r.StatusLabel)"><span>@r.StatusLabel</span></span></td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var r in Model.RecentRequests)
-                            {
-                                <tr>
-                                    <td class="text-break">@r.TrackingReference</td>
-                                    <td>@r.FacilityName</td>
-                                    <td class="text-nowrap">@r.TargetDate.ToString("dd MMM yyyy")</td>
-                                    <td>@r.StatusLabel</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
+                        }
+                    </tbody>
+                </table>
+                <div class="panel-foot">
+                    <a asp-controller="AppointmentRequests" asp-action="Index" class="btn btn-secondary btn-sm">
+                        See all my requests <partial name="_Icon" model="@("arrow-right")" />
+                    </a>
                 </div>
-                <a asp-controller="AppointmentRequests" asp-action="Index">See all my requests</a>
             }
         </div>
     </section>
 
-    <section class="col-12" aria-labelledby="past-heading">
+    <section class="col-12 section-gap-sm" aria-labelledby="past-heading">
+        <h2 id="past-heading" class="section-title"><partial name="_Icon" model="@("history")" /> Past appointments</h2>
         <div class="dash-panel">
-            <span class="eyebrow">Your latest @PatientDashboardService.PastAppointmentCount</span>
-            <h2 id="past-heading" class="h5 mb-3">Past appointments</h2>
+            <p class="eyebrow">Your latest @PatientDashboardService.PastAppointmentCount</p>
             @if (Model.Past.Count == 0)
             {
                 <p class="mb-0" id="past-empty">You have no past appointments yet.</p>
             }
             else
             {
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0" id="past-table">
-                        <caption class="visually-hidden">Your past appointments, newest first</caption>
-                        <thead>
-                            <tr>
-                                <th scope="col">Date</th>
-                                <th scope="col">Time</th>
-                                <th scope="col">Practitioner</th>
-                                <th scope="col">Facility</th>
-                                <th scope="col">Status</th>
+                <table class="table list-rows" id="past-table">
+                    <caption class="visually-hidden">Your past appointments, newest first</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Appointment (date, time, practitioner, facility)</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var a in Model.Past)
+                        {
+                            @* The status cell itself is drawn as the pill (class on the row picks the colour). *@
+                            <tr class="lr-@Tone(a.StatusLabel)">
+                                <td class="lr-main">
+                                    <span class="lr-title"><time datetime="@a.StartTime.ToString("yyyy-MM-dd")">@a.StartTime.ToString("ddd d MMM yyyy")</time></span>
+                                    <span class="row-muted">@a.StartTime.ToString("HH:mm") · @a.PractitionerName · @a.FacilityName</span>
+                                </td>
+                                <td>@a.StatusLabel</td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            @foreach (var a in Model.Past)
-                            {
-                                <tr>
-                                    <td class="text-nowrap">
-                                        <time datetime="@a.StartTime.ToString("yyyy-MM-dd")">@a.StartTime.ToString("ddd d MMM yyyy")</time>
-                                    </td>
-                                    <td class="text-nowrap">@a.StartTime.ToString("HH:mm")</td>
-                                    <td>@a.PractitionerName</td>
-                                    <td>@a.FacilityName</td>
-                                    <td>@a.StatusLabel</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
+                        }
+                    </tbody>
+                </table>
             }
         </div>
     </section>

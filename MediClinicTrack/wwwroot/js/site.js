@@ -111,3 +111,79 @@ document.addEventListener("click", function (event) {
         });
     }
 })();
+
+// Live character counter for textareas with data-char-count="max": shows "n/max" under the field.
+// The limit itself is the textarea's maxlength and the server's own check; this only helps.
+(function () {
+    document.querySelectorAll("textarea[data-char-count]").forEach(function (area) {
+        var max = parseInt(area.getAttribute("data-char-count"), 10);
+        var out = document.querySelector("[data-char-count-for='" + area.id + "']");
+        if (!out || !max) return;
+        function update() {
+            var n = area.value.length;
+            out.textContent = n + "/" + max;
+            out.classList.toggle("is-near", n >= max * 0.9);
+        }
+        area.addEventListener("input", update);
+        update();
+    });
+})();
+
+// Motion helpers. Everything below does nothing when the device asks for reduced motion:
+// numbers and charts are then simply shown as they are.
+var mctMotionOk = window.matchMedia && window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+
+// KPI numbers (data-count-up) count up from 0 the first time they scroll into view.
+// The real number is in the HTML from the start, so without JavaScript nothing is lost.
+(function () {
+    var items = document.querySelectorAll("[data-count-up]");
+    if (!items.length || !mctMotionOk || !("IntersectionObserver" in window)) return;
+
+    function run(el) {
+        var match = /^(\d+)(%?)$/.exec(el.textContent.trim());
+        if (!match) return;
+        var target = parseInt(match[1], 10);
+        var suffix = match[2];
+        if (target === 0) return;
+        var start = null;
+        var duration = 900;
+        function frame(now) {
+            if (start === null) start = now;
+            var t = Math.min(1, (now - start) / duration);
+            var eased = 1 - Math.pow(1 - t, 3);
+            el.textContent = Math.round(target * eased) + suffix;
+            if (t < 1) requestAnimationFrame(frame);
+        }
+        el.textContent = "0" + suffix;
+        requestAnimationFrame(frame);
+    }
+
+    var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            observer.unobserve(entry.target);
+            run(entry.target);
+        });
+    }, { threshold: 0.4 });
+
+    items.forEach(function (el) { observer.observe(el); });
+})();
+
+// Line charts (data-draw-chart) draw their line when scrolled into view.
+(function () {
+    var charts = document.querySelectorAll("[data-draw-chart]");
+    if (!charts.length || !mctMotionOk || !("IntersectionObserver" in window)) return;
+
+    var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            observer.unobserve(entry.target);
+            entry.target.classList.add("is-drawn");
+        });
+    }, { threshold: 0.35 });
+
+    charts.forEach(function (chart) {
+        chart.classList.add("is-armed");   // hides the line until it is drawn
+        observer.observe(chart);
+    });
+})();

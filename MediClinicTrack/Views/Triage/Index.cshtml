@@ -28,7 +28,7 @@
 </div>
 
 <section class="dash-panel mb-3" aria-labelledby="filter-heading">
-    <h2 id="filter-heading" class="h5 mb-3">Filter</h2>
+    <h2 id="filter-heading" class="section-title"><partial name="_Icon" model="@("search")" /> Filter</h2>
     <form method="get" asp-controller="Triage" asp-action="Index" class="triage-filters">
         <div>
             <label for="triage-facility" class="form-label mb-1">Facility</label>
@@ -57,7 +57,7 @@
 </section>
 
 <section class="dash-panel" aria-labelledby="requests-heading">
-    <h2 id="requests-heading" class="h5 mb-1">Pending review</h2>
+    <h2 id="requests-heading" class="section-title"><partial name="_Icon" model="@("inbox")" /> Pending review</h2>
     <p class="mb-3" role="status">
         @Model.TotalCount @(Model.TotalCount == 1 ? "request" : "requests") pending review@(Model.HasFilters ? " with these filters" : "")
     </p>

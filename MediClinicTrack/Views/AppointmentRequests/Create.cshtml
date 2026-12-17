@@ -9,8 +9,8 @@
     <p class="mb-0">Choose a clinic and a day within the next 90 days. Reception will contact you to confirm a time.</p>
 </div>
 
-<form asp-action="Create" method="post" class="dash-panel form-panel" novalidate aria-labelledby="form-heading">
-    <h2 id="form-heading" class="h5 mb-3">Your request</h2>
+<form asp-action="Create" method="post" class="dash-panel form-panel form-narrow" novalidate aria-labelledby="form-heading">
+    <h2 id="form-heading" class="section-title"><partial name="_Icon" model="@("calendar-plus")" /> Your request</h2>
     <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
 
     <div class="row g-3">
@@ -37,15 +37,18 @@
 
         <div class="col-12">
             <label asp-for="Reason" class="form-label"></label>
-            <textarea asp-for="Reason" class="form-control" rows="5" maxlength="500"
+            <textarea asp-for="Reason" class="form-control" rows="6" maxlength="500" data-char-count="500"
                       aria-describedby="Reason-help Reason-error"></textarea>
-            <div id="Reason-help" class="form-text">Up to 500 characters.</div>
+            <div class="d-flex justify-content-between gap-3">
+                <div id="Reason-help" class="form-text">Up to 500 characters.</div>
+                <span class="char-count" data-char-count-for="Reason" aria-hidden="true"></span>
+            </div>
             <span asp-validation-for="Reason" id="Reason-error" class="text-danger small"></span>
         </div>
 
         <div class="col-12 d-flex flex-wrap gap-2">
             <button type="submit" class="btn btn-primary">Submit request</button>
-            <a asp-action="Index" class="btn btn-outline-primary">My requests</a>
+            <a asp-action="Index" class="btn btn-secondary">My requests</a>
         </div>
     </div>
 </form>

@@ -27,7 +27,7 @@
 @if (Model.Error is null)
 {
     <section class="dash-panel" aria-labelledby="list-heading">
-        <h2 id="list-heading" class="h5 mb-1">@Model.Total @(Model.Total == 1 ? "record" : "records")</h2>
+        <h2 id="list-heading" class="section-title"><partial name="_Icon" model="@("list")" /> @Model.Total @(Model.Total == 1 ? "record" : "records")</h2>
         @if (!string.IsNullOrEmpty(Model.SummaryNote))
         {
             <p class="mb-1" id="report-summary-note">@Model.SummaryNote</p>

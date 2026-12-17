@@ -5,7 +5,7 @@
     <a class="stat-tile stat-link" href="@Model.Href" data-tile="@Model.Id">
         <div>
             <p class="stat-label">@Model.Label</p>
-            <p class="stat-value" id="@Model.Id">@Model.Value</p>
+            <p class="stat-value" data-count-up id="@Model.Id">@Model.Value</p>
             @if (Model.Note.Length > 0)
             {
                 <p class="stat-note">@Model.Note</p>
@@ -19,7 +19,7 @@ else
     <div class="stat-tile">
         <div>
             <p class="stat-label">@Model.Label</p>
-            <p class="stat-value" id="@Model.Id">@Model.Value</p>
+            <p class="stat-value" data-count-up id="@Model.Id">@Model.Value</p>
             @if (Model.Note.Length > 0)
             {
                 <p class="stat-note">@Model.Note</p>
