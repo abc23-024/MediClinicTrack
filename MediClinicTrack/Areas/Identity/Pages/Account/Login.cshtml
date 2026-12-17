@@ -4,13 +4,17 @@
 @{
     ViewData["Title"] = "Sign in";
     Layout = "/Views/Shared/_AuthLayout.cshtml";
+    ViewData["AuthSplit"] = true;   // two halves: form + brand panel (see _AuthLayout)
     var formError = ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage;
 }
 
 @* One login page for every role (Patient, Receptionist, Clinician, Manager, Admin).
    Nobody registers here: staff accounts are made by Admin, patients by Reception. *@
+<div class="auth-mobile-logo d-lg-none">
+    <img src="~/img/logo.svg" alt="" width="180" height="33" />
+</div>
 <h1 class="auth-title">Sign in to MediClinicTrack</h1>
-<p class="auth-subtitle">Secure access for patients and clinic staff</p>
+<p class="auth-subtitle">Welcome back. Use the email and password for your account.</p>
 
 @if (!string.IsNullOrEmpty(Model.LoginStatusMessage))
 {
@@ -47,10 +51,9 @@
         <div class="input-icon">
             <partial name="_Icon" model="@("key")" />
             <input asp-for="Input.Password" class="form-control has-toggle" autocomplete="current-password"
-                   placeholder="Enter your password" aria-required="true" aria-describedby="password-help password-error" />
+                   placeholder="Enter your password" aria-required="true" aria-describedby="password-error" />
             <partial name="_PasswordToggle" model="@("Input_Password")" />
         </div>
-        <div id="password-help" class="form-text">Passwords are at least 10 characters.</div>
         <span asp-validation-for="Input.Password" id="password-error" class="text-danger small" aria-live="polite"></span>
     </div>
 
@@ -59,7 +62,7 @@
         <label asp-for="Input.RememberMe" class="form-check-label">Remember me on this device</label>
     </div>
 
-    <button id="login-submit" type="submit" class="btn btn-primary btn-auth">
+    <button id="login-submit" type="submit" class="btn btn-primary btn-auth" data-busy-label="Signing in…">
         Sign in <partial name="_Icon" model="@("arrow-right")" />
     </button>
 </form>
@@ -67,6 +70,48 @@
 <p class="auth-links">
     <a id="forgot-password" asp-page="./ForgotPassword">Forgot password?</a>
 </p>
+
+@* Brand half of the page. Quotes are public-domain classics or our own lines, attributed.
+   site.js rotates them every 6 seconds (pauses on hover/focus and with the Pause button). *@
+@section Brand {
+    <aside class="auth-brand" aria-label="About MediClinicTrack">
+        <div>
+            <span class="auth-brand-logo">
+                <img src="~/img/logo.svg" alt="MediClinicTrack" width="200" height="37" />
+            </span>
+        </div>
+
+        <div>
+            <p class="auth-tagline">Appointments and follow-ups for community clinics, in one place.</p>
+            <p class="auth-tagline-sub">Patients request a visit, reception books it, clinicians record the outcome.</p>
+        </div>
+
+        <div class="quote-rotator" data-quotes>
+            <div class="quotes">
+                <figure class="quote is-active">
+                    <blockquote>&ldquo;Wherever the art of medicine is loved, there is also a love of humanity.&rdquo;</blockquote>
+                    <figcaption>Hippocrates</figcaption>
+                </figure>
+                <figure class="quote">
+                    <blockquote>&ldquo;The good physician treats the disease; the great physician treats the patient who has the disease.&rdquo;</blockquote>
+                    <figcaption>William Osler</figcaption>
+                </figure>
+                <figure class="quote">
+                    <blockquote>&ldquo;Cure sometimes, treat often, comfort always.&rdquo;</blockquote>
+                    <figcaption>Traditional medical aphorism</figcaption>
+                </figure>
+                <figure class="quote">
+                    <blockquote>&ldquo;Every booking kept is a patient seen. Every follow-up made is a patient not forgotten.&rdquo;</blockquote>
+                    <figcaption>The MediClinicTrack team</figcaption>
+                </figure>
+            </div>
+            <div class="quote-controls">
+                <div class="quote-dots" aria-hidden="true"><span class="is-active"></span><span></span><span></span><span></span></div>
+                <button type="button" class="quote-pause" data-quotes-pause aria-pressed="false">Pause quotes</button>
+            </div>
+        </div>
+    </aside>
+}
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

@@ -69,3 +69,45 @@ document.addEventListener("click", function (event) {
 
     showState();
 })();
+
+// Login page: rotate the quotes in the brand panel every 6 seconds.
+// Pauses while the pointer or keyboard focus is on them, and with the Pause button
+// (WCAG 2.2.2). With "reduce motion" on, the swap is instant (site.css has no transition then).
+(function () {
+    var box = document.querySelector("[data-quotes]");
+    if (!box) return;
+    var quotes = box.querySelectorAll(".quote");
+    var dots = box.querySelectorAll(".quote-dots span");
+    var pauseButton = box.querySelector("[data-quotes-pause]");
+    if (quotes.length < 2) return;
+
+    var index = 0;
+    var paused = false;
+    var hovering = false;
+
+    function show(next) {
+        quotes[index].classList.remove("is-active");
+        if (dots[index]) dots[index].classList.remove("is-active");
+        index = next;
+        quotes[index].classList.add("is-active");
+        if (dots[index]) dots[index].classList.add("is-active");
+    }
+
+    setInterval(function () {
+        if (paused || hovering || document.hidden) return;
+        show((index + 1) % quotes.length);
+    }, 6000);
+
+    box.addEventListener("mouseenter", function () { hovering = true; });
+    box.addEventListener("mouseleave", function () { hovering = false; });
+    box.addEventListener("focusin", function () { hovering = true; });
+    box.addEventListener("focusout", function () { hovering = false; });
+
+    if (pauseButton) {
+        pauseButton.addEventListener("click", function () {
+            paused = !paused;
+            pauseButton.setAttribute("aria-pressed", paused ? "true" : "false");
+            pauseButton.textContent = paused ? "Play quotes" : "Pause quotes";
+        });
+    }
+})();

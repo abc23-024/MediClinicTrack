@@ -1789,7 +1789,9 @@ textarea.form-control { min-height: 8rem; line-height: 1.5; }
 .auth-form .auth-help { text-align: left; }
 
 @media (max-width: 991.98px) {
-  .auth-split { grid-template-columns: 1fr; }
+  .auth-split { grid-template-columns: minmax(0, 1fr); }
+  .auth-brand-logo { display: none; }
+  .quotes { min-height: 8rem; }
   .auth-pane { order: 1; padding: var(--sp-5) var(--sp-3); }
   .auth-brand { order: 2; padding: var(--sp-5) var(--sp-3); }
   .auth-tagline { font-size: 1.5rem; }
@@ -2030,4 +2032,50 @@ html[data-bs-theme="dark"] .alert-warning { --bs-alert-bg: var(--wait-bg); --bs-
     transition: none !important;
     animation: none !important;
   }
+}
+
+/* ===== Login extras (phase 2) ===== */
+.auth-mobile-logo { margin-bottom: var(--sp-4); }
+.auth-mobile-logo img { width: 180px; height: auto; }
+
+html[data-bs-theme="dark"] .auth-mobile-logo img {
+  background: #FFFFFF;
+  border-radius: var(--radius-sm);
+  padding: 4px 6px;
+}
+
+.quote-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 28rem;
+  margin-top: 16px;
+}
+
+.quote-controls .quote-dots { margin-top: 0; }
+
+.quote-pause {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: #E8EEFC;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  padding: 4px 10px;
+  min-height: 28px;
+}
+
+.quote-pause:hover { background: rgba(255, 255, 255, 0.1); }
+.quote-pause:focus-visible { outline: 3px solid #FFFFFF; outline-offset: 2px; }
+
+.auth-pane .form-check-label { font-size: var(--fs-table); }
+.auth-pane .form-control { background: var(--surface); }
+
+/* Wide screens: brand on the left half, form on the right. (In the HTML the form comes
+   first, so phones, keyboards and screen readers reach it first.) */
+@media (min-width: 992px) {
+  .auth-split { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .auth-brand { order: 1; position: sticky; top: 0; height: 100vh; }
+  .auth-pane { order: 2; }
 }
