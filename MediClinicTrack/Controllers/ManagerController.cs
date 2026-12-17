@@ -71,6 +71,26 @@ public class ManagerController : Controller
         return await CsvOrBackAsync(file, "/Manager/Reports/AppointmentOutcomes");
     }
 
+    [HttpGet("/Manager/Reports/FollowUps")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> FollowUps(int? facilityId, string? from, string? to, int? practitionerId,
+        [FromServices] FollowUpReportService followUps, [FromServices] ReportFilterService reportFilters,
+        CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        var filters = await reportFilters.BuildAsync(facilityId, from, to, practitionerId,
+            Url.Content("~/Manager/Reports/FollowUps"), showPractitioner: true, cancellationToken);
+        IReadOnlyList<FollowUpReportRow> rows = [];
+        if (filters.CanReport && filters.FacilityId is int id)
+        {
+            var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (actorId is null) return Forbid();
+            rows = await followUps.GetAsync(id, filters.From, filters.To, filters.PractitionerId, cancellationToken);
+            await _audit.RecordAsync(actorId, AuditAction.ManagerReportViewed, null, "Viewed follow-up performance report");
+        }
+        return View(new FollowUpReportViewModel(filters, rows));
+    }
+
     // GET /Manager/Reports/AppointmentOutcomes?facilityId=1&from=2026-11-15&to=2026-12-15&practitionerId=2
     // Task B3: appointment outcomes report. Totals only — no patient-identifiable fields.
     [HttpGet("/Manager/Reports/AppointmentOutcomes")]

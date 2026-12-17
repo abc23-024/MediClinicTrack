@@ -24,7 +24,7 @@ public static class ReportCatalogue
             "/Manager/Reports/FacilityPerformance", false, false),
         new("follow-up-performance", "Follow-up performance",
             "Follow-ups requested, booked and overdue.",
-            "/Manager/Reports/FollowUps", false, false)
+            "/Manager/Reports/FollowUps", true, true)
     ];
 }
 
