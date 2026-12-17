@@ -1336,3 +1336,10 @@ html[data-bs-theme="dark"] .app-brand img {
 @media (max-width: 575.98px) {
   .report-filters .btn { width: 100%; }
 }
+
+/* ===== Manager report tiles that link to their list (D3) ===== */
+.stat-tile-link { display: block; color: inherit; text-decoration: none; border-radius: 1rem; }
+.stat-tile-link:hover { color: inherit; }
+.stat-tile-link:hover .stat-tile { border-color: var(--primary); }
+.stat-tile-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.stat-link-hint { margin: 0.5rem 0 0; font-weight: 600; font-size: 0.9rem; color: var(--primary); text-decoration: underline; }

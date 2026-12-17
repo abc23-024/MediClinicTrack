@@ -94,7 +94,9 @@ builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, BcryptPasswordHashe
 builder.Services.AddScoped<MediClinicTrack.Services.AdminDashboardService>();
 builder.Services.AddScoped<MediClinicTrack.Services.StaffDashboardService>();
 builder.Services.AddScoped<MediClinicTrack.Services.ManagerReportService>();
+builder.Services.AddScoped<MediClinicTrack.Services.ManagerReportDetailsService>();
 builder.Services.AddScoped<MediClinicTrack.Services.ManagerReportPageService>();
+builder.Services.AddScoped<MediClinicTrack.Services.AppointmentOutcomesReportService>();
 builder.Services.AddScoped<MediClinicTrack.Services.PatientRegistrationService>();
 builder.Services.AddScoped<MediClinicTrack.Services.StaffAccountService>();
 builder.Services.AddScoped<MediClinicTrack.Services.AuditService>();
@@ -133,6 +135,8 @@ builder.Services.AddScoped<MediClinicTrack.Services.PatientSearchService>();
 
 // A3: Receptionist appointment cancellation.
 builder.Services.AddScoped<MediClinicTrack.Services.AppointmentCancellationService>();
+
+builder.Services.AddScoped<MediClinicTrack.Services.ManagerReportDetailsService>();
 
 builder.Services.AddControllersWithViews();
 

@@ -1,0 +1,101 @@
+@model AppointmentOutcomesReportViewModel
+@{
+    ViewData["Title"] = "Appointment outcomes";
+}
+
+<div class="dash-header">
+    <span class="eyebrow">Reports · Appointment outcomes</span>
+    <h1 class="h2 mb-1">Appointment outcomes</h1>
+    <p class="mb-0">Totals for one facility and clinic date range. No individual patient details are shown.</p>
+    <a asp-controller="Manager" asp-action="Index" class="btn btn-secondary mt-3">Back to the dashboard</a>
+</div>
+
+<section aria-labelledby="outcomes-heading" class="dash-panel mb-4">
+    <h2 id="outcomes-heading" class="h5 mb-3">Filters</h2>
+
+    @if (Model.Facilities.Count == 0)
+    {
+        <p class="mb-0">There are no facilities yet. Add one under Facilities to see this report.</p>
+    }
+    else
+    {
+        <form method="get" asp-controller="Manager" asp-action="AppointmentOutcomes" class="report-filters" novalidate>
+            <div class="report-field">
+                <label for="outcomes-facility" class="form-label mb-1">Facility</label>
+                <select id="outcomes-facility" name="facilityId" class="form-select">
+                    @foreach (var f in Model.Facilities)
+                    {
+                        <option value="@f.Value" selected="@f.Selected">@f.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="report-field">
+                <label for="outcomes-practitioner" class="form-label mb-1">Practitioner (optional)</label>
+                <select id="outcomes-practitioner" name="practitionerId" class="form-select">
+                    <option value="">All practitioners</option>
+                    @foreach (var p in Model.Practitioners)
+                    {
+                        <option value="@p.Value" selected="@p.Selected">@p.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="report-field">
+                <label for="outcomes-from" class="form-label mb-1">From (clinic date)</label>
+                <input id="outcomes-from" name="from" type="date"
+                       class="form-control @(Model.FromError is null ? "" : "is-invalid")"
+                       value="@Model.FromText"
+                       aria-invalid="@(Model.FromError is null ? "false" : "true")"
+                       aria-describedby="@(Model.FromError is null ? null : "outcomes-from-error")" />
+                @if (Model.FromError is not null)
+                {
+                    <p id="outcomes-from-error" class="report-error">Error: @Model.FromError</p>
+                }
+            </div>
+            <div class="report-field">
+                <label for="outcomes-to" class="form-label mb-1">To (clinic date)</label>
+                <input id="outcomes-to" name="to" type="date"
+                       class="form-control @(Model.ToError is null ? "" : "is-invalid")"
+                       value="@Model.ToText"
+                       aria-invalid="@(Model.ToError is null ? "false" : "true")"
+                       aria-describedby="@(Model.ToError is null ? null : "outcomes-to-error")" />
+                @if (Model.ToError is not null)
+                {
+                    <p id="outcomes-to-error" class="report-error">Error: @Model.ToError</p>
+                }
+            </div>
+            <button type="submit" class="btn btn-primary">Show report</button>
+        </form>
+
+        @if (Model.Notice is not null)
+        {
+            <p class="report-notice" role="status" id="outcomes-notice">Note: @Model.Notice</p>
+        }
+
+        @if (Model.Tiles is null)
+        {
+            <p class="mt-3 mb-0" id="outcomes-refused">Correct the dates above to see the report.</p>
+        }
+        else
+        {
+            <h3 class="h6 mt-3 mb-3" id="outcomes-range">@Model.Heading</h3>
+            @if (Model.IsEmpty)
+            {
+                <p id="outcomes-empty">No appointments for this facility in these dates.</p>
+            }
+            <ul class="row g-3 list-unstyled mb-0" aria-labelledby="outcomes-range">
+                @foreach (var t in Model.Tiles)
+                {
+                    <li class="col-12 col-sm-6 col-xl-4">
+                        <div class="stat-tile">
+                            <div>
+                                <p class="stat-label">@t.Label</p>
+                                <p class="stat-value report-value" id="@t.Id">@t.Value</p>
+                                <p class="stat-note">@t.Note</p>
+                            </div>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    }
+</section>
