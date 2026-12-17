@@ -44,11 +44,20 @@
     <li><span class="slot-chip slot-unavailable"><span aria-hidden="true">&#10005;</span> Unavailable</span> time has passed, or the practitioner or facility is inactive</li>
 </ul>
 
-<div class="d-flex flex-wrap align-items-center gap-3 mb-2">
-    <span class="small">Updated <span id="last-updated">@Model.GeneratedAt.ToString("HH:mm:ss")</span> (clinic time) · refreshes every 5 seconds</span>
-    <button type="button" id="refresh-toggle" class="btn btn-secondary btn-sm">Pause auto-refresh</button>
-</div>
-<p id="refresh-error" class="small schedule-error" role="status"></p>
+@if (Model.IsHistorical)
+{
+    <p class="small mb-3" id="history-note" role="note">
+        Past date: this is a read-only record of what happened. Nothing on it can be booked, moved or cancelled.
+    </p>
+}
+else
+{
+    <div class="d-flex flex-wrap align-items-center gap-3 mb-2">
+        <span class="small">Updated <span id="last-updated">@Model.GeneratedAt.ToString("HH:mm:ss")</span> (clinic time) · refreshes every 5 seconds</span>
+        <button type="button" id="refresh-toggle" class="btn btn-secondary btn-sm">Pause auto-refresh</button>
+    </div>
+    <p id="refresh-error" class="small schedule-error" role="status"></p>
+}
 
 @* Hidden until schedule.js runs: without JavaScript the cards still open and close on their own. *@
 <div id="card-controls" class="schedule-card-controls" hidden>
@@ -61,5 +70,13 @@
 </div>
 
 @section Scripts {
+<<<<<<< Updated upstream
     <script src="~/js/schedule.js" asp-append-version="true"></script>
 }
+=======
+    @if (!Model.IsHistorical)
+    {
+        <script src="~/js/schedule.js" asp-append-version="true"></script>
+    }
+}
+>>>>>>> Stashed changes
