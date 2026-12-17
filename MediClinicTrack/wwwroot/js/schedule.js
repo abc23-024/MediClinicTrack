@@ -81,6 +81,11 @@
         board.replaceChildren(template.content);
         lastHtml = html;   // the server's HTML, used only to spot real changes
 
+        // Soft fade-in of the new content instead of a flash (CSS: only with no-preference).
+        board.classList.remove('is-swapped');
+        void board.offsetWidth;
+        board.classList.add('is-swapped');
+
         var after = board.querySelectorAll('.schedule-scroll');
         after.forEach(function (el, i) { el.scrollLeft = lefts[i] || 0; });
         if (focused >= 0 && after[focused]) { after[focused].focus(); }

@@ -178,12 +178,135 @@ var mctMotionOk = window.matchMedia && window.matchMedia("(prefers-reduced-motio
         entries.forEach(function (entry) {
             if (!entry.isIntersecting) return;
             observer.unobserve(entry.target);
-            entry.target.classList.add("is-drawn");
+            draw(entry.target);
         });
     }, { threshold: 0.35 });
 
+    // The line's own length (in px) is used as one long dash, then slid into place.
+    function arm(chart) {
+        var line = chart.querySelector(".line");
+        if (!line || !line.getTotalLength) return false;
+        var length = line.getTotalLength();
+        if (!length) return false;
+        line.style.strokeDasharray = length + " " + length;
+        line.style.strokeDashoffset = String(length);
+        chart.classList.add("is-armed");   // hides dots and labels until the line is drawn
+        return true;
+    }
+
+    function draw(chart) {
+        var line = chart.querySelector(".line");
+        chart.classList.add("is-drawn");
+        if (!line) return;
+        line.getBoundingClientRect();   // make sure the start position is painted first
+        line.style.transition = "stroke-dashoffset 1.4s cubic-bezier(0.4, 0, 0.2, 1)";
+        line.style.strokeDashoffset = "0";
+    }
+
     charts.forEach(function (chart) {
-        chart.classList.add("is-armed");   // hides the line until it is drawn
-        observer.observe(chart);
+        if (arm(chart)) observer.observe(chart);
+    });
+})();
+
+// ===== Phase 4 micro-interactions =====
+
+// Clear (x) button inside text fields that have a value. Not on password fields.
+// Clearing fades the text out, empties the field and puts the cursor back in it.
+// The button is skipped by Tab (tabindex -1): keyboard users can also press Escape in the field.
+(function () {
+    var selector = "input.form-control[type=text], input.form-control[type=search], input.form-control[type=email], input.form-control[type=tel], input.form-control:not([type])";
+    document.querySelectorAll(selector).forEach(function (input) {
+        if (input.readOnly || input.disabled) return;
+        var host = input.parentElement;
+        if (!host.classList.contains("input-icon")) {
+            var wrap = document.createElement("div");
+            wrap.className = "has-clear";
+            host.insertBefore(wrap, input);
+            wrap.appendChild(input);
+            host = wrap;
+        }
+        var label = input.id ? document.querySelector("label[for='" + input.id + "']") : null;
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "input-clear";
+        button.tabIndex = -1;
+        button.setAttribute("aria-label", "Clear " + (label ? label.textContent.trim() : "field"));
+        button.innerHTML = "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' aria-hidden='true' focusable='false'><path d='M6 6l12 12M18 6L6 18'/></svg>";
+        host.appendChild(button);
+
+        function sync() { button.hidden = input.value.length === 0; }
+
+        function clear() {
+            var finish = function () {
+                input.value = "";
+                input.classList.remove("is-clearing");
+                input.dispatchEvent(new Event("input", { bubbles: true }));
+                input.dispatchEvent(new Event("change", { bubbles: true }));
+                sync();
+                input.focus();
+            };
+            if (mctMotionOk) {
+                input.classList.add("is-clearing");
+                setTimeout(finish, 160);
+            } else {
+                finish();
+            }
+        }
+
+        button.addEventListener("click", clear);
+        input.addEventListener("input", sync);
+        input.addEventListener("keydown", function (e) {
+            if (e.key === "Escape" && input.value) { e.preventDefault(); clear(); }
+        });
+        sync();
+    });
+})();
+
+// Submit buttons swap their label briefly ("Sign in" -> "Signing in..."). The real submit is
+// never blocked: the button is not disabled, and a form that was stopped (validation errors,
+// a "Are you sure?" answered No) keeps its label.
+(function () {
+    document.addEventListener("submit", function (event) {
+        if (event.defaultPrevented) return;
+        var form = event.target;
+        var button = event.submitter || form.querySelector("button[type=submit], button:not([type])");
+        if (!button || !button.classList.contains("btn")) return;
+        var busy = button.getAttribute("data-busy-label") || "Please wait…";
+        if (button.dataset.idleHtml === undefined) button.dataset.idleHtml = button.innerHTML;
+        button.classList.add("is-busy");
+        button.textContent = busy;
+        setTimeout(function () { restore(button); }, 5000);   // e.g. a download: nothing navigates
+    });
+
+    function restore(button) {
+        if (button.dataset.idleHtml === undefined) return;
+        button.innerHTML = button.dataset.idleHtml;
+        delete button.dataset.idleHtml;
+        button.classList.remove("is-busy");
+    }
+
+    // Back button (page restored from cache): put the labels back.
+    window.addEventListener("pageshow", function () {
+        document.querySelectorAll(".btn.is-busy").forEach(restore);
+    });
+})();
+
+// Errors shake once when they appear after a submit (client-side validation adds the classes).
+(function () {
+    if (!mctMotionOk || !("MutationObserver" in window)) return;
+    var observer = new MutationObserver(function (records) {
+        records.forEach(function (r) {
+            var el = r.target;
+            if (r.attributeName !== "class" || !el.classList) return;
+            if ((el.classList.contains("input-validation-error") || el.classList.contains("validation-summary-errors"))
+                && !(r.oldValue || "").match(/input-validation-error|validation-summary-errors/)) {
+                el.classList.remove("shake-once");
+                void el.offsetWidth;   // restart the animation
+                el.classList.add("shake-once");
+            }
+        });
+    });
+    document.querySelectorAll("form").forEach(function (form) {
+        observer.observe(form, { subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
     });
 })();

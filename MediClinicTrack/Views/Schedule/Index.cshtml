@@ -34,7 +34,7 @@
             <label for="schedule-date" class="form-label mb-1">Date</label>
             <input id="schedule-date" name="date" type="date" class="form-control" value="@iso" required />
         </div>
-        <button type="submit" class="btn btn-primary">Show schedule</button>
+        <button type="submit" class="btn btn-primary" data-busy-label="Loading…">Show schedule</button>
     </form>
     <nav class="schedule-daynav" aria-label="Change day">
         <a class="btn btn-ghost btn-sm" asp-action="Index" asp-route-date="@prev"><partial name="_Icon" model="@("chevron-left")" /> Previous day</a>

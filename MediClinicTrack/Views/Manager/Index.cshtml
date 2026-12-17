@@ -13,6 +13,7 @@
     string X(int i) => (months.Count > 1 ? padL + i * stepX : chartW / 2).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
     string Y(int count) => (padT + (chartH - padT - padB) * (1 - (double)count / maxMonth)).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
     var linePoints = string.Join(" ", months.Select((m, i) => $"{X(i)},{Y(m.Count)}"));
+    var linePath = "M" + string.Join(" L", months.Select((m, i) => $"{X(i)},{Y(m.Count)}"));
     var baseY = (chartH - padB).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
     var areaPoints = months.Count == 0 ? "" : $"{X(0)},{baseY} {linePoints} {X(months.Count - 1)},{baseY}";
 }
@@ -78,7 +79,7 @@
                     <p id="report-to-error" class="report-error">Error: @r.ToError</p>
                 }
             </div>
-            <button type="submit" class="btn btn-primary">Show report</button>
+            <button type="submit" class="btn btn-primary" data-busy-label="Loading…">Show report</button>
         </form>
 
         @if (r.Notice is not null)
@@ -188,7 +189,7 @@
                 @if (months.Count > 0)
                 {
                     <polygon class="area" points="@areaPoints" />
-                    <polyline class="line" points="@linePoints" pathLength="1" />
+                    <path class="line" d="@linePath" />
                     @for (var i = 0; i < months.Count; i++)
                     {
                         <circle class="dot" cx="@X(i)" cy="@Y(months[i].Count)" r="4" />
