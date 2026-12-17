@@ -54,11 +54,20 @@
     </ul>
 }
 
-<div class="refresh-note mb-2">
-    <span>Updated <span id="last-updated">@Model.GeneratedAt.ToString("HH:mm:ss")</span> (clinic time) · refreshes every 5 seconds</span>
-    <button type="button" id="refresh-toggle" class="btn btn-ghost btn-sm">Pause auto-refresh</button>
-</div>
-<p id="refresh-error" class="small schedule-error" role="status"></p>
+@if (Model.IsHistorical)
+{
+    <p class="small mb-3" id="history-note" role="note">
+        Past date: this is a read-only record of what happened. Nothing on it can be booked, moved or cancelled.
+    </p>
+}
+else
+{
+    <div class="refresh-note mb-2">
+        <span>Updated <span id="last-updated">@Model.GeneratedAt.ToString("HH:mm:ss")</span> (clinic time) · refreshes every 5 seconds</span>
+        <button type="button" id="refresh-toggle" class="btn btn-ghost btn-sm">Pause auto-refresh</button>
+    </div>
+    <p id="refresh-error" class="small schedule-error" role="status"></p>
+}
 
 @* Hidden until schedule.js runs: without JavaScript the cards still open and close on their own. *@
 @if (!Model.IsHistorical)
@@ -74,5 +83,9 @@
 </div>
 
 @section Scripts {
-    <script src="~/js/schedule.js" asp-append-version="true"></script>
+    @if (!Model.IsHistorical)
+    {
+        <script src="~/js/schedule.js" asp-append-version="true"></script>
+    }
 }
+

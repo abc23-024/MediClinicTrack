@@ -1,0 +1,53 @@
+@model MediClinicTrack.Services.FollowUpReportViewModel
+@{
+    ViewData["Title"] = "Follow-up performance";
+    var filters = Model.Filters;
+}
+
+<h1>Follow-up performance</h1>
+<p><a asp-action="Index">Back to dashboard</a></p>
+
+<p>Counts are grouped by practitioner and include follow-ups due within the selected clinic dates.</p>
+<partial name="_ReportFilters" model="filters" />
+
+@if (filters.FacilityId is null)
+{
+    <p>No facilities are available.</p>
+}
+else if (filters.CanReport)
+{
+    if (Model.Rows.Count == 0)
+    {
+        <p>No practitioners at this facility.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Practitioner</th>
+                        <th scope="col">Requested</th>
+                        <th scope="col">Open</th>
+                        <th scope="col">Booked</th>
+                        <th scope="col">Closed</th>
+                        <th scope="col">Overdue</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        <tr>
+                            <th scope="row">@row.Practitioner</th>
+                            <td>@row.Requested</td>
+                            <td>@row.Open</td>
+                            <td>@row.Booked</td>
+                            <td>@row.Closed</td>
+                            <td>@row.Overdue</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
