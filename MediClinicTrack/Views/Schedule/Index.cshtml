@@ -38,11 +38,14 @@
     <a class="btn btn-secondary" asp-action="Index" asp-route-date="@next">Next day</a>
 </form>
 
-<ul class="schedule-legend" aria-label="Key to slot states">
-    <li><span class="slot-chip slot-free"><span aria-hidden="true">&#9675;</span> Free</span> open for booking</li>
-    <li><span class="slot-chip slot-booked"><span aria-hidden="true">&#9679;</span> Booked</span> appointment made</li>
-    <li><span class="slot-chip slot-unavailable"><span aria-hidden="true">&#10005;</span> Unavailable</span> time has passed, or the practitioner or facility is inactive</li>
-</ul>
+@if (!Model.IsHistorical)
+{
+    <ul class="schedule-legend" aria-label="Key to slot states">
+        <li><span class="slot-chip slot-free"><span aria-hidden="true">&#9675;</span> Free</span> open for booking</li>
+        <li><span class="slot-chip slot-booked"><span aria-hidden="true">&#9679;</span> Booked</span> appointment made</li>
+        <li><span class="slot-chip slot-unavailable"><span aria-hidden="true">&#10005;</span> Unavailable</span> time has passed, or the practitioner or facility is inactive</li>
+    </ul>
+}
 
 @if (Model.IsHistorical)
 {
@@ -60,23 +63,21 @@ else
 }
 
 @* Hidden until schedule.js runs: without JavaScript the cards still open and close on their own. *@
-<div id="card-controls" class="schedule-card-controls" hidden>
-    <button type="button" id="expand-all" class="btn btn-secondary btn-sm">Expand all</button>
-    <button type="button" id="collapse-all" class="btn btn-secondary btn-sm">Collapse all</button>
-</div>
+@if (!Model.IsHistorical)
+{
+    <div id="card-controls" class="schedule-card-controls" hidden>
+        <button type="button" id="expand-all" class="btn btn-secondary btn-sm">Expand all</button>
+        <button type="button" id="collapse-all" class="btn btn-secondary btn-sm">Collapse all</button>
+    </div>
+}
 
 <div id="schedule-board" data-url="@Url.Action("Data", "Schedule", new { date = iso })">
     <partial name="_ScheduleTables" model="Model" />
 </div>
 
 @section Scripts {
-<<<<<<< Updated upstream
-    <script src="~/js/schedule.js" asp-append-version="true"></script>
-}
-=======
     @if (!Model.IsHistorical)
     {
         <script src="~/js/schedule.js" asp-append-version="true"></script>
     }
 }
->>>>>>> Stashed changes
