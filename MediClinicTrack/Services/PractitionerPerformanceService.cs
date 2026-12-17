@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MediClinicTrack.Services;
 
-public record PractitionerOption(int Id, string Name, bool Active);
+public record PractitionerPerformanceOption(int Id, string Name, bool Active);
 public record PractitionerPerformanceRow(string Name, int Patients, int Completed, int Missed,
     int Cancelled, int Awaiting, int FollowUps)
 {
@@ -14,7 +14,7 @@ public record PractitionerPerformanceRow(string Name, int Patients, int Complete
 }
 
 public record PractitionerPerformancePage(ManagerReportSectionViewModel Filters,
-    IReadOnlyList<PractitionerOption> Practitioners, int? SelectedId,
+    IReadOnlyList<PractitionerPerformanceOption> Practitioners, int? SelectedId,
     IReadOnlyList<PractitionerPerformanceRow> Rows, string? Error = null);
 
 public class PractitionerPerformanceService(ApplicationDbContext db, ClinicTime clock, ManagerReportPageService reports)
@@ -25,7 +25,7 @@ public class PractitionerPerformanceService(ApplicationDbContext db, ClinicTime 
         var filters = await reports.GetFiltersAsync(facilityId, from, to, token);
         var practitioners = db.Practitioners.AsNoTracking().Where(p => p.FacilityId == filters.FacilityId)
             .OrderBy(p => p.FullName).ThenBy(p => p.Id);
-        var options = await practitioners.Select(p => new PractitionerOption(p.Id, p.FullName, p.IsActive)).ToListAsync(token);
+        var options = await practitioners.Select(p => new PractitionerPerformanceOption(p.Id, p.FullName, p.IsActive)).ToListAsync(token);
         if (practitionerId.HasValue && options.All(p => p.Id != practitionerId.Value))
             return new(filters, options, null, [], "Choose a practitioner at the selected facility.");
         if (filters.Heading is null)
