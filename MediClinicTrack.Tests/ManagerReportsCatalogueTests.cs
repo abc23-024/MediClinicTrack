@@ -65,6 +65,26 @@ public class ManagerReportsCatalogueTests : IClassFixture<TestAppFactory>
         }
     }
 
+    // D-28 regression: IsBuilt must match reality. A built report must answer 200 (so it is
+    // never hidden from the catalogue again) and an unbuilt one must answer 404 (so the
+    // catalogue can never link to a page that does not exist).
+    [Fact]
+    public async Task EveryCatalogueEntry_IsBuiltExactlyWhenItsPageExists()
+    {
+        var facilityId = SeedFacility();
+        var client = await TestUsers.SignedInClientAsync(_factory, "Manager");
+
+        foreach (var entry in ReportCatalogue.All)
+        {
+            var response = await client.GetAsync(
+                $"{entry.Path}?facilityId={facilityId}&from=2026-12-01&to=2026-12-31");
+
+            var expected = entry.IsBuilt ? HttpStatusCode.OK : HttpStatusCode.NotFound;
+            Assert.True(expected == response.StatusCode,
+                $"{entry.Key} ({entry.Path}): IsBuilt={entry.IsBuilt}, expected {(int)expected}, got {(int)response.StatusCode}.");
+        }
+    }
+
     [Fact]
     public async Task ReportLinks_CarryTheFacilityAndDates()
     {
