@@ -81,9 +81,13 @@ else
                                                 <span aria-hidden="true">&#9679;</span>
                                                 <span class="slot-label">Booked</span>
                                                 <span class="slot-detail">@cell.PatientName</span>
-                                                @if (!string.IsNullOrEmpty(cell.AppointmentStatus) && cell.AppointmentStatus != AppointmentStatuses.Scheduled)
+                                                @if (!string.IsNullOrEmpty(cell.DisplayStatus)
+                                                    && (cell.AppointmentStatus != AppointmentStatuses.Scheduled
+                                                        || cell.HasStarted))
                                                 {
-                                                    <span class="slot-detail">(@AppointmentStatuses.Label(cell.AppointmentStatus))</span>
+                                                    <span class="slot-detail">
+                                                        (@cell.DisplayStatus)
+                                                    </span>
                                                 }
                                                 @if (cell.CanReschedule && cell.AppointmentId is int appointmentId)
                                                 {

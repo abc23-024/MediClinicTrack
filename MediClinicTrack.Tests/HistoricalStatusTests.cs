@@ -94,4 +94,77 @@ public class HistoricalStatusTests
 
         Assert.False(board.IsHistorical);
     }
+
+    [Theory]
+    [InlineData(false, "Cancelled")]
+    [InlineData(true, "Rescheduled")]
+    public void HistoricalCancellation_DistinguishesRescheduledOriginal(
+        bool isRescheduled,
+        string expectedLabel)
+    {
+        var appointment = new HistoricalAppointmentViewModel
+        {
+            Status = AppointmentStatuses.Cancelled,
+            IsRescheduled = isRescheduled
+        };
+
+        Assert.Equal(expectedLabel, appointment.DisplayStatus);
+
+        // The underlying status must remain unchanged.
+        Assert.Equal(
+            AppointmentStatuses.Cancelled,
+            appointment.Status);
+
+        Assert.True(appointment.IsReadOnly);
+        Assert.False(appointment.CanCancel);
+        Assert.False(appointment.CanReschedule);
+    }
+
+    [Theory]
+    [InlineData(true, "Awaiting outcome")]
+    [InlineData(false, "Scheduled")]
+    public void ScheduleCell_DisplaysScheduledStatusBasedOnStart(
+        bool hasStarted,
+        string expectedLabel)
+    {
+        var cell = new ScheduleCell
+        {
+            State = CellState.Booked,
+            AppointmentStatus = AppointmentStatuses.Scheduled,
+            HasStarted = hasStarted
+        };
+
+        Assert.Equal(expectedLabel, cell.DisplayStatus);
+
+        Assert.Equal(
+            AppointmentStatuses.Scheduled,
+            cell.AppointmentStatus);
+    }
+
+    [Theory]
+    [InlineData(AppointmentStatuses.Completed, "Attended")]
+    [InlineData(AppointmentStatuses.Missed, "Did not attend")]
+    [InlineData(AppointmentStatuses.Cancelled, "Cancelled")]
+    public void ScheduleCell_PreservesFinalOutcomeLabels(
+        string status,
+        string expectedLabel)
+    {
+        var cell = new ScheduleCell
+        {
+            State = CellState.Booked,
+            AppointmentStatus = status,
+            HasStarted = true
+        };
+
+        Assert.Equal(expectedLabel, cell.DisplayStatus);
+        Assert.Equal(status, cell.AppointmentStatus);
+    }
+
+    [Fact]
+    public void ReschedulingReason_IsNotAnOrdinaryCancellationOption()
+    {
+        Assert.DoesNotContain(
+            CancellationReasons.Rescheduled,
+            CancellationReasons.All);
+    }
 }

@@ -87,7 +87,11 @@ namespace MediClinicTrack.Services
 
                     EndTime = a.EndTime,
 
-                    Status = a.Status
+                    Status = a.Status,
+
+                    IsRescheduled =
+                        a.Status == AppointmentStatuses.Cancelled &&
+                        a.CancellationReason == CancellationReasons.Rescheduled
                 })
                 .ToListAsync();
         }
@@ -217,6 +221,8 @@ namespace MediClinicTrack.Services
                         State = CellState.Booked,
                         PatientName = appointment?.Patient?.FullName ?? "Patient details unavailable",
                         AppointmentStatus = appointment?.Status,
+                        HasStarted = appointment is not null &&
+                            appointment.StartTime <= now,
                         // A3 and A4: the appointment id for the Cancel and Reschedule links.
                         AppointmentId = appointment?.Id,
                         // Task A4: same rule as ReschedulingService (Scheduled, not started yet).
