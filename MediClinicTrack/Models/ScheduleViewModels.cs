@@ -34,8 +34,7 @@ namespace MediClinicTrack.Models
         public List<DateTime> Times { get; set; } = new();
         public List<string> NotWorking { get; } = new();
     }
-
-
+    
     // A2: One actual appointment record from a historical date.
     public class HistoricalAppointmentViewModel
     {
@@ -58,8 +57,21 @@ namespace MediClinicTrack.Models
         public DateTime EndTime { get; init; }
 
         public string Status { get; init; } = string.Empty;
-    }
 
+        // A4: Historical Scheduled appointments are awaiting an outcome.
+        // This changes the displayed label, not the stored status.
+        public string DisplayStatus =>
+            Status == AppointmentStatuses.Scheduled
+                ? "Awaiting outcome"
+                : AppointmentStatuses.Label(Status);
+
+        // A4: Historical appointments are read-only for receptionists.
+        public bool IsReadOnly => true;
+
+        public bool CanCancel => false;
+
+        public bool CanReschedule => false;
+    }
 
     public class ScheduleBoardViewModel
     {
