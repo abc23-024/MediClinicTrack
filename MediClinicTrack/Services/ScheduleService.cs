@@ -37,6 +37,61 @@ namespace MediClinicTrack.Services
         private static SlotInfo Read(ScheduleSlot s) =>
             new(s.StartTime, s.EndTime, s.Status, s.AppointmentId);
 
+        // A2: Retrieve actual historical appointments independently
+        // of current working hours and generated appointment slots.
+        public async Task<List<HistoricalAppointmentViewModel>>
+            GetHistoricalAppointmentsAsync(
+                DateOnly date,
+                int? facilityId = null)
+        {
+            var start = date.ToDateTime(TimeOnly.MinValue);
+            var end = start.AddDays(1);
+
+            var query = _context.Appointments
+                .AsNoTracking()
+                .Where(a =>
+                    a.StartTime >= start &&
+                    a.StartTime < end);
+
+            // Optional facility filtering.
+            if (facilityId.HasValue)
+            {
+                query = query.Where(a =>
+                    a.Practitioner.FacilityId == facilityId.Value);
+            }
+
+            return await query
+                .OrderBy(a => a.StartTime)
+                .ThenBy(a => a.Practitioner.FullName)
+                .ThenBy(a => a.Id)
+                .Select(a => new HistoricalAppointmentViewModel
+                {
+                    AppointmentId = a.Id,
+
+                    FacilityId = a.Practitioner.FacilityId,
+
+                    FacilityName =
+                        a.Practitioner.Facility != null
+                            ? a.Practitioner.Facility.Name
+                            : "Facility unavailable",
+
+                    PractitionerId = a.PractitionerId,
+
+                    PractitionerName = a.Practitioner.FullName,
+
+                    PractitionerIsActive = a.Practitioner.IsActive,
+
+                    PatientName = a.Patient.FullName,
+
+                    StartTime = a.StartTime,
+
+                    EndTime = a.EndTime,
+
+                    Status = a.Status
+                })
+                .ToListAsync();
+        }
+
         public async Task<ScheduleBoardViewModel> GetBoardAsync(DateOnly date)
         {
             var practitioners = await _context.Practitioners
@@ -77,6 +132,18 @@ namespace MediClinicTrack.Services
                 Today = DateOnly.FromDateTime(now),
                 GeneratedAt = now
             };
+
+            // A2: Populate actual historical appointment records
+            // independently of the existing slot-based schedule.
+            // Retain the existing grid for backward compatibility
+            // until the historical interface is integrated under A3.
+            if (board.IsHistorical)
+            {
+                var records =
+                    await GetHistoricalAppointmentsAsync(date);
+
+                board.HistoricalAppointments.AddRange(records);
+            }
 
             foreach (var group in perPractitioner.GroupBy(x => x.P.FacilityId))
             {
