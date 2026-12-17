@@ -1,5 +1,6 @@
 /* ===== MediClinicTrack design tokens ===== */
 :root {
+  --font: Helvetica, "Helvetica Neue", Arial, sans-serif;
   --primary: #2563EB;
   --primary-hover: #1D4ED8;
   --primary-active: #1E40AF;
@@ -24,7 +25,7 @@
   --bs-heading-color: #0F172A;
   --bs-link-color: #2563EB;
   --bs-link-hover-color: #1D4ED8;
-  --bs-body-font-family: "Lexend", system-ui, sans-serif;
+  --bs-body-font-family: var(--font);
 }
 
 /* ===== Base ===== */
@@ -40,7 +41,7 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  font-family: var(--font);
 }
 
 /* ===== Focus: one visible ring for everything ===== */
@@ -127,7 +128,7 @@ a:focus-visible,
 }
 
 .site-nav .navbar-brand {
-  font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  font-family: var(--font);
   font-weight: 700;
   color: var(--secondary);
 }
@@ -766,7 +767,7 @@ a:focus-visible,
 .stat-value {
   margin: 0;
   color: var(--secondary);
-  font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  font-family: var(--font);
   font-size: 2.25rem;
   font-weight: 700;
   line-height: 1.1;
@@ -1343,3 +1344,109 @@ html[data-bs-theme="dark"] .app-brand img {
 .stat-tile-link:hover .stat-tile { border-color: var(--primary); }
 .stat-tile-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .stat-link-hint { margin: 0.5rem 0 0; font-weight: 600; font-size: 0.9rem; color: var(--primary); text-decoration: underline; }
+
+/* ===== UI refresh: contrast, space, rounded cards, icon-first controls, motion ===== */
+:root { --page: #E3EBFC; --card-line: #CFDAF5; --radius: 1.25rem; --shadow: 0 6px 20px rgba(30, 64, 175, .10); --quick: 160ms ease; }
+body { font-family: var(--font); }
+.app-body, .auth-body { background: var(--page); }
+
+/* Cards: rounded, lifted off the tinted page */
+.dash-header, .dash-panel, .stat-tile, .auth-card, .app-content .card {
+  background: var(--surface); border: 1px solid var(--card-line); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.row-item, .schedule-scroll, .schedule-empty, .info-box, .not-built, .identity-card, .alert { border-radius: 1rem; }
+.schedule-scroll { overflow: auto; }
+
+/* Negative space and layout */
+.app-content { width: 100%; margin-inline: auto; padding: 2rem clamp(1rem, 3vw, 3rem); }
+.dash-header { padding: 2rem; margin-bottom: 2rem; }
+.dash-panel { padding: 1.75rem; }
+.app-content .row { --bs-gutter-x: 1.5rem; --bs-gutter-y: 1.5rem; }
+.app-content > section + section, .app-content > .row + section, .app-content > section + .row { margin-top: 1.5rem; }
+.row-list { gap: .85rem; }
+.app-topbar { border-bottom: 0; box-shadow: 0 2px 12px rgba(30, 64, 175, .08); }
+.triage-table tbody tr > * { transition: background-color var(--quick); }
+.triage-table tbody tr:hover > * { background-color: var(--surface-tint); }
+
+/* Icon rail on desktops with a mouse; phones and touch screens keep the words */
+@media (min-width: 992px) and (hover: hover) {
+  .js .app-sidebar { width: 5.5rem; z-index: 1030; box-shadow: 2px 0 12px rgba(30, 64, 175, .08); }
+  .js .app-sidebar-top { justify-content: center; padding: 1rem .5rem; }
+  .js .app-brand { display: block; width: 2.5rem; height: 2.5rem; overflow: hidden; }
+  .js .app-brand img { max-width: none; width: auto; height: 2.5rem; object-fit: cover; object-position: left; }
+  .js .app-nav { overflow: visible; }
+  .js .app-nav-label, .js .app-nav-link > span:not(.badge), .js .app-help > div {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .js .app-nav-link { position: relative; justify-content: center; width: 3.25rem; height: 3.25rem; margin: 0 auto .6rem; border-radius: 1rem; }
+  .js .app-nav-link .icon { width: 1.4rem; height: 1.4rem; }
+  .js .app-nav-link .badge { position: absolute; top: 0; right: 0; font-size: .65rem; }
+  .js .app-help { justify-content: center; padding: .75rem; }
+}
+
+/* Icon buttons (site.js moves the words into .btn-label and shows them as a tooltip) */
+@media (hover: hover) {
+  .btn.icon-only { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: .6rem; line-height: 0; }
+  .btn.icon-only.w-100 { width: auto !important; min-width: 5rem; }
+  .btn.icon-only .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .btn.icon-only > .icon + .icon { display: none; }
+}
+#tip { position: fixed; z-index: 2100; pointer-events: none; background: #0F172A; color: #fff; padding: .35rem .7rem; border-radius: .6rem; font-size: .8rem; max-width: 16rem; animation: pop var(--quick); }
+#tip[hidden] { display: none; }
+
+/* Every clickable thing reacts */
+.btn, .app-nav-link, .account-tab, .row-item, summary, .password-toggle, .segmented label, a, .form-control, .form-select, .form-check-input {
+  transition: transform var(--quick), background-color var(--quick), border-color var(--quick), color var(--quick), box-shadow var(--quick);
+}
+.btn, summary, label[for], .form-check-input, .form-select { cursor: pointer; }
+.btn:hover, .app-nav-link:hover, .account-tab:hover { transform: translateY(-2px); }
+.btn:hover { box-shadow: 0 6px 14px rgba(30, 64, 175, .18); }
+.password-toggle:active { transform: translateY(-50%) scale(.92); }
+.btn:active, .app-nav-link:active, .account-tab:active, .segmented label:active { transform: scale(.96); }
+.row-item:hover { border-color: var(--primary); }
+.form-control:hover, .form-select:hover { border-color: var(--primary); }
+
+/* New states fade in (opacity and transform only, so they stay cheap) */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.94); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes load { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+.app-content > *, .auth-card { animation: rise 220ms ease backwards; }
+.alert, .auth-alert, .field-validation-error, details[open] > :not(summary), #schedule-board > * { animation: rise 180ms ease; }
+.status, .chip, .badge { animation: pop 180ms ease; }
+
+/* Loading states */
+#page-loader { position: fixed; top: 0; left: 0; right: 0; height: 4px; z-index: 2200; overflow: hidden; background: var(--surface-tint); }
+#page-loader::after { content: ""; display: block; width: 40%; height: 100%; background: var(--primary); animation: load 900ms ease-in-out infinite; }
+#page-loader[hidden] { display: none; }
+.btn.is-loading { position: relative; pointer-events: none; color: transparent !important; }
+.btn.is-loading > * { visibility: hidden; }
+.btn.is-loading::after, .is-refreshing::after {
+  content: ""; width: 1.1rem; height: 1.1rem; border: 2px solid var(--primary); border-right-color: transparent; border-radius: 50%; animation: spin 700ms linear infinite;
+}
+.btn.is-loading::after { position: absolute; inset: 0; margin: auto; }
+.btn-primary.is-loading::after, .btn-danger.is-loading::after { border-color: #fff; border-right-color: transparent; }
+.is-refreshing::after { display: inline-block; width: .8rem; height: .8rem; margin-left: .35rem; vertical-align: middle; }
+
+/* Split-view sign-in */
+.auth-visual { display: none; }
+@media (min-width: 992px) {
+  .auth-body { display: grid; grid-template-columns: 1.1fr 1fr; }
+  .auth-visual { display: block; position: sticky; top: 0; height: 100vh; }
+  .auth-visual img { width: 100%; height: 100%; object-fit: cover; }
+  .auth-main { width: 100%; align-self: center; padding: 2rem; }
+}
+
+html[data-bs-theme="dark"] { --page: #0B1220; --card-line: #2A3754; --shadow: 0 6px 20px rgba(0, 0, 0, .4); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Collapsed rail: solid background, and a small clinic mark in place of the wide logo */
+@media (min-width: 992px) and (hover: hover) {
+  .js .app-sidebar { background: var(--surface) !important; }
+  .js .app-brand { border-radius: .8rem; background: var(--primary) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M10 5h4v5h5v4h-5v5h-4v-5H5v-4h5z'/%3E%3C/svg%3E") center / cover; }
+  .js .app-brand img { opacity: 0; }
+}
+.schedule-toolbar { margin-top: 1rem; }

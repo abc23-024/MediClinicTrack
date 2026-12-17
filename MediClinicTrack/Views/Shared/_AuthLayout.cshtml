@@ -6,9 +6,6 @@
     <title>@ViewData["Title"] - MediClinicTrack</title>
     <partial name="_ThemeInit" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Lexend:wght@400;600&display=swap" rel="stylesheet" />
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -17,6 +14,10 @@
    No menu bar: one centred card with the logo, like the agreed design. *@
 <body class="auth-body">
     <a class="skip-link visually-hidden-focusable" href="#main-content">Skip to main content</a>
+
+    <aside class="auth-visual" aria-hidden="true">
+        <img src="~/img/login-clinic.svg" alt="" />
+    </aside>
 
     <main id="main-content" tabindex="-1" class="auth-main">
         <div class="auth-tools">
