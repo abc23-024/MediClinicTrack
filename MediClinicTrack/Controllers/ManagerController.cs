@@ -28,16 +28,33 @@ public class ManagerController : Controller
         return View(model);
     }
 
-    // GET /Manager/FollowUps?facilityId=1&from=2026-12-01&to=2026-12-31
-    public async Task<IActionResult> FollowUps(int? facilityId, string? from, string? to,
+    // GET /Manager/Reports/FollowUps?facilityId=1&from=2026-12-01&to=2026-12-31&practitionerId=2
+    [HttpGet("/Manager/Reports/FollowUps")]
+    public async Task<IActionResult> FollowUps(int? facilityId, string? from, string? to, int? practitionerId,
         [FromServices] FollowUpReportService followUps, CancellationToken cancellationToken)
     {
         // Same filters and date checks as the dashboard report.
         var filters = await _reports.GetAsync(facilityId, from, to, cancellationToken);
         IReadOnlyList<FollowUpReportRow> rows = [];
-        if (filters.FacilityId is int id && filters.FromError is null && filters.ToError is null)
-            rows = await followUps.GetAsync(id, FollowUpReportService.ParseBoxDate(filters.FromText),
-                FollowUpReportService.ParseBoxDate(filters.ToText), cancellationToken);
-        return View(new FollowUpReportViewModel(filters, rows));
+        IReadOnlyList<PractitionerOption> practitioners = [];
+        int? selected = null;
+        string? notice = null;
+
+        if (filters.FacilityId is int id)
+        {
+            practitioners = await followUps.GetPractitionersAsync(id, cancellationToken);
+
+            // Only a practitioner of the chosen facility can be selected.
+            if (practitioners.Any(p => p.Id == practitionerId))
+                selected = practitionerId;
+            else if (practitionerId is not null)
+                notice = "That practitioner is not at this facility. Showing all practitioners.";
+
+            if (filters.FromError is null && filters.ToError is null)
+                rows = await followUps.GetAsync(id, FollowUpReportService.ParseBoxDate(filters.FromText),
+                    FollowUpReportService.ParseBoxDate(filters.ToText), selected, cancellationToken);
+        }
+
+        return View(new FollowUpReportViewModel(filters, rows, practitioners, selected, notice));
     }
 }
