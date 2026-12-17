@@ -3,6 +3,7 @@
     ViewData["Title"] = "Request an appointment";
 }
 
+<partial name="_BackLink" model="@(("Back to my dashboard", Url.Action("Index", "Patient")))" />
 <div class="dash-header">
     <h1 class="h2 mb-1">Request an appointment</h1>
     <p class="mb-0">Choose a clinic and a day within the next 90 days. Reception will contact you to confirm a time.</p>

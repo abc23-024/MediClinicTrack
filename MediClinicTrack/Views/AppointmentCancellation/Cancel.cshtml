@@ -4,19 +4,17 @@
     ViewData["Title"] = "Cancel Appointment";
 }
 
-<div class="container py-4">
+<partial name="_BackLink" model="@(("Back to the schedule", Url.Action("Index", "Schedule", new { date = Model.StartTime.ToString("yyyy-MM-dd") })))" />
+<div class="dash-header">
+    <h1 class="h2 mb-1">Cancel appointment</h1>
+    <p class="mb-0">Review the appointment details before confirming cancellation.</p>
+</div>
 
-    <h1 class="h3 mb-3">
-        Cancel Appointment
-    </h1>
+<div class="form-narrow">
 
-    <p class="text-muted">
-        Review the appointment details before confirming cancellation.
-    </p>
+    <div class="dash-panel mb-4">
 
-    <div class="card mb-4">
-
-        <div class="card-body">
+        <div>
 
             <dl class="row mb-0">
 

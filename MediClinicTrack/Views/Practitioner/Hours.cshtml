@@ -4,8 +4,8 @@
     ViewData["Title"] = "Working hours";
 }
 
+<partial name="_BackButton" model="@("Back to practitioners")" />
 <div class="dash-header">
-    <a asp-action="Index" class="d-inline-block mb-2">&larr; Back to practitioners</a>
     <h1 class="h2 mb-1">Working hours: @Model.PractitionerName</h1>
     <p class="mb-0">
         @Model.FacilityName

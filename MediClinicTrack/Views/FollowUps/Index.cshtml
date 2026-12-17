@@ -4,13 +4,13 @@
     ViewData["Title"] = "Follow-ups to book";
 }
 
+<partial name="_BackLink" model="@(("Back to reception dashboard", Url.Action("Index", "Reception")))" />
 <div class="dash-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-3">
     <div>
         <span class="eyebrow">Front desk · Recalls</span>
         <h1 class="h2 mb-1">Follow-ups to book</h1>
         <p class="mb-0">Follow-ups clinicians have asked for, overdue first, then by due-by date.</p>
     </div>
-    <a asp-controller="Reception" asp-action="Index" class="btn btn-secondary">Back to dashboard</a>
 </div>
 
 @if (!string.IsNullOrEmpty(Model.StatusMessage))

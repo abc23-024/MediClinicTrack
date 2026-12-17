@@ -3,6 +3,7 @@
     ViewData["Title"] = "Manage facilities";
 }
 
+<partial name="_BackLink" model="@(("Back to manager dashboard", Url.Action("Index", "Manager")))" />
 <div class="dash-header">
     <h1 class="h2 mb-1">Manage facilities</h1>
     <p class="mb-0">Clinics in the network. Facilities are deactivated, never deleted.</p>

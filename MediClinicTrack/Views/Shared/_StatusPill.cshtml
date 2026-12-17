@@ -1,0 +1,14 @@
+@model string
+@* One status badge for the whole app: soft tint + dot + the word. The word is always there,
+   so the colour is never the only cue. Model = the status text as shown to people. *@
+@{
+    var tone = Model switch
+    {
+        "Confirmed" or "Attended" or "Active" or "Completed" or "Booked" or "Yes" => "status-ok",
+        "Pending review" or "Pending" or "Awaiting outcome" or "Must set password" or "Open" or "Overdue" => "status-wait",
+        "Scheduled" or "Upcoming" => "status-info",
+        "Declined" or "Did not attend" or "No-show" or "Deactivated" => "status-bad",
+        _ => "status-off"
+    };
+}
+<span class="status @tone"><span>@Model</span></span>

@@ -19,7 +19,12 @@ public class DarkModeTests : IClassFixture<TestAppFactory>
         Assert.Contains("class=\"theme-switch-sun\"", html);
         Assert.Contains("class=\"theme-switch-moon\"", html);
         Assert.DoesNotContain("<span>Dark mode</span>", html);   // no visible text any more
+        AssertThemeAppliedBeforeStyles(html);
+    }
 
+    // The saved theme is applied in <head> on EVERY page, with or without the switch.
+    private static void AssertThemeAppliedBeforeStyles(string html)
+    {
         // The saved theme is applied in <head>, before the stylesheets, so the page never flashes white.
         // (Stylesheet file names get a version stamp, e.g. site.cn5j0yo39w.css, so look for the first <link>.)
         var script = html.IndexOf("localStorage.getItem(\"mct-theme\")", StringComparison.Ordinal);
@@ -27,12 +32,15 @@ public class DarkModeTests : IClassFixture<TestAppFactory>
         Assert.True(script > 0 && script < firstLink, "Theme script must come before the stylesheets.");
     }
 
+    // UI revamp (Phenyo's request): the switch shows only when signed in. Sign-in pages
+    // still follow the saved choice or the device setting, so dark mode keeps working there.
     [Fact]
-    public async Task SignInPages_HaveTheSwitch()
+    public async Task SignInPages_HaveNoSwitch_ButKeepTheSavedTheme()
     {
         var html = await TestUsers.CreateClient(_factory).GetStringAsync("/Identity/Account/Login");
 
-        AssertHasSwitch(html);
+        Assert.DoesNotContain("data-theme-toggle", html);
+        AssertThemeAppliedBeforeStyles(html);
     }
 
     [Theory]
@@ -52,11 +60,14 @@ public class DarkModeTests : IClassFixture<TestAppFactory>
     }
 
     [Fact]
-    public async Task PublicPages_HaveTheSwitch()
+    public async Task PublicPages_HaveTheSwitch_OnlyWhenSignedIn()
     {
-        var html = await TestUsers.CreateClient(_factory).GetStringAsync("/Home/Privacy");
+        var signedOut = await TestUsers.CreateClient(_factory).GetStringAsync("/Home/Privacy");
+        Assert.DoesNotContain("data-theme-toggle", signedOut);
+        AssertThemeAppliedBeforeStyles(signedOut);
 
-        AssertHasSwitch(html);
+        var signedIn = await (await TestUsers.SignedInClientAsync(_factory, "Admin")).GetStringAsync("/Home/Privacy");
+        AssertHasSwitch(signedIn);
     }
 
     [Fact]

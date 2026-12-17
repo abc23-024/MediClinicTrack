@@ -68,20 +68,13 @@
                     <ol class="list-unstyled mb-0 my-day-list" aria-labelledby="appointments-heading">
                         @foreach (var row in day.Appointments)
                         {
-                            var badge = row.Status switch
-                            {
-                                AppointmentStatuses.Completed => "bg-success",
-                                AppointmentStatuses.Missed => "bg-warning text-dark",
-                                AppointmentStatuses.Cancelled => "bg-secondary",
-                                _ => "bg-primary"
-                            };
                             <li class="border-bottom py-2" id="appointment-@row.Id">
                                 <div class="d-flex flex-wrap align-items-center gap-2">
                                     <span class="fw-semibold">
                                         <time datetime="@row.StartTime.ToString("yyyy-MM-ddTHH:mm")">@row.StartTime.ToString("HH:mm")</time>–<time datetime="@row.EndTime.ToString("yyyy-MM-ddTHH:mm")">@row.EndTime.ToString("HH:mm")</time>
                                     </span>
                                     <span>@row.PatientName</span>
-                                    <span class="badge @badge">@row.StatusLabel</span>
+                                    <partial name="_StatusPill" model="@row.StatusLabel" />
                                 </div>
                                 <p class="small mb-0 text-break">
                                     <span class="fw-semibold">Reason for visit:</span>

@@ -5,6 +5,7 @@
     ViewData["Title"] = "My requests";
 }
 
+<partial name="_BackLink" model="@(("Back to my dashboard", Url.Action("Index", "Patient")))" />
 <div class="dash-header">
     <h1 class="h2 mb-1">My requests</h1>
     <p class="mb-3">Every appointment request you have made, newest first.</p>
@@ -49,7 +50,7 @@
                             <td class="text-nowrap">@r.TargetDate.ToString("dd MMM yyyy")</td>
                             @* Patient-friendly wording ("Pending review"); the stored value is unchanged. *@
                             <td>
-                                <span>@PatientDashboardService.StatusLabel(r.Status)</span>
+                                <partial name="_StatusPill" model="@PatientDashboardService.StatusLabel(r.Status)" />
                                 @if (r.DeclineReason is not null)
                                 {
                                     <span class="d-block small">Reason: @r.DeclineReason</span>

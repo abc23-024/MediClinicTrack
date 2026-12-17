@@ -3,7 +3,10 @@
     ViewData["Title"] = "Cancel request";
 }
 
-<h1 class="h2">Cancel this request?</h1>
+<partial name="_BackButton" model="@("Back to my requests")" />
+<div class="dash-header">
+    <h1 class="h2">Cancel this request?</h1>
+</div>
 <p>You are about to cancel the request below. This cannot be undone.</p>
 
 <p class="mb-0">Reference: @Model.TrackingReference</p>

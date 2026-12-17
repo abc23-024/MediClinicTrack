@@ -4,6 +4,7 @@
     var period = $"{Model.Day} {Model.Start:hh\\:mm} to {Model.End:hh\\:mm}";
 }
 
+<partial name="_BackLink" model="@(("Back to working hours", Url.Action("Hours", "Practitioner", new { id = Model.PractitionerId })))" />
 <div class="dash-header">
     <h1 class="h2 mb-1">Remove working hours?</h1>
     <p class="mb-0">@Model.PractitionerName</p>

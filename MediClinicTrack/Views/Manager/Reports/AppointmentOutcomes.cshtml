@@ -3,11 +3,11 @@
     ViewData["Title"] = "Appointment outcomes";
 }
 
+<partial name="_BackLink" model="@(("Back to manager dashboard", Url.Action("Index", "Manager")))" />
 <div class="dash-header">
     <span class="eyebrow">Reports · Appointment outcomes</span>
     <h1 class="h2 mb-1">Appointment outcomes</h1>
     <p class="mb-0">Totals for one facility and clinic date range. No individual patient details are shown.</p>
-    <a asp-controller="Manager" asp-action="Index" class="btn btn-secondary mt-3">Back to the dashboard</a>
 </div>
 
 <section aria-labelledby="outcomes-heading" class="dash-panel mb-4">

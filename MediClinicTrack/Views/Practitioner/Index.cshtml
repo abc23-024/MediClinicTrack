@@ -3,6 +3,7 @@
     ViewData["Title"] = "Manage practitioners";
 }
 
+<partial name="_BackLink" model="@(("Back to manager dashboard", Url.Action("Index", "Manager")))" />
 <div class="dash-header">
     <h1 class="h2 mb-1">Manage practitioners</h1>
     <p class="mb-0">Clinicians who see patients at each facility. Practitioners are deactivated, never deleted.</p>

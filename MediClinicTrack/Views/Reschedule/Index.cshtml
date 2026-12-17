@@ -5,13 +5,13 @@
     var currentDay = Model.StartTime.ToString("yyyy-MM-dd");
 }
 
+<partial name="_BackLink" model="@(("Back to the schedule", Url.Action("Index", "Schedule", new { date = currentDay })))" />
 <div class="dash-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3 mb-3">
     <div>
         <span class="eyebrow">Front desk · Schedule</span>
         <h1 class="h2 mb-1">Reschedule appointment</h1>
         <p class="mb-0">Choose a practitioner and a free time to move this appointment.</p>
     </div>
-    <a asp-controller="Schedule" asp-action="Index" asp-route-date="@currentDay" class="btn btn-secondary">Back to the schedule</a>
 </div>
 
 @if (!string.IsNullOrEmpty(Model.ErrorMessage))

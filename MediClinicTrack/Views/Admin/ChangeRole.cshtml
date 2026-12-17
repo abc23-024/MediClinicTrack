@@ -29,7 +29,7 @@
     {
         <form asp-action="ChangeRole" asp-route-id="@Model.UserId" method="post" novalidate
               data-confirm="Change @Model.Email's role? It applies on their next click.">
-            <div class="mb-3" style="max-width: 20rem;">
+            <div class="mb-3 field-narrow">
                 <label asp-for="NewRole" class="form-label"></label>
                 <select asp-for="NewRole" class="form-select" aria-describedby="NewRole-error role-note">
                     @foreach (var r in roles)

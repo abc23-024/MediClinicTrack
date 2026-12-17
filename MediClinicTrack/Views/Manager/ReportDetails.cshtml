@@ -4,6 +4,7 @@
     ViewData["Title"] = Model.Error is null ? Model.Title : "Report list";
 }
 
+<partial name="_BackLink" model="@(("Back to manager dashboard", Url.Action("Index", "Manager", null, null, null, "report")))" />
 <div class="dash-header mb-3">
     <span class="eyebrow">Manager · Report details</span>
     @if (Model.Error is not null)

@@ -1,0 +1,7 @@
+@model (string Label, string? Href)
+@* Same "<- Back" ghost button as _BackButton, for pages whose parent is in another controller.
+   A real link (not history.back()), so it works when the page was opened directly.
+   Usage: <partial name="_BackLink" model="@(("Back to reception dashboard", Url.Action("Index", "Reception")))" /> *@
+<a class="back-button" aria-label="@Model.Label" title="@Model.Label" data-back-button href="@(Model.Href ?? "/")">
+    <partial name="_Icon" model="@("arrow-left")" /><span>Back</span>
+</a>

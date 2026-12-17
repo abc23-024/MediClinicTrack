@@ -11,6 +11,22 @@
     var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
     // Task C3: reception sees how many follow-ups are waiting, next to "Follow-ups" in the menu.
     int? openFollowUps = role == "Receptionist" ? await FollowUpCounts.CountOpenAsync() : null;
+
+    // UI revamp: a distinct icon per menu item. Chosen here (display only) so the menu
+    // service stays as it is; anything not listed keeps the service's icon.
+    string NavIcon(WorkspaceNav.NavItem item) => (item.Controller, item.Action) switch
+    {
+        ("Facility", _) => "building",
+        ("Triage", _) => "inbox",
+        ("Schedule", _) => "calendar",
+        ("Reception", "Patients") => "search",
+        ("FollowUps", _) => "repeat",
+        ("Practitioner", _) => "stethoscope",
+        ("ManagerReports", _) => "file-chart",
+        ("AppointmentRequests", "Create") => "calendar-plus",
+        ("AppointmentRequests", "Index") => "list",
+        _ => item.Icon
+    };
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -23,7 +39,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Lexend:wght@400;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap" rel="stylesheet" />
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -50,7 +66,7 @@
                         <li>
                             <a asp-controller="@item.Controller" asp-action="@item.Action"
                                class="@(active ? "app-nav-link active" : "app-nav-link")" aria-current="@(active ? "page" : null)">
-                                <partial name="_Icon" model="@item.Icon" />
+                                <partial name="_Icon" model="@NavIcon(item)" />
                                 <span>@item.Label</span>
                                 @if (item.Controller == "FollowUps" && openFollowUps is int count)
                                 {

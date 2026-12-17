@@ -1,7 +1,8 @@
 @model string
-@* Round back arrow to this area's dashboard (the current controller's Index page).
-   Model = what it does, e.g. "Back to admin dashboard". There is no visible text, so the
-   words go in aria-label (read by screen readers) and title (tooltip on hover). *@
+@* Small "<- Back" ghost button at the top of inner pages: goes to this area's dashboard
+   (the current controller's Index page). Model = what it does, e.g. "Back to admin dashboard".
+   The visible word is "Back"; aria-label (read by screen readers) and title (tooltip) give
+   the full destination. The accessible name starts with the visible word (WCAG 2.5.3). *@
 <a asp-action="Index" class="back-button" aria-label="@Model" title="@Model" data-back-button>
-    <partial name="_Icon" model="@("arrow-left")" />
+    <partial name="_Icon" model="@("arrow-left")" /><span>Back</span>
 </a>

@@ -4,6 +4,7 @@
     ViewData["Title"] = "Request submitted";
 }
 
+<partial name="_BackLink" model="@(("Back to my dashboard", Url.Action("Index", "Patient")))" />
 <div class="dash-header">
     <h1 class="h2 mb-1">Request submitted</h1>
     <p class="mb-0">Thank you. Your request has been received and is waiting for review by our staff.</p>
@@ -16,7 +17,7 @@
     <dl class="row mb-0">
         <dt class="col-sm-4">Status</dt>
         @* Patient-friendly wording ("Pending review"); the stored value is unchanged. *@
-        <dd class="col-sm-8">@PatientDashboardService.StatusLabel(Model.Status)</dd>
+        <dd class="col-sm-8"><partial name="_StatusPill" model="@PatientDashboardService.StatusLabel(Model.Status)" /></dd>
         <dt class="col-sm-4">Facility</dt>
         <dd class="col-sm-8">@Model.FacilityName</dd>
         <dt class="col-sm-4">Preferred date</dt>

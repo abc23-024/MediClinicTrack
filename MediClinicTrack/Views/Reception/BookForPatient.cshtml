@@ -4,13 +4,13 @@
     ViewData["Title"] = "Book an appointment for a patient";
 }
 
+<partial name="_BackLink" model="@(("Back to find a patient", Url.Action("Patients", "Reception")))" />
 <div class="dash-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-end gap-3">
     <div>
         <span class="eyebrow">Front desk · Phone and walk-in</span>
         <h1 class="h2 mb-1">Book an appointment</h1>
         <p class="mb-0">Next you choose a practitioner and a free time.</p>
     </div>
-    <a asp-action="Patients" class="btn btn-secondary">Back to find a patient</a>
 </div>
 
 <section class="dash-panel mb-3" aria-labelledby="patient-heading">

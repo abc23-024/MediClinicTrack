@@ -4,9 +4,9 @@
     ViewData["Title"] = "Practitioner performance";
     var filters = Model.Filters;
 }
+<partial name="_BackLink" model="@(("Back to manager dashboard", Url.Action("Index", "Manager", new { facilityId = filters.FacilityId, from = filters.FromText, to = filters.ToText })))" />
 <div class="dash-header">
-    <a asp-controller="Manager" asp-action="Index" asp-route-facilityId="@filters.FacilityId" asp-route-from="@filters.FromText" asp-route-to="@filters.ToText">Manager dashboard</a>
-    <h1>Practitioner performance</h1>
+    <h1 class="h2 mb-1">Practitioner performance</h1>
     <p>Counts use the appointment’s clinic date. Patients assisted counts each patient once per practitioner for completed consultations.</p>
 </div>
 <section class="dash-panel">
