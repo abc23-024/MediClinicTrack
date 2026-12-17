@@ -19,9 +19,14 @@
             <time datetime="@today.ToString("yyyy-MM-dd")">Today · @today.ToString("dddd d MMMM yyyy")</time>
         </p>
     </div>
-    <a asp-action="Register" class="btn btn-primary" id="register-patient">
-        <partial name="_Icon" model="@("user-plus")" /> New patient registration
-    </a>
+    <div class="d-flex flex-column flex-sm-row gap-2">
+        <a asp-action="Patients" class="btn btn-primary" id="find-patient">
+            <partial name="_Icon" model="@("users")" /> Find patient
+        </a>
+        <a asp-action="Register" class="btn btn-secondary" id="register-patient">
+            <partial name="_Icon" model="@("user-plus")" /> New patient registration
+        </a>
+    </div>
 </div>
 
 <section aria-labelledby="summary-heading" class="mb-4">

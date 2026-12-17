@@ -1,7 +1,38 @@
 @using MediClinicTrack.Models
 @model ScheduleBoardViewModel
 
-@if (Model.Facilities.Count == 0)
+@if (Model.IsHistorical)
+{
+    <section aria-labelledby="history-heading">
+        <h2 id="history-heading" class="h5">Appointment history</h2>
+        @if (Model.HistoricalAppointmentCount == 0)
+        {
+            <p class="schedule-empty">No appointments were recorded for @Model.Date.ToString("d MMMM yyyy").</p>
+        }
+        else
+        {
+            <div class="table-responsive schedule-scroll" tabindex="0" role="region" aria-labelledby="history-heading">
+                <table class="table">
+                    <caption class="visually-hidden">Appointments on @Model.Date.ToString("d MMMM yyyy") in clinic time</caption>
+                    <thead><tr><th scope="col">Start time</th><th scope="col">Facility</th><th scope="col">Practitioner</th><th scope="col">Patient</th><th scope="col">Outcome</th></tr></thead>
+                    <tbody>
+                        @foreach (var appointment in Model.HistoricalAppointments)
+                        {
+                            <tr>
+                                <th scope="row">@appointment.StartTime.ToString("HH:mm")</th>
+                                <td>@appointment.FacilityName</td>
+                                <td>@appointment.PractitionerName@(appointment.PractitionerIsActive ? "" : " (inactive)")</td>
+                                <td>@appointment.PatientName</td>
+                                <td>@appointment.DisplayStatus</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+else if (Model.Facilities.Count == 0)
 {
     <p class="schedule-empty">No practitioners are scheduled to work on @Model.Date.ToString("dddd d MMMM yyyy").</p>
 }
@@ -81,9 +112,11 @@ else
                                                 <span aria-hidden="true">&#9679;</span>
                                                 <span class="slot-label">Booked</span>
                                                 <span class="slot-detail">@cell.PatientName</span>
-                                                @if (!string.IsNullOrEmpty(cell.AppointmentStatus) && cell.AppointmentStatus != AppointmentStatuses.Scheduled)
+                                                @if (!string.IsNullOrEmpty(cell.DisplayStatus)
+                                                    && (cell.AppointmentStatus != AppointmentStatuses.Scheduled
+                                                        || cell.HasStarted))
                                                 {
-                                                    <span class="slot-detail">(@AppointmentStatuses.Label(cell.AppointmentStatus))</span>
+                                                    <span class="slot-detail">(@cell.DisplayStatus)</span>
                                                 }
                                                 @if (cell.CanReschedule && cell.AppointmentId is int appointmentId)
                                                 {

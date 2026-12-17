@@ -1,3 +1,4 @@
+@using MediClinicTrack.Models
 @model ManagerDashboardViewModel
 @{
     ViewData["Title"] = "Manager dashboard";
@@ -14,6 +15,7 @@
 @* Task D2: appointment report for one facility and clinic date range. A GET form,
    so the filtered page can be bookmarked. Totals only: no per-patient rows. *@
 <section aria-labelledby="report-heading" class="dash-panel mb-4" id="report">
+    <p><a asp-controller="PractitionerPerformance" asp-action="Index" asp-route-facilityId="@Model.Report.FacilityId" asp-route-from="@Model.Report.FromText" asp-route-to="@Model.Report.ToText">Practitioner performance report</a></p>
     <span class="eyebrow">Attendance</span>
     <h2 id="report-heading" class="h5 mb-3">Appointments, requests and follow-ups</h2>
 
@@ -76,14 +78,47 @@
             <ul class="row g-3 list-unstyled mb-0" aria-labelledby="report-range">
                 @foreach (var t in r.Tiles)
                 {
+                    var reportType = t.Id switch
+                    {
+                        "report-appointments" => ManagerReportTypes.Appointments,
+                        "report-attended" => ManagerReportTypes.Attended,
+                        "report-did-not-attend" => ManagerReportTypes.DidNotAttend,
+                        "report-cancelled" => ManagerReportTypes.Cancelled,
+                        "report-no-show-rate" => ManagerReportTypes.NoShowRate,
+                        "report-pending" => ManagerReportTypes.PendingRequests,
+                        "report-oldest-wait" => ManagerReportTypes.OldestWait,
+                        "report-open-followups" => ManagerReportTypes.OpenFollowUps,
+                        "report-overdue-followups" => ManagerReportTypes.OverdueFollowUps,
+                        _ => null
+                    };
+
                     <li class="col-12 col-sm-6 col-xl-4">
-                        <div class="stat-tile">
-                            <div>
-                                <p class="stat-label">@t.Label</p>
-                                <p class="stat-value report-value" id="@t.Id">@t.Value</p>
-                                <p class="stat-note">@t.Note</p>
+                        @if (reportType is not null && r.FacilityId.HasValue)
+                        {
+                            <a asp-controller="Manager" asp-action="ReportDetails"
+                               asp-route-facilityId="@r.FacilityId" asp-route-from="@r.FromText"
+                               asp-route-to="@r.ToText" asp-route-reportType="@reportType"
+                               class="stat-tile-link">
+                                <div class="stat-tile">
+                                    <div>
+                                        <p class="stat-label">@t.Label</p>
+                                        <p class="stat-value report-value" id="@t.Id">@t.Value</p>
+                                        <p class="stat-note">@t.Note</p>
+                                        <p class="stat-link-hint">View the list<span class="visually-hidden"> behind @t.Label</span></p>
+                                    </div>
+                                </div>
+                            </a>
+                        }
+                        else
+                        {
+                            <div class="stat-tile">
+                                <div>
+                                    <p class="stat-label">@t.Label</p>
+                                    <p class="stat-value report-value" id="@t.Id">@t.Value</p>
+                                    <p class="stat-note">@t.Note</p>
+                                </div>
                             </div>
-                        </div>
+                        }
                     </li>
                 }
             </ul>

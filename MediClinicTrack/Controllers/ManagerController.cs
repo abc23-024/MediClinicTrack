@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Security.Claims;
+using MediClinicTrack.Models;
 using MediClinicTrack.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,11 +14,22 @@ public class ManagerController : Controller
 {
     private readonly StaffDashboardService _dashboards;
     private readonly ManagerReportPageService _reports;
+    private readonly AppointmentOutcomesReportService _outcomes;
+    private readonly ManagerReportDetailsService _details;
+    private readonly AuditService _audit;
 
-    public ManagerController(StaffDashboardService dashboards, ManagerReportPageService reports)
+    public ManagerController(
+        StaffDashboardService dashboards,
+        ManagerReportPageService reports,
+        AppointmentOutcomesReportService outcomes,
+        ManagerReportDetailsService details,
+        AuditService audit)
     {
         _dashboards = dashboards;
         _reports = reports;
+        _outcomes = outcomes;
+        _details = details;
+        _audit = audit;
     }
 
     // GET /Manager?facilityId=1&from=2026-11-15&to=2026-12-15
@@ -28,33 +42,92 @@ public class ManagerController : Controller
         return View(model);
     }
 
-    // GET /Manager/Reports/FollowUps?facilityId=1&from=2026-12-01&to=2026-12-31&practitionerId=2
     [HttpGet("/Manager/Reports/FollowUps")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> FollowUps(int? facilityId, string? from, string? to, int? practitionerId,
-        [FromServices] FollowUpReportService followUps, CancellationToken cancellationToken)
+        [FromServices] FollowUpReportService followUps, [FromServices] ReportFilterService reportFilters,
+        CancellationToken cancellationToken)
     {
-        // Same filters and date checks as the dashboard report.
-        var filters = await _reports.GetAsync(facilityId, from, to, cancellationToken);
+        if (!ModelState.IsValid) return BadRequest();
+        var filters = await reportFilters.BuildAsync(facilityId, from, to, practitionerId,
+            Url.Content("~/Manager/Reports/FollowUps"), showPractitioner: true, cancellationToken);
         IReadOnlyList<FollowUpReportRow> rows = [];
-        IReadOnlyList<PractitionerOption> practitioners = [];
-        int? selected = null;
-        string? notice = null;
-
-        if (filters.FacilityId is int id)
+        if (filters.CanReport && filters.FacilityId is int id)
         {
-            practitioners = await followUps.GetPractitionersAsync(id, cancellationToken);
+            var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (actorId is null) return Forbid();
+            rows = await followUps.GetAsync(id, filters.From, filters.To, filters.PractitionerId, cancellationToken);
+            await _audit.RecordAsync(actorId, AuditAction.ManagerReportViewed, null, "Viewed follow-up performance report");
+        }
+        return View(new FollowUpReportViewModel(filters, rows));
+    }
 
-            // Only a practitioner of the chosen facility can be selected.
-            if (practitioners.Any(p => p.Id == practitionerId))
-                selected = practitionerId;
-            else if (practitionerId is not null)
-                notice = "That practitioner is not at this facility. Showing all practitioners.";
+    // GET /Manager/Reports/AppointmentOutcomes?facilityId=1&from=2026-11-15&to=2026-12-15&practitionerId=2
+    // Task B3: appointment outcomes report. Totals only — no patient-identifiable fields.
+    [HttpGet("/Manager/Reports/AppointmentOutcomes")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> AppointmentOutcomes(
+        int? facilityId, string? from, string? to, int? practitionerId,
+        CancellationToken cancellationToken)
+    {
+        var model = await _outcomes.GetAsync(facilityId, from, to, practitionerId, cancellationToken);
 
-            if (filters.FromError is null && filters.ToError is null)
-                rows = await followUps.GetAsync(id, FollowUpReportService.ParseBoxDate(filters.FromText),
-                    FollowUpReportService.ParseBoxDate(filters.ToText), selected, cancellationToken);
+        // Audit: one ManagerReportViewed row per successful page load.
+        // Summary: report name + facility + dates only — no names.
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (actorId is not null && model.Tiles is not null)
+        {
+            var practitioner = model.PractitionerId is int pid ? $", practitioner {pid}" : "";
+            await _audit.RecordAsync(actorId, AuditAction.ManagerReportViewed, null,
+                $"Viewed Appointment outcomes report (facility {model.FacilityId}, " +
+                $"{model.FromText} to {model.ToText}{practitioner})");
         }
 
-        return View(new FollowUpReportViewModel(filters, rows, practitioners, selected, notice));
+        // The view lives in Views/Manager/Reports/, so name it explicitly.
+        return View("Reports/AppointmentOutcomes", model);
     }
+
+    // GET /Manager/ReportDetails?facilityId=1&from=2026-11-15&to=2026-12-15&reportType=attended&page=1
+    // D3: the list behind a dashboard tile. It shows patient names, so each page load is
+    // audited once. The summary holds only the list and the filters, never a name or reason.
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ReportDetails(
+        int? facilityId, string? from, string? to, string? reportType, int page = 1,
+        CancellationToken cancellationToken = default)
+    {
+        if (facilityId is not int facility || !TryDate(from, out var fromDate) || !TryDate(to, out var toDate))
+        {
+            return View(new ReportDetailsViewModel
+            {
+                Error = "The facility or dates in this link are not valid. Go back to the dashboard and choose them again."
+            });
+        }
+
+        // The same range rule as the dashboard: From not after To, and at most 366 days.
+        var (fromError, toError) = ManagerReportPageService.CheckRange(fromDate, toDate);
+        if (fromError is not null || toError is not null)
+        {
+            return View(new ReportDetailsViewModel
+            {
+                Error = $"{fromError ?? toError} Go back to the dashboard and choose the dates again."
+            });
+        }
+
+        var model = await _details.GetAsync(reportType, facility, fromDate, toDate, page, cancellationToken);
+        if (model is null)
+            return NotFound();
+
+        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (actorId is not null)
+        {
+            await _audit.RecordAsync(actorId, AuditAction.ManagerReportViewed, null,
+                $"Viewed manager report list '{reportType}' for facility {facility}, {fromDate:yyyy-MM-dd} to {toDate:yyyy-MM-dd}");
+        }
+
+        return View(model);
+    }
+
+    private static bool TryDate(string? text, out DateOnly date) =>
+        DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 }

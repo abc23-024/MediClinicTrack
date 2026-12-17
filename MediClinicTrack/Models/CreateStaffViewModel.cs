@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace MediClinicTrack.Models;
 
@@ -92,4 +92,8 @@ public class SetupLinkViewModel
 
     // False once the staff member has set their password.
     public bool CanMakeNewLink { get; init; }
+
+    // Reception only: the patient record, set when the account is active, so the page can offer
+    // "Book an appointment for this patient". Null on staff pages.
+    public int? BookForPatientId { get; init; }
 }

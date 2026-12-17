@@ -15,6 +15,9 @@ namespace MediClinicTrack.Tests;
 // - reschedule wins: the original is Cancelled, exactly one new Scheduled appointment exists,
 //   and the cancel gets a friendly "not cancelled" answer.
 // Either way there are no orphaned appointments and exactly one audit row of the winning kind.
+// Each round's appointment also answers a Booked follow-up (task C3, PR #63 review): cancel
+// wins -> the follow-up is Open again with no booked appointment; reschedule wins -> it stays
+// Booked and points at the new appointment. Never duplicated, never orphaned.
 // Skipped unless MCT_TEST_MYSQL is set (CI sets it). Uses its own throwaway database.
 // All names are synthetic.
 public class RescheduleCancelRaceMySqlTests : IAsyncLifetime
@@ -23,6 +26,15 @@ public class RescheduleCancelRaceMySqlTests : IAsyncLifetime
     private static readonly DateOnly Monday = new(2026, 12, 7);
     private static readonly DateTimeOffset LastWeek = new(2026, 12, 1, 6, 0, 0, TimeSpan.Zero);
     private const int Rounds = 12;   // 08:00-16:00 in 20-minute slots: two slots per round
+
+    // The attended (Completed) appointments the follow-ups come from: one per round, because
+    // FollowUps.AppointmentId is unique. Monday 30 Nov 2026, in the past for the clock.
+    private static readonly DateOnly LastMonday = new(2026, 11, 30);
+    private const int FirstAttendedAppointmentId = 1001;
+    private static int AttendedAppointmentId(int round) => FirstAttendedAppointmentId + round;
+    private static DateOnly FollowUpDueBy(int round) => Monday.AddDays(7 + round);
+    private static string FollowUpNote(int round) => $"Synthetic follow-up note {round:D2}";
+    private const string ClinicianUserId = "test-clinician-1";
 
     private readonly string _connectionString;
     // One key set for every context: the request's reason is encrypted, and the cancel reads it.
@@ -61,8 +73,9 @@ public class RescheduleCancelRaceMySqlTests : IAsyncLifetime
 
     private static DateTime SlotAt(int index) => Monday.ToDateTime(new TimeOnly(8, 0)).AddMinutes(20 * index);
 
-    // One facility, one practitioner (Mon 08:00-16:00, 20-minute slots), one patient and two
-    // receptionist accounts. Each round adds its own appointment.
+    // One facility, one practitioner (Mon 08:00-16:00, 20-minute slots), one patient, one
+    // clinician, two receptionist accounts and one past Completed appointment per round.
+    // Each round adds its own appointment and the follow-up booked as it.
     public async Task InitializeAsync()
     {
         if (!Enabled) return;
@@ -72,10 +85,11 @@ public class RescheduleCancelRaceMySqlTests : IAsyncLifetime
 
         db.Users.AddRange(
             new ApplicationUser { Id = "test-patient-1", UserName = "test.patient.1", IsActive = true },
+            new ApplicationUser { Id = ClinicianUserId, UserName = "test.clinician.1", IsActive = true },
             new ApplicationUser { Id = "test-reception-a", UserName = "test.reception.a", IsActive = true },
             new ApplicationUser { Id = "test-reception-b", UserName = "test.reception.b", IsActive = true });
         db.Facilities.Add(new Facility { Id = 1, Name = "Test Clinic", Location = "Test Town", IsActive = true });
-        db.Practitioners.Add(new Practitioner { Id = 1, FullName = "Test Practitioner", FacilityId = 1, IsActive = true });
+        db.Practitioners.Add(new Practitioner { Id = 1, FullName = "Test Practitioner", FacilityId = 1, IsActive = true, ApplicationUserId = ClinicianUserId });
         db.WorkingHours.Add(new WorkingHours
         {
             PractitionerId = 1,
@@ -89,6 +103,16 @@ public class RescheduleCancelRaceMySqlTests : IAsyncLifetime
             Id = 1, FullName = "Test Patient One", IdType = "Passport", IdNumber = "TEST0001",
             DateOfBirth = new DateOnly(1990, 1, 15), ApplicationUserId = "test-patient-1"
         });
+        for (var round = 0; round < Rounds; round++)
+        {
+            var attendedStart = LastMonday.ToDateTime(new TimeOnly(8, 0)).AddMinutes(20 * round);
+            db.Appointments.Add(new Appointment
+            {
+                Id = AttendedAppointmentId(round), PatientId = 1, PractitionerId = 1,
+                StartTime = attendedStart, EndTime = attendedStart.AddMinutes(20),
+                Status = AppointmentStatuses.Completed
+            });
+        }
         await db.SaveChangesAsync();
     }
 
@@ -111,6 +135,7 @@ public class RescheduleCancelRaceMySqlTests : IAsyncLifetime
             var originalStart = SlotAt(2 * round);
             var targetStart = SlotAt(2 * round + 1);
             var (originalId, requestId) = await AddConfirmedAppointmentAsync(round, originalStart);
+            var followUpId = await AddBookedFollowUpAsync(round, originalId);
             var (cancelledBefore, rescheduledBefore) = await AuditCountsAsync();
 
             // Both start together on their own connections; no forced timing, so the
@@ -135,6 +160,14 @@ public class RescheduleCancelRaceMySqlTests : IAsyncLifetime
             var atTarget = await check.Appointments.AsNoTracking()
                 .Where(a => a.PractitionerId == 1 && a.StartTime == targetStart).ToListAsync();
             var (cancelledAfter, rescheduledAfter) = await AuditCountsAsync();
+            // Fresh context, so this is what the database holds, not a cached copy.
+            var followUp = await check.FollowUps.AsNoTracking().SingleAsync(f => f.Id == followUpId);
+
+            // The follow-up's own details never change, whoever wins.
+            Assert.Equal(AttendedAppointmentId(round), followUp.AppointmentId);
+            Assert.Equal(FollowUpDueBy(round), followUp.DueBy);
+            Assert.Equal(ClinicianUserId, followUp.CreatedByUserId);
+            Assert.Equal(FollowUpNote(round), followUp.Note);
 
             // Either way the original ends up Cancelled.
             Assert.Equal(AppointmentStatuses.Cancelled, original.Status);
@@ -149,6 +182,9 @@ public class RescheduleCancelRaceMySqlTests : IAsyncLifetime
                 Assert.Equal(CancellationReasons.PatientRequested, original.CancellationReason);
                 Assert.Equal(cancelledBefore + 1, cancelledAfter);
                 Assert.Equal(rescheduledBefore, rescheduledAfter);
+                // The follow-up is reopened: reception must book the patient again.
+                Assert.Equal(FollowUpStatuses.Open, followUp.Status);
+                Assert.Null(followUp.BookedAppointmentId);
             }
             else
             {
@@ -168,6 +204,10 @@ public class RescheduleCancelRaceMySqlTests : IAsyncLifetime
                 Assert.Null(original.CancellationReason);   // released by the move, not cancelled with a reason
                 Assert.Equal(cancelledBefore, cancelledAfter);
                 Assert.Equal(rescheduledBefore + 1, rescheduledAfter);
+                // The follow-up is still booked, now as the new appointment.
+                Assert.Equal(FollowUpStatuses.Booked, followUp.Status);
+                Assert.Equal(move.NewAppointmentId, followUp.BookedAppointmentId);
+                Assert.Equal(newAppointment.Id, followUp.BookedAppointmentId);
             }
 
             // No orphans: the patient has the round's original plus at most the one new
@@ -176,13 +216,26 @@ public class RescheduleCancelRaceMySqlTests : IAsyncLifetime
                 .Where(a => a.StartTime == originalStart || a.StartTime == targetStart).ToListAsync();
             Assert.Equal(cancel.Success ? 1 : 2, thisRound.Count);
             Assert.Equal(cancel.Success ? 0 : 1, thisRound.Count(a => a.Status == AppointmentStatuses.Scheduled));
+
+            // Exactly one follow-up for this round: none duplicated, none left on the
+            // cancelled original, and one in total per round so far.
+            Assert.Single(await check.FollowUps.AsNoTracking()
+                .Where(f => f.AppointmentId == AttendedAppointmentId(round)).ToListAsync());
+            Assert.False(await check.FollowUps.AnyAsync(f => f.BookedAppointmentId == originalId));
+            Assert.Equal(round + 1, await check.FollowUps.CountAsync());
         }
 
-        // Across all rounds: one appointment per round plus one per successful move, nothing else.
+        // Across all rounds: one appointment per round plus one per successful move, nothing else
+        // (the seeded Completed appointments from last week are not part of the race).
         await using var final = NewContext();
-        Assert.Equal(Rounds + rescheduleWins, await final.Appointments.CountAsync());
+        var raceDayStart = Monday.ToDateTime(TimeOnly.MinValue);
+        Assert.Equal(Rounds + rescheduleWins, await final.Appointments.CountAsync(a => a.StartTime >= raceDayStart));
+        Assert.Equal(Rounds, await final.Appointments.CountAsync(a => a.Status == AppointmentStatuses.Completed));
         Assert.Equal(cancelWins, await final.AuditEntries.CountAsync(a => a.Action == AuditAction.AppointmentCancelled));
         Assert.Equal(rescheduleWins, await final.AuditEntries.CountAsync(a => a.Action == AuditAction.AppointmentRescheduled));
+        Assert.Equal(Rounds, await final.FollowUps.CountAsync());
+        Assert.Equal(cancelWins, await final.FollowUps.CountAsync(f => f.Status == FollowUpStatuses.Open && f.BookedAppointmentId == null));
+        Assert.Equal(rescheduleWins, await final.FollowUps.CountAsync(f => f.Status == FollowUpStatuses.Booked && f.BookedAppointmentId != null));
     }
 
     // A Scheduled appointment confirmed from its own request (so both services' request
@@ -211,6 +264,25 @@ public class RescheduleCancelRaceMySqlTests : IAsyncLifetime
         db.Appointments.Add(appointment);
         await db.SaveChangesAsync();
         return (appointment.Id, request.Id);
+    }
+
+    // The clinician's follow-up from this round's Completed appointment, already booked as the
+    // round's Scheduled appointment (as FollowUpBookingService would leave it).
+    private async Task<int> AddBookedFollowUpAsync(int round, int bookedAppointmentId)
+    {
+        await using var db = NewContext();
+        var followUp = new FollowUp
+        {
+            AppointmentId = AttendedAppointmentId(round),
+            DueBy = FollowUpDueBy(round),
+            Note = FollowUpNote(round),
+            Status = FollowUpStatuses.Booked,
+            BookedAppointmentId = bookedAppointmentId,
+            CreatedByUserId = ClinicianUserId
+        };
+        db.FollowUps.Add(followUp);
+        await db.SaveChangesAsync();
+        return followUp.Id;
     }
 
     private async Task<(int Cancelled, int Rescheduled)> AuditCountsAsync()

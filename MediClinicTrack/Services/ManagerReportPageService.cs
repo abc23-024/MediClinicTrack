@@ -17,6 +17,21 @@ public sealed class ManagerReportPageService(ApplicationDbContext db, ClinicTime
     public async Task<ManagerReportSectionViewModel> GetAsync(
         int? facilityId, string? fromText, string? toText, CancellationToken cancellationToken = default)
     {
+        var model = await GetFiltersAsync(facilityId, fromText, toText, cancellationToken);
+        if (model.FacilityId is not int id || model.FromError is not null || model.ToError is not null)
+            return model;
+
+        var from = DateOnly.ParseExact(model.FromText, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var to = DateOnly.ParseExact(model.ToText, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var report = await reports.GetAsync(id, from, to, cancellationToken);
+        model.Tiles = Tiles(report);
+        model.IsEmpty = report.Appointments == 0 && report.PendingRequests == 0 && report.OpenFollowUps == 0;
+        return model;
+    }
+
+    public async Task<ManagerReportSectionViewModel> GetFiltersAsync(
+        int? facilityId, string? fromText, string? toText, CancellationToken cancellationToken = default)
+    {
         var today = DateOnly.FromDateTime(clinicTime.GetLocalNow());
 
         // Active facilities first, then by name. Inactive ones can still be reported on.
@@ -47,11 +62,7 @@ public sealed class ManagerReportPageService(ApplicationDbContext db, ClinicTime
         // Both ends count, so the default is exactly DefaultDays clinic dates (today and the 29 before it).
         from ??= to.Value.AddDays(-(DefaultDays - 1));
 
-        string? fromError = null, toError = null;
-        if (from > to)
-            fromError = "The From date must be on or before the To date.";
-        else if (to.Value.DayNumber - from.Value.DayNumber + 1 > MaxDays)
-            toError = $"Choose a range of {MaxDays} days or fewer.";
+        var (fromError, toError) = CheckRange(from.Value, to.Value);
 
         var model = new ManagerReportSectionViewModel
         {
@@ -66,19 +77,23 @@ public sealed class ManagerReportPageService(ApplicationDbContext db, ClinicTime
             ToText = to.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             Notice = notices.Count == 0 ? null : string.Join(" ", notices),
             FromError = fromError,
-            ToError = toError
+            ToError = toError,
+            Heading = chosen is not null && fromError is null && toError is null
+                ? $"{chosen.Name}, {RangeInWords(from.Value, to.Value)}" : null
         };
 
-        // Check before calling the report: it rejects reversed ranges.
-        if (chosen is null || fromError is not null || toError is not null)
-            return model;
-
-        var report = await reports.GetAsync(chosen.Id, from.Value, to.Value, cancellationToken);
-
-        model.Heading = $"{chosen.Name}, {RangeInWords(from.Value, to.Value)}";
-        model.Tiles = Tiles(report);
-        model.IsEmpty = report.Appointments == 0 && report.PendingRequests == 0 && report.OpenFollowUps == 0;
         return model;
+    }
+
+    // The one rule for a report date range, used by the dashboard and by the lists behind its tiles.
+    // At most one message is set. Both null means the range is fine.
+    public static (string? FromError, string? ToError) CheckRange(DateOnly from, DateOnly to)
+    {
+        if (from > to)
+            return ("The From date must be on or before the To date.", null);
+        if (to.DayNumber - from.DayNumber + 1 > MaxDays)
+            return (null, $"Choose a range of {MaxDays} days or fewer.");
+        return (null, null);
     }
 
     private static List<ReportTile> Tiles(ManagerReport r) =>

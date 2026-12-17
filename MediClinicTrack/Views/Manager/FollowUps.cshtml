@@ -7,49 +7,14 @@
 <h1>Follow-up performance</h1>
 <p><a asp-action="Index">Back to dashboard</a></p>
 
-<form method="get" class="row g-3 mb-3">
-    <div class="col-md-3">
-        <label for="facility" class="form-label">Facility</label>
-        <select id="facility" name="facilityId" class="form-select" asp-items="filters.Facilities"></select>
-    </div>
-    <div class="col-md-3">
-        <label for="practitioner" class="form-label">Practitioner</label>
-        <select id="practitioner" name="practitionerId" class="form-select">
-            <option value="">All practitioners</option>
-            @foreach (var p in Model.Practitioners)
-            {
-                <option value="@p.Id" selected="@(p.Id == Model.PractitionerId)">@p.Name</option>
-            }
-        </select>
-    </div>
-    <div class="col-md-2">
-        <label for="from" class="form-label">Due from</label>
-        <input id="from" type="date" name="from" value="@filters.FromText" class="form-control" />
-        <span class="text-danger">@filters.FromError</span>
-    </div>
-    <div class="col-md-2">
-        <label for="to" class="form-label">Due to</label>
-        <input id="to" type="date" name="to" value="@filters.ToText" class="form-control" />
-        <span class="text-danger">@filters.ToError</span>
-    </div>
-    <div class="col-md-2 align-self-end">
-        <button type="submit" class="btn btn-primary">Show</button>
-    </div>
-</form>
+<p>Counts are grouped by practitioner and include follow-ups due within the selected clinic dates.</p>
+<partial name="_ReportFilters" model="filters" />
 
-<p class="form-text">After changing the facility, press Show to update the practitioner list.</p>
-
-@if (filters.Notice is not null)
+@if (filters.FacilityId is null)
 {
-    <p class="alert alert-info">@filters.Notice</p>
+    <p>No facilities are available.</p>
 }
-
-@if (Model.PractitionerNotice is not null)
-{
-    <p class="alert alert-info">@Model.PractitionerNotice</p>
-}
-
-@if (filters.FromError is null && filters.ToError is null)
+else if (filters.CanReport)
 {
     if (Model.Rows.Count == 0)
     {

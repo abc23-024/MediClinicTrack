@@ -14,6 +14,13 @@ public class FollowUpReportTests : IClassFixture<TestAppFactory>
 
     public FollowUpReportTests(TestAppFactory factory) => _factory = factory;
 
+    private int CountReportViews()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        return db.AuditEntries.Count(a => a.Action == AuditAction.ManagerReportViewed);
+    }
+
     [Fact]
     public async Task CountsPerPractitioner_AndShowsZeroActivity()
     {
@@ -43,11 +50,24 @@ public class FollowUpReportTests : IClassFixture<TestAppFactory>
     }
 
     [Fact]
-    public async Task Manager_IsAllowed()
+    public async Task CatalogueLinkCarriesFiltersAndSuccessfulViewIsAuditedOnce()
     {
-        var client = await TestUsers.SignedInClientAsync(_factory, "Manager");
-
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(Page)).StatusCode);
+        var data = await SeedAsync();
+        var email = await TestUsers.CreateAsync(_factory, "Manager");
+        var client = TestUsers.CreateClient(_factory);
+        await TestUsers.LogInAsync(client, email, TestUsers.Password);
+        var query = $"?facilityId={data.Facility}&from=2026-12-01&to=2026-12-31&practitionerId={data.Idle}";
+        var catalogue = await client.GetStringAsync("/Manager/Reports" + query);
+        Assert.Contains($"href=\"{Page}{query}\"", WebUtility.HtmlDecode(catalogue));
+        var response = await client.GetAsync(Page + query);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore);
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var actorId = db.Users.Single(u => u.Email == email).Id;
+        var row = Assert.Single(db.AuditEntries.Where(a => a.ActorUserId == actorId && a.Action == AuditAction.ManagerReportViewed));
+        Assert.Null(row.TargetUserId);
+        Assert.Equal("Viewed follow-up performance report", row.Summary);
     }
 
     [Theory]
@@ -59,7 +79,9 @@ public class FollowUpReportTests : IClassFixture<TestAppFactory>
     {
         var client = await TestUsers.SignedInClientAsync(_factory, role);
 
+        var before = CountReportViews();
         var response = await client.GetAsync(Page);
+        Assert.Equal(before, CountReportViews());
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Contains("/Identity/Account/AccessDenied", response.Headers.Location!.OriginalString);
@@ -68,22 +90,27 @@ public class FollowUpReportTests : IClassFixture<TestAppFactory>
     [Fact]
     public async Task SignedOutUser_IsSentToLogin()
     {
+        var before = CountReportViews();
         var response = await TestUsers.CreateClient(_factory).GetAsync(Page);
+        Assert.Equal(before, CountReportViews());
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.StartsWith("/Identity/Account/Login", response.Headers.Location!.PathAndQuery);
     }
 
-    [Fact]
-    public async Task InvalidRange_ShowsNoTable()
+    [Theory]
+    [InlineData("2026-12-31", "2026-12-01", "The From date must be on or before the To date.")]
+    [InlineData("2025-12-01", "2026-12-02", "Choose a range of 366 days or fewer.")]
+    public async Task InvalidRange_ShowsNoTableOrAudit(string from, string to, string message)
     {
         var data = await SeedAsync();
         var client = await TestUsers.SignedInClientAsync(_factory, "Manager");
 
-        var html = await client.GetStringAsync(
-            $"{Page}?facilityId={data.Facility}&from=2026-12-31&to=2026-12-01");
+        var before = CountReportViews();
+        var html = await client.GetStringAsync($"{Page}?facilityId={data.Facility}&from={from}&to={to}");
 
-        Assert.Contains("class=\"text-danger\">", html);
+        Assert.Equal(before, CountReportViews());
+        Assert.Contains(message, html);
         Assert.DoesNotContain("<table", html);
     }
 
@@ -113,7 +140,7 @@ public class FollowUpReportTests : IClassFixture<TestAppFactory>
         var html = await client.GetStringAsync(
             $"{Page}?facilityId={data.Facility}&from=2026-12-01&to=2026-12-31&practitionerId={data.Elsewhere}");
 
-        Assert.Contains("That practitioner is not at this facility.", html);
+        Assert.Contains("That practitioner does not work at this facility", html);
         Assert.DoesNotContain("Elsewhere Practitioner", html);
     }
 

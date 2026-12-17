@@ -36,6 +36,47 @@ public class AppointmentCancellationTests(TestAppFactory factory) : IClassFixtur
         return new(appointment.Id, request?.Id, email, patient.ApplicationUserId, reference, day, facility.Name);
     }
 
+    private async Task<int> SeedBookedFollowUp(Scenario s)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+
+        var booked = await db.Appointments
+            .SingleAsync(a => a.Id == s.Id);
+
+        var originalStart = DateTime.UtcNow
+            .AddHours(2).Date.AddDays(-7).AddHours(9);
+
+        var original = new Appointment
+        {
+            PatientId = booked.PatientId,
+            PractitionerId = booked.PractitionerId,
+            StartTime = originalStart,
+            EndTime = originalStart.AddMinutes(20),
+            Status = AppointmentStatuses.Completed
+        };
+
+        db.Appointments.Add(original);
+        await db.SaveChangesAsync();
+
+        var followUp = new FollowUp
+        {
+            AppointmentId = original.Id,
+            BookedAppointmentId = booked.Id,
+            Status = FollowUpStatuses.Booked,
+            DueBy = s.Day,
+            Note = "Synthetic follow-up note",
+            CreatedByUserId = s.UserId,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        db.FollowUps.Add(followUp);
+        await db.SaveChangesAsync();
+
+        return followUp.Id;
+    }
+
     private static Task<HttpResponseMessage> Post(HttpClient client, int id, string reason, string? token = null)
     {
         var fields = new Dictionary<string, string> { ["Input.AppointmentId"] = id.ToString(), ["Input.Reason"] = reason };
@@ -136,6 +177,196 @@ public class AppointmentCancellationTests(TestAppFactory factory) : IClassFixtur
         var client = await TestUsers.SignedInClientAsync(factory, "Receptionist");
         Assert.Equal(HttpStatusCode.BadRequest, (await Post(client, s.Id, CancellationReasons.PatientRequested)).StatusCode);
         AssertUnchanged(s, AppointmentStatuses.Scheduled);
+    }
+
+    [Fact]
+    public async Task CancellingBookedFollowUp_ReopensFollowUp()
+    {
+        var s = await Seed(linked: false);
+        var followUpId = await SeedBookedFollowUp(s);
+
+        int originalAppointmentId;
+        DateTime originalCreatedAt;
+
+        using (var beforeScope = factory.Services.CreateScope())
+        {
+            var beforeDb = beforeScope.ServiceProvider
+                .GetRequiredService<ApplicationDbContext>();
+
+            var before = await beforeDb.FollowUps
+                .SingleAsync(f => f.Id == followUpId);
+
+            originalAppointmentId = before.AppointmentId;
+            originalCreatedAt = before.CreatedAt;
+        }
+
+        var client = await TestUsers.SignedInClientAsync(
+            factory, "Receptionist");
+
+        var html = await client.GetStringAsync(Page(s.Id));
+
+        var response = await Post(
+            client,
+            s.Id,
+            CancellationReasons.PatientRequested,
+            TestUsers.AntiforgeryToken(html));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+
+        var appointment = await db.Appointments
+            .SingleAsync(a => a.Id == s.Id);
+
+        var followUp = await db.FollowUps
+            .SingleAsync(f => f.Id == followUpId);
+
+        Assert.Equal(
+            AppointmentStatuses.Cancelled,
+            appointment.Status);
+
+        Assert.Equal(
+            CancellationReasons.PatientRequested,
+            appointment.CancellationReason);
+
+        Assert.Equal(FollowUpStatuses.Open, followUp.Status);
+        Assert.Null(followUp.BookedAppointmentId);
+
+        // The original follow-up information must be preserved.
+        Assert.Equal(originalAppointmentId, followUp.AppointmentId);
+        Assert.Equal(originalCreatedAt, followUp.CreatedAt);
+        Assert.Equal(s.Day, followUp.DueBy);
+        Assert.Equal("Synthetic follow-up note", followUp.Note);
+        Assert.Equal(s.UserId, followUp.CreatedByUserId);
+
+        var original = await db.Appointments
+            .SingleAsync(a => a.Id == originalAppointmentId);
+
+        Assert.Equal(
+            AppointmentStatuses.Completed,
+            original.Status);
+
+        var audit = Assert.Single(db.AuditEntries.Where(a =>
+            a.Action == AuditAction.AppointmentCancelled &&
+            a.TargetUserId == s.UserId));
+
+        Assert.Equal(
+            $"Appointment #{s.Id} cancelled.",
+            audit.Summary);
+    }
+
+    [Fact]
+    public async Task FailedCancellation_DoesNotReopenFollowUp()
+    {
+        var s = await Seed(linked: false);
+        var followUpId = await SeedBookedFollowUp(s);
+
+        var client = await TestUsers.SignedInClientAsync(
+            factory, "Receptionist");
+
+        var html = await client.GetStringAsync(Page(s.Id));
+
+        var response = await Post(
+            client,
+            s.Id,
+            "Invalid cancellation reason",
+            TestUsers.AntiforgeryToken(html));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+
+        var followUp = await db.FollowUps
+            .SingleAsync(f => f.Id == followUpId);
+
+        var appointment = await db.Appointments
+            .SingleAsync(a => a.Id == s.Id);
+
+        Assert.Equal(FollowUpStatuses.Booked, followUp.Status);
+        Assert.Equal((int?)s.Id, followUp.BookedAppointmentId);
+
+        Assert.Equal(
+            AppointmentStatuses.Scheduled,
+            appointment.Status);
+
+        Assert.Null(appointment.CancellationReason);
+
+        Assert.Empty(db.AuditEntries.Where(a =>
+            a.Action == AuditAction.AppointmentCancelled &&
+            a.TargetUserId == s.UserId));
+    }
+
+    [Fact]
+    public async Task ReopenedFollowUp_CanBeBookedAgain()
+    {
+        var s = await Seed(linked: false);
+        var followUpId = await SeedBookedFollowUp(s);
+
+        var client = await TestUsers.SignedInClientAsync(
+            factory, "Receptionist");
+
+        var html = await client.GetStringAsync(Page(s.Id));
+
+        var response = await Post(
+            client,
+            s.Id,
+            CancellationReasons.PatientRequested,
+            TestUsers.AntiforgeryToken(html));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider
+            .GetRequiredService<ApplicationDbContext>();
+
+        var cancelled = await db.Appointments
+            .AsNoTracking()
+            .SingleAsync(a => a.Id == s.Id);
+
+        var service = scope.ServiceProvider
+            .GetRequiredService<
+                MediClinicTrack.Services.FollowUpBookingService>();
+
+        var startTimeText = cancelled.StartTime.ToString(
+            "yyyy-MM-ddTHH:mm",
+            System.Globalization.CultureInfo.InvariantCulture);
+
+        var result = await service.BookAsync(
+            followUpId,
+            cancelled.PractitionerId,
+            startTimeText,
+            s.UserId);
+
+        Assert.Equal(
+            FollowUpBookOutcomeKind.Booked,
+            result.Kind);
+
+        db.ChangeTracker.Clear();
+
+        var followUp = await db.FollowUps
+            .SingleAsync(f => f.Id == followUpId);
+
+        Assert.Equal(FollowUpStatuses.Booked, followUp.Status);
+        Assert.NotNull(followUp.BookedAppointmentId);
+        Assert.NotEqual((int?)s.Id, followUp.BookedAppointmentId);
+
+        var replacement = await db.Appointments.SingleAsync(
+            a => a.Id == followUp.BookedAppointmentId);
+
+        Assert.Equal(
+            AppointmentStatuses.Scheduled,
+            replacement.Status);
+
+        Assert.Equal(cancelled.PatientId, replacement.PatientId);
+
+        Assert.Equal(
+            AppointmentStatuses.Cancelled,
+            (await db.Appointments.SingleAsync(
+                a => a.Id == s.Id)).Status);
     }
 
     private void AssertUnchanged(Scenario s, string status)
