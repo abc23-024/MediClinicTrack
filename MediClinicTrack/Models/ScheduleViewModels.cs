@@ -35,6 +35,32 @@ namespace MediClinicTrack.Models
         public List<string> NotWorking { get; } = new();
     }
 
+
+    // A2: One actual appointment record from a historical date.
+    public class HistoricalAppointmentViewModel
+    {
+        public int AppointmentId { get; init; }
+
+        public int FacilityId { get; init; }
+
+        public string FacilityName { get; init; } = string.Empty;
+
+        public int PractitionerId { get; init; }
+
+        public string PractitionerName { get; init; } = string.Empty;
+
+        public bool PractitionerIsActive { get; init; }
+
+        public string PatientName { get; init; } = string.Empty;
+
+        public DateTime StartTime { get; init; }
+
+        public DateTime EndTime { get; init; }
+
+        public string Status { get; init; } = string.Empty;
+    }
+
+
     public class ScheduleBoardViewModel
     {
         public DateOnly Date { get; init; }
@@ -44,6 +70,16 @@ namespace MediClinicTrack.Models
         public int FreeCount { get; set; }
         public int BookedCount { get; set; }
         public int UnavailableCount { get; set; }
+        // A2: Historical dates use actual appointment records.
+        public bool IsHistorical => Date < Today;
+
+        public List<HistoricalAppointmentViewModel> HistoricalAppointments
+        {
+            get;
+        } = new();
+
+        public int HistoricalAppointmentCount =>
+            HistoricalAppointments.Count;
 
         // Task A4: shown once after an appointment was moved to this day. Holds no patient name.
         public string? StatusMessage { get; set; }
