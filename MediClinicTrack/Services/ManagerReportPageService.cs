@@ -17,6 +17,21 @@ public sealed class ManagerReportPageService(ApplicationDbContext db, ClinicTime
     public async Task<ManagerReportSectionViewModel> GetAsync(
         int? facilityId, string? fromText, string? toText, CancellationToken cancellationToken = default)
     {
+        var model = await GetFiltersAsync(facilityId, fromText, toText, cancellationToken);
+        if (model.FacilityId is not int id || model.FromError is not null || model.ToError is not null)
+            return model;
+
+        var from = DateOnly.ParseExact(model.FromText, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var to = DateOnly.ParseExact(model.ToText, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var report = await reports.GetAsync(id, from, to, cancellationToken);
+        model.Tiles = Tiles(report);
+        model.IsEmpty = report.Appointments == 0 && report.PendingRequests == 0 && report.OpenFollowUps == 0;
+        return model;
+    }
+
+    public async Task<ManagerReportSectionViewModel> GetFiltersAsync(
+        int? facilityId, string? fromText, string? toText, CancellationToken cancellationToken = default)
+    {
         var today = DateOnly.FromDateTime(clinicTime.GetLocalNow());
 
         // Active facilities first, then by name. Inactive ones can still be reported on.
@@ -62,18 +77,11 @@ public sealed class ManagerReportPageService(ApplicationDbContext db, ClinicTime
             ToText = to.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             Notice = notices.Count == 0 ? null : string.Join(" ", notices),
             FromError = fromError,
-            ToError = toError
+            ToError = toError,
+            Heading = chosen is not null && fromError is null && toError is null
+                ? $"{chosen.Name}, {RangeInWords(from.Value, to.Value)}" : null
         };
 
-        // Check before calling the report: it rejects reversed ranges.
-        if (chosen is null || fromError is not null || toError is not null)
-            return model;
-
-        var report = await reports.GetAsync(chosen.Id, from.Value, to.Value, cancellationToken);
-
-        model.Heading = $"{chosen.Name}, {RangeInWords(from.Value, to.Value)}";
-        model.Tiles = Tiles(report);
-        model.IsEmpty = report.Appointments == 0 && report.PendingRequests == 0 && report.OpenFollowUps == 0;
         return model;
     }
 

@@ -15,6 +15,7 @@
 @* Task D2: appointment report for one facility and clinic date range. A GET form,
    so the filtered page can be bookmarked. Totals only: no per-patient rows. *@
 <section aria-labelledby="report-heading" class="dash-panel mb-4" id="report">
+    <p><a asp-controller="PractitionerPerformance" asp-action="Index" asp-route-facilityId="@Model.Report.FacilityId" asp-route-from="@Model.Report.FromText" asp-route-to="@Model.Report.ToText">Practitioner performance report</a></p>
     <span class="eyebrow">Attendance</span>
     <h2 id="report-heading" class="h5 mb-3">Appointments, requests and follow-ups</h2>
 
