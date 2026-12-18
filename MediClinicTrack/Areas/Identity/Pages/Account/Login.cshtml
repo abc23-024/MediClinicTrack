@@ -4,6 +4,7 @@
 @{
     ViewData["Title"] = "Sign in";
     Layout = "/Views/Shared/_AuthLayout.cshtml";
+    ViewData["SplitImage"] = "~/img/login.jpg";
     var formError = ViewData.ModelState[string.Empty]?.Errors.FirstOrDefault()?.ErrorMessage;
 }
 
@@ -47,10 +48,9 @@
         <div class="input-icon">
             <partial name="_Icon" model="@("key")" />
             <input asp-for="Input.Password" class="form-control has-toggle" autocomplete="current-password"
-                   placeholder="Enter your password" aria-required="true" aria-describedby="password-help password-error" />
+                   placeholder="Enter your password" aria-required="true" aria-describedby="password-error" />
             <partial name="_PasswordToggle" model="@("Input_Password")" />
         </div>
-        <div id="password-help" class="form-text">Passwords are at least 10 characters.</div>
         <span asp-validation-for="Input.Password" id="password-error" class="text-danger small" aria-live="polite"></span>
     </div>
 

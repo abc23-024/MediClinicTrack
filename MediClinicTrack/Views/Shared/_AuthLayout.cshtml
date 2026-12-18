@@ -9,15 +9,17 @@
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
 </head>
 @* Layout for every sign-in screen (login, forgot/reset/set password, lockout, access denied).
    No menu bar: one centred card with the logo, like the agreed design. *@
-<body class="auth-body">
+<body class="@(ViewData["SplitImage"] is null ? "auth-body" : "auth-body auth-split")">
     <a class="skip-link visually-hidden-focusable" href="#main-content">Skip to main content</a>
 
-    <aside class="auth-visual" aria-hidden="true">
-        <img src="~/img/login-clinic.svg" alt="" />
-    </aside>
+    @if (ViewData["SplitImage"] is string splitImage)
+    {
+        <div class="auth-visual"><img src="@Url.Content(splitImage)" alt="" /></div>
+    }
 
     <main id="main-content" tabindex="-1" class="auth-main">
         <div class="auth-tools">
@@ -45,6 +47,7 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/ui.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

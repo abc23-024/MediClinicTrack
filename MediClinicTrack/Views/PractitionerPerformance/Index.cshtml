@@ -5,9 +5,10 @@
     var filters = Model.Filters;
 }
 <div class="dash-header">
-    <a asp-controller="Manager" asp-action="Index" asp-route-facilityId="@filters.FacilityId" asp-route-from="@filters.FromText" asp-route-to="@filters.ToText">Manager dashboard</a>
-    <h1>Practitioner performance</h1>
-    <p>Counts use the appointment’s clinic date. Patients assisted counts each patient once per practitioner for completed consultations.</p>
+    <a asp-controller="Manager" asp-action="Index" asp-route-facilityId="@filters.FacilityId" asp-route-from="@filters.FromText" asp-route-to="@filters.ToText" class="btn btn-secondary">Back to the dashboard</a>
+    <span class="eyebrow">Manager · Reports</span>
+    <h1 class="h2 mb-1">Practitioner performance</h1>
+    <p class="mb-0">Counts use the appointment’s clinic date. Patients assisted counts each patient once per practitioner for completed consultations.</p>
 </div>
 <section class="dash-panel">
     <form method="get" class="report-filters">

@@ -93,7 +93,7 @@
     async function refresh() {
         if (paused || stopped || inFlight || document.hidden) { return; }
         inFlight = true;
-        lastUpdated.classList.add('is-refreshing');
+        board.setAttribute('data-loading', '');
         try {
             var response = await fetch(url, {
                 credentials: 'same-origin',
@@ -117,7 +117,7 @@
             errorBox.textContent = 'Could not refresh the schedule. The times shown may be out of date. Still trying.';
         } finally {
             inFlight = false;
-            lastUpdated.classList.remove('is-refreshing');
+            board.removeAttribute('data-loading');
         }
     }
 
