@@ -161,7 +161,7 @@ public class ManagerReportDetailsPageTests : IClassFixture<TestAppFactory>
     }
 
     [Fact]
-    public async Task DashboardReportCards_ShowMetricsWithoutListLinks()
+    public async Task DashboardTiles_LinkToTheirLists_KeepingTheFacilityAndDates()
     {
         var facilityId = SeedFacility();
         var client = await TestUsers.SignedInClientAsync(_factory, "Manager");
@@ -172,7 +172,15 @@ public class ManagerReportDetailsPageTests : IClassFixture<TestAppFactory>
         var cards = Regex.Match(html, @"<ul\b[^>]*aria-labelledby=""report-range""[^>]*>(.*?)</ul>", RegexOptions.Singleline);
         Assert.True(cards.Success);
         Assert.Equal(9, Regex.Matches(cards.Value, @"class=""stat-value report-value""").Count);
-        Assert.DoesNotContain("<a ", cards.Value);
+        foreach (var reportType in new[]
+        {
+            ManagerReportTypes.Appointments, ManagerReportTypes.Attended, ManagerReportTypes.DidNotAttend,
+            ManagerReportTypes.Cancelled, ManagerReportTypes.NoShowRate, ManagerReportTypes.PendingRequests,
+            ManagerReportTypes.OldestWait, ManagerReportTypes.OpenFollowUps, ManagerReportTypes.OverdueFollowUps
+        })
+        {
+            Assert.Matches($"href=\"[^\"]*ReportDetails[^\"]*reportType={Regex.Escape(reportType)}", cards.Value);
+        }
         Assert.DoesNotContain("View the list", cards.Value);
         Assert.Matches($"href=\"[^\"]*facilityId={facilityId}[^\"]*\"", html);
         Assert.Contains("from=2026-12-01", html);
