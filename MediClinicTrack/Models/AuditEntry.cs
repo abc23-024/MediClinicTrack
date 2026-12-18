@@ -60,5 +60,6 @@ public enum AuditAction
     RescheduleViewed,  // Task A4: reception opens the reschedule page (shows the patient's appointment)
     PatientSearched,   // Reception searches for a patient (summary holds the count only)
     RequestCreatedForPatient, // Reception creates a request for a patient who phoned or walked in
-    BookForPatientViewed      // Reception opens the book-for-patient form (shows name and date of birth)
+    BookForPatientViewed,     // Reception opens the book-for-patient form (shows name and date of birth)
+    ManagerReportExported     // A manager downloads a report as CSV (totals only; summary holds ids and dates)
 }

@@ -74,6 +74,12 @@
                 }
             </div>
             <button type="submit" class="btn btn-primary">Show report</button>
+            @* The CSV uses the filters shown on the page now. Hidden while the dates are refused. *@
+            @if (r.Tiles is not null)
+            {
+                <a id="report-export" class="btn btn-secondary" asp-controller="Manager" asp-action="Export"
+                   asp-route-facilityId="@r.FacilityId" asp-route-from="@r.FromText" asp-route-to="@r.ToText"><partial name="_Icon" model="@("download")" /> Export CSV</a>
+            }
         </form>
 
         @if (r.Notice is not null)

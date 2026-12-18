@@ -99,6 +99,7 @@ builder.Services.AddScoped<MediClinicTrack.Services.ManagerReportPageService>();
 builder.Services.AddScoped<MediClinicTrack.Services.FollowUpReportService>();
 builder.Services.AddScoped<MediClinicTrack.Services.PractitionerPerformanceService>();
 builder.Services.AddScoped<MediClinicTrack.Services.AppointmentOutcomesReportService>();
+builder.Services.AddScoped<MediClinicTrack.Services.ReportCsvExportService>();
 builder.Services.AddScoped<MediClinicTrack.Services.PatientRegistrationService>();
 builder.Services.AddScoped<MediClinicTrack.Services.StaffAccountService>();
 builder.Services.AddScoped<MediClinicTrack.Services.AuditService>();
