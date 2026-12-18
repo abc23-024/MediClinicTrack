@@ -15,16 +15,16 @@ public static class ReportCatalogue
             "/Manager", false, true),
         new("appointment-outcomes", "Appointment outcomes",
             "Attended, did not attend, cancelled and awaiting outcome, with the no-show rate.",
-            "/Manager/Reports/AppointmentOutcomes", true, false),
+            "/Manager/Reports/AppointmentOutcomes", true, true),
         new("practitioner-performance", "Practitioner performance",
             "Patients assisted, completed consultations and no-shows for each practitioner.",
-            "/Manager/Reports/PractitionerPerformance", true, false),
+            "/Manager/Reports/PractitionerPerformance", true, true),
         new("facility-performance", "Facility performance",
             "How each facility is doing over the date range.",
             "/Manager/Reports/FacilityPerformance", false, false),
         new("follow-up-performance", "Follow-up performance",
             "Follow-ups requested, booked and overdue.",
-            "/Manager/Reports/FollowUps", false, false)
+            "/Manager/Reports/FollowUps", true, true)
     ];
 }
 
