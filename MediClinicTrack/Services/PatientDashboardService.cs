@@ -58,7 +58,7 @@ public class PatientDashboardService
             .Where(r => r.Patient.ApplicationUserId == userId)
             .OrderByDescending(r => r.CreatedAt)
             .Take(RecentRequestCount)
-            .Select(r => new { r.TrackingReference, FacilityName = r.Facility.Name, r.TargetDate, r.Status })
+            .Select(r => new { r.TrackingReference, FacilityName = r.Facility.Name, r.TargetDate, r.Status, r.DeclineReason })
             .ToListAsync();
 
         return new PatientDashboardViewModel
@@ -68,7 +68,9 @@ public class PatientDashboardService
             Upcoming = upcoming,
             Past = past,
             RecentRequests = requests
-                .Select(r => new RecentRequestRow(r.TrackingReference, r.FacilityName, r.TargetDate, StatusLabel(r.Status)))
+                .Select(r => new RecentRequestRow(r.TrackingReference, r.FacilityName, r.TargetDate, StatusLabel(r.Status),
+                    // Only shown for a declined request, as on "My requests".
+                    r.Status == AppointmentRequestStatuses.Declined ? r.DeclineReason : null))
                 .ToList()
         };
     }

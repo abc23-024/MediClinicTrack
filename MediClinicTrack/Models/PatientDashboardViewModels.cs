@@ -39,9 +39,12 @@ namespace MediClinicTrack.Models
         string StatusLabel);
 
     // StatusLabel is the patient-friendly wording ("Pending review" instead of "Pending").
+    // DeclineReason is one of DeclineReasons, set only when the request was Declined
+    // (same rule as "My requests").
     public record RecentRequestRow(
         string TrackingReference,
         string FacilityName,
         DateOnly TargetDate,
-        string StatusLabel);
+        string StatusLabel,
+        string? DeclineReason = null);
 }

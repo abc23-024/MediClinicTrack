@@ -278,17 +278,17 @@ public class ClinicianOutcomeTests : IClassFixture<TestAppFactory>
         var html = await client.GetStringAsync("/Patient");
 
         var past = Regex.Match(html, "<table[^>]*id=\"past-table\"[\\s\\S]*?</table>").Value;
-        Assert.Contains("<td>Attended</td>", past);
-        Assert.Contains("<td>Did not attend</td>", past);
-        Assert.Contains("<td>Cancelled</td>", past);
-        Assert.Contains("<td>Awaiting outcome</td>", past);
+        Assert.Contains("<span class=\"status status-ok\"><span>Attended</span></span>", past);
+        Assert.Contains("<span class=\"status status-bad\"><span>Did not attend</span></span>", past);
+        Assert.Contains("<span class=\"status status-off\"><span>Cancelled</span></span>", past);
+        Assert.Contains("<span class=\"status status-wait\"><span>Awaiting outcome</span></span>", past);
         Assert.DoesNotContain("Completed", past);
         Assert.DoesNotContain("Missed", past);
         Assert.DoesNotContain("Scheduled", past);
         // Newest first.
         Assert.True(past.IndexOf("Awaiting outcome") < past.IndexOf("Cancelled"));
         Assert.True(past.IndexOf("Cancelled") < past.IndexOf("Did not attend"));
-        Assert.True(past.IndexOf("Did not attend") < past.IndexOf("Attended</td>"));
+        Assert.True(past.IndexOf("Did not attend") < past.IndexOf("<span>Attended</span>"));
     }
 
     [Fact]

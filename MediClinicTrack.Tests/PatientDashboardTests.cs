@@ -255,6 +255,75 @@ public class PatientDashboardTests : IClassFixture<TestAppFactory>
         Assert.DoesNotContain(">Pending<", recent);
     }
 
+    // Both lists use the shared _StatusPill (soft tint + dot + word), not a row-class trick.
+    [Fact]
+    public async Task RecentRequests_AndPastAppointments_UseTheSharedStatusPill()
+    {
+        var facilityId = AddFacility();
+        var (client, _, patientId) = await SignedInPatientAsync();
+        var practitioner = AddPractitioner(facilityId);
+        AddAppointment(patientId, practitioner.Id, ClinicNow.AddDays(-2), AppointmentStatuses.Completed);
+        AddAppointment(patientId, practitioner.Id, ClinicNow.AddDays(-1), AppointmentStatuses.Missed);
+        AddRequest(patientId, facilityId, DateTime.UtcNow);
+        AddRequest(patientId, facilityId, DateTime.UtcNow.AddMinutes(-5), AppointmentRequestStatuses.Declined, DeclineReasons.WrongFacility);
+
+        var html = await client.GetStringAsync(Page);
+        var requests = TableById(html, "requests-table");
+        var past = TableById(html, "past-table");
+
+        Assert.Matches(PillCell("status-wait", "Pending review"), requests);
+        Assert.Contains("<span class=\"status status-bad\"><span>Declined</span></span>", requests);
+        Assert.Matches(PillCell("status-ok", "Attended"), past);
+        Assert.Contains("<span class=\"status status-bad\"><span>Did not attend</span></span>", past);
+        Assert.DoesNotContain("lr-status-", html);   // the old row-class pill is gone
+    }
+
+    // The card/list tables keep their header row and carry ARIA roles, so screen readers still
+    // get a table even though the CSS draws them as blocks.
+    [Fact]
+    public async Task CardAndListTables_KeepHeaders_AndTableRoles()
+    {
+        var facilityId = AddFacility();
+        var (client, _, patientId) = await SignedInPatientAsync();
+        var practitioner = AddPractitioner(facilityId);
+        AddAppointment(patientId, practitioner.Id, ClinicNow.AddDays(2));
+        AddAppointment(patientId, practitioner.Id, ClinicNow.AddDays(-2), AppointmentStatuses.Completed);
+        AddRequest(patientId, facilityId, DateTime.UtcNow);
+
+        var html = await client.GetStringAsync(Page);
+
+        foreach (var id in new[] { "upcoming-table", "requests-table", "past-table" })
+        {
+            var table = TableById(html, id);
+            Assert.Contains("role=\"table\"", table);
+            Assert.Contains("<thead role=\"rowgroup\">", table);
+            Assert.Contains("<tbody role=\"rowgroup\">", table);
+            Assert.Contains("<th scope=\"col\" role=\"columnheader\">", table);
+            Assert.Contains("<tr role=\"row\">", table);
+            Assert.Contains("role=\"cell\"", table);
+        }
+    }
+
+    // Task A1 on the dashboard: a declined request shows its reason, like "My requests",
+    // and only to the patient who made it.
+    [Fact]
+    public async Task RecentRequests_DeclinedRequest_ShowsReason_OnlyToItsOwner()
+    {
+        var facilityId = AddFacility();
+        var (owner, _, ownerId) = await SignedInPatientAsync();
+        var (other, _, _) = await SignedInPatientAsync();
+        var declined = AddRequest(ownerId, facilityId, DateTime.UtcNow,
+            AppointmentRequestStatuses.Declined, DeclineReasons.NeedsUrgentCare);
+
+        var ownerRecent = RequestsSection(await owner.GetStringAsync(Page));
+        var otherHtml = await other.GetStringAsync(Page);
+
+        var row = Assert.Single(ownerRecent.Split("</tr>"), r => r.Contains(declined));
+        Assert.Contains("<span class=\"row-muted decline-reason\">Reason: Needs urgent care elsewhere</span>", row);
+        Assert.DoesNotContain(declined, otherHtml);
+        Assert.DoesNotContain("Needs urgent care elsewhere", otherHtml);
+    }
+
     // ---- Empty states ----
 
     [Fact]
@@ -362,6 +431,18 @@ public class PatientDashboardTests : IClassFixture<TestAppFactory>
         return html[start..];
     }
 
+    // A status cell holding exactly one _StatusPill (the partial adds whitespace around it).
+    private static string PillCell(string tone, string word) =>
+        $"<td class=\"lr-side\" role=\"cell\">\\s*<span class=\"status {tone}\"><span>{word}</span></span>\\s*</td>";
+
+    // The whole <table> with this id.
+    private static string TableById(string html, string id)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(html, $"<table[^>]*id=\"{id}\"[\\s\\S]*?</table>");
+        Assert.True(match.Success, $"Table {id} not found.");
+        return match.Value;
+    }
+
     // Only what the view put inside <main>, so layout markup doesn't count.
     private static string RenderBodyOf(string html)
     {
@@ -442,13 +523,14 @@ public class PatientDashboardTests : IClassFixture<TestAppFactory>
 
     // Returns the tracking reference. Status is Pending unless given.
     private string AddRequest(int patientId, int facilityId, DateTime createdAtUtc,
-        string status = AppointmentRequestStatuses.Pending) => WithDb(db =>
+        string status = AppointmentRequestStatuses.Pending, string? declineReason = null) => WithDb(db =>
     {
         var reference = "MCT-20261201-" + Suffix()[..6];
         db.AppointmentRequests.Add(new AppointmentRequest
         {
             TrackingReference = reference,
             Status = status,
+            DeclineReason = declineReason,
             FacilityId = facilityId,
             TargetDate = DateOnly.FromDateTime(ClinicNow).AddDays(5),
             Reason = "Synthetic reason",

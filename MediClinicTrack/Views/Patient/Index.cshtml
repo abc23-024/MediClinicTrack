@@ -2,15 +2,6 @@
 @using MediClinicTrack.Services
 @{
     ViewData["Title"] = "My dashboard";
-
-    // Pill colour for a status word (the word itself is always shown).
-    static string Tone(string label) => label switch
-    {
-        "Confirmed" or "Attended" => "status-ok",
-        "Pending review" or "Awaiting outcome" => "status-wait",
-        "Declined" or "Did not attend" => "status-bad",
-        _ => "status-off"
-    };
 }
 
 <div class="dash-header">
@@ -52,33 +43,35 @@
         }
         else
         {
-            @* A real table (screen readers get rows and columns), drawn as one card per appointment. *@
-            <table class="table appt-cards" id="upcoming-table">
+            @* A real table drawn as one card per appointment. The CSS turns the table into blocks,
+               which can make some browsers drop table semantics, so the ARIA roles put them back.
+               The header row is hidden visually only, so screen readers still read the column names. *@
+            <table class="table appt-cards" id="upcoming-table" role="table">
                 <caption class="visually-hidden">Your upcoming appointments, soonest first</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">Date</th>
-                        <th scope="col">Time</th>
-                        <th scope="col">Practitioner</th>
-                        <th scope="col">Facility</th>
-                        <th scope="col">Type</th>
+                <thead role="rowgroup">
+                    <tr role="row">
+                        <th scope="col" role="columnheader">Date</th>
+                        <th scope="col" role="columnheader">Time</th>
+                        <th scope="col" role="columnheader">Practitioner</th>
+                        <th scope="col" role="columnheader">Facility</th>
+                        <th scope="col" role="columnheader">Type</th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                     @foreach (var a in Model.Upcoming)
                     {
-                        <tr>
-                            <td class="appt-date">
+                        <tr role="row">
+                            <td class="appt-date" role="cell">
                                 <time class="date-block" datetime="@a.StartTime.ToString("yyyy-MM-dd")">
                                     <span class="dow">@a.StartTime.ToString("ddd")</span>
                                     <span class="day">@a.StartTime.ToString("%d")</span>
                                     <span class="mon">@a.StartTime.ToString("MMM yyyy")</span>
                                 </time>
                             </td>
-                            <td class="appt-time">@a.StartTime.ToString("HH:mm") to @a.EndTime.ToString("HH:mm")</td>
-                            <td class="appt-who">@a.PractitionerName</td>
-                            <td class="appt-where">@a.FacilityName</td>
-                            <td class="appt-type"><span class="status @(a.TypeLabel == "Appointment" ? "status-info" : "status-ok")"><span>@a.TypeLabel</span></span></td>
+                            <td class="appt-time" role="cell">@a.StartTime.ToString("HH:mm") to @a.EndTime.ToString("HH:mm")</td>
+                            <td class="appt-who" role="cell">@a.PractitionerName</td>
+                            <td class="appt-where" role="cell">@a.FacilityName</td>
+                            <td class="appt-type" role="cell"><span class="status @(a.TypeLabel == "Appointment" ? "status-info" : "status-ok")"><span>@a.TypeLabel</span></span></td>
                         </tr>
                     }
                 </tbody>
@@ -96,23 +89,28 @@
             }
             else
             {
-                <table class="table list-rows" id="requests-table">
+                @* Drawn as list rows; ARIA roles keep it a table for screen readers (see site.css). *@
+                <table class="table list-rows" id="requests-table" role="table">
                     <caption class="visually-hidden">Your newest appointment requests, newest first</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">Request (facility, reference, date wanted)</th>
-                            <th scope="col">Status</th>
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th scope="col" role="columnheader">Request (facility, reference, date wanted)</th>
+                            <th scope="col" role="columnheader">Status</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                         @foreach (var r in Model.RecentRequests)
                         {
-                            <tr>
-                                <td class="lr-main">
+                            <tr role="row">
+                                <td class="lr-main" role="cell">
                                     <span class="lr-title">@r.FacilityName</span>
                                     <span class="row-muted"><span class="ref-id">@r.TrackingReference</span> · for @r.TargetDate.ToString("dd MMM yyyy")</span>
+                                    @if (r.DeclineReason is not null)
+                                    {
+                                        <span class="row-muted decline-reason">Reason: @r.DeclineReason</span>
+                                    }
                                 </td>
-                                <td class="lr-side"><span class="status @Tone(r.StatusLabel)"><span>@r.StatusLabel</span></span></td>
+                                <td class="lr-side" role="cell"><partial name="_StatusPill" model="@r.StatusLabel" /></td>
                             </tr>
                         }
                     </tbody>
@@ -136,24 +134,23 @@
             }
             else
             {
-                <table class="table list-rows" id="past-table">
+                <table class="table list-rows" id="past-table" role="table">
                     <caption class="visually-hidden">Your past appointments, newest first</caption>
-                    <thead>
-                        <tr>
-                            <th scope="col">Appointment (date, time, practitioner, facility)</th>
-                            <th scope="col">Status</th>
+                    <thead role="rowgroup">
+                        <tr role="row">
+                            <th scope="col" role="columnheader">Appointment (date, time, practitioner, facility)</th>
+                            <th scope="col" role="columnheader">Status</th>
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody role="rowgroup">
                         @foreach (var a in Model.Past)
                         {
-                            @* The status cell itself is drawn as the pill (class on the row picks the colour). *@
-                            <tr class="lr-@Tone(a.StatusLabel)">
-                                <td class="lr-main">
+                            <tr role="row">
+                                <td class="lr-main" role="cell">
                                     <span class="lr-title"><time datetime="@a.StartTime.ToString("yyyy-MM-dd")">@a.StartTime.ToString("ddd d MMM yyyy")</time></span>
                                     <span class="row-muted">@a.StartTime.ToString("HH:mm") · @a.PractitionerName · @a.FacilityName</span>
                                 </td>
-                                <td>@a.StatusLabel</td>
+                                <td class="lr-side" role="cell"><partial name="_StatusPill" model="@a.StatusLabel" /></td>
                             </tr>
                         }
                     </tbody>

@@ -38,11 +38,14 @@
         <div class="col-12">
             <label asp-for="Reason" class="form-label"></label>
             <textarea asp-for="Reason" class="form-control" rows="6" maxlength="500" data-char-count="500"
-                      aria-describedby="Reason-help Reason-error"></textarea>
+                      aria-describedby="Reason-help Reason-privacy Reason-error"></textarea>
             <div class="d-flex justify-content-between gap-3">
                 <div id="Reason-help" class="form-text">Up to 500 characters.</div>
                 <span class="char-count" data-char-count-for="Reason" aria-hidden="true"></span>
             </div>
+            @* True as of this change: only TriageController (Receptionist) and the clinician's own
+               day list (ClinicianDayService) read Reason, and it is encrypted at rest (ApplicationDbContext). *@
+            <div id="Reason-privacy" class="form-text mt-0">Only reception and the clinician who sees you can read this. It is stored encrypted.</div>
             <span asp-validation-for="Reason" id="Reason-error" class="text-danger small"></span>
         </div>
 

@@ -1,3 +1,27 @@
+/* Lexend, self-hosted (no request to Google Fonts). Latin subset, weights 400/500/600.
+   Licence: SIL Open Font License 1.1, see wwwroot/fonts/OFL.txt. */
+@font-face {
+  font-family: "Lexend";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/lexend-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lexend";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/lexend-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Lexend";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/lexend-600.woff2") format("woff2");
+}
+
 /* =====================================================================
    MediClinicTrack design system (UI revamp)
    1. Tokens (light, then dark)      6. Status pills
@@ -1342,10 +1366,23 @@ textarea.form-control { min-height: 8rem; line-height: 1.5; }
   color: var(--primary-text);
 }
 
-/* Patient dashboard: appointment cards (a real table underneath, drawn as cards) */
+/* Patient dashboard: appointment cards. A real table underneath, drawn as cards.
+   display:block/grid can make some browsers drop table semantics, so the markup also
+   carries role="table"/"row"/"cell" etc. The header row is hidden visually only (same
+   technique as .visually-hidden), so screen readers still announce the column names. */
 .appt-cards { display: block; }
-.appt-cards > caption { display: none; }
-.appt-cards thead { display: none; }
+.appt-cards thead,
+.list-rows thead {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
 
 .appt-cards tbody {
   display: grid;
@@ -1414,10 +1451,10 @@ textarea.form-control { min-height: 8rem; line-height: 1.5; }
   .appt-cards .appt-type { margin-top: 6px; }
 }
 
-/* Clean list rows drawn from a table (patient: recent requests, past appointments) */
+/* Clean list rows drawn from a table (patient: recent requests, past appointments).
+   Same accessibility approach as .appt-cards: ARIA roles in the markup, header row
+   visually hidden (rule above), caption hidden by its .visually-hidden class. */
 .list-rows { display: block; }
-.list-rows > caption { display: none; }
-.list-rows thead { display: none; }
 .list-rows tbody { display: block; }
 
 .list-rows tbody tr {
@@ -2082,32 +2119,6 @@ html[data-bs-theme="dark"] .auth-mobile-logo img {
 
 /* ===== Phase 3: key screens ===== */
 .section-gap-sm { margin-top: var(--sp-3); }
-
-/* A status cell drawn as the pill itself (class on the row picks the colour) */
-.list-rows tr[class^="lr-status-"] > td:last-child {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-  padding: 2px 10px 2px 8px !important;
-  border-radius: 999px;
-  font-size: var(--fs-small);
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.list-rows tr[class^="lr-status-"] > td:last-child::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.lr-status-ok > td:last-child { background: var(--ok-bg); color: var(--ok-fg); }
-.lr-status-wait > td:last-child { background: var(--wait-bg); color: var(--wait-fg); }
-.lr-status-bad > td:last-child { background: var(--bad-bg); color: var(--bad-fg); }
-.lr-status-off > td:last-child { background: var(--off-bg); color: var(--off-fg); }
 
 /* In a normal table the cell stays a cell: coloured word + dot */
 .table tr[class^="st-"] > td:last-child { font-weight: 500; white-space: nowrap; }
