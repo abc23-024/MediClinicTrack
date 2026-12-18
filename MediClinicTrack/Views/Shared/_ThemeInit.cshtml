@@ -4,6 +4,7 @@
    data-bs-theme="dark" switches Bootstrap's dark colours; site.css adds ours.
    The removeItem line clears the setting of the old High contrast switch (now removed). *@
 <script>
+    document.documentElement.classList.add("js");
     (function () {
         var root = document.documentElement;
         localStorage.removeItem("mct-high-contrast");

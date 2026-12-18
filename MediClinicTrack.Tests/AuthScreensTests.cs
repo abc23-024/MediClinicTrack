@@ -38,7 +38,10 @@ public class AuthScreensTests : IClassFixture<TestAppFactory>
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var html = await response.Content.ReadAsStringAsync();
-        Assert.Contains("class=\"auth-body\"", html);
+        var split = page is "/Identity/Account/Login" or "/Identity/Account/ForgotPassword" or "/Identity/Account/ResetPassword?code=abc";
+        var bodyClass = split ? "auth-body auth-split" : "auth-body";
+        Assert.Contains($"<body class=\"{bodyClass}\">", html);
+        Assert.Equal(split, html.Contains("/img/login.jpg"));
         Assert.Contains("alt=\"MediClinicTrack\"", html);
         Assert.DoesNotContain("Main navigation", html);
     }
@@ -90,13 +93,12 @@ public class AuthScreensTests : IClassFixture<TestAppFactory>
     // ---------- Forgot / reset password ----------
 
     [Fact]
-    public async Task ForgotPassword_PhoneOptionIsShownButDisabled()
+    public async Task ForgotPassword_OnlyEmailIsOffered()
     {
         var html = await TestUsers.CreateClient(_factory).GetStringAsync("/Identity/Account/ForgotPassword");
 
-        Assert.Contains("id=\"method-email\" value=\"email\" checked", html);
-        Assert.Contains("id=\"method-phone\" value=\"phone\" disabled", html);
-        Assert.Contains("Coming soon", html);
+        Assert.DoesNotContain("method-phone", html);
+        Assert.DoesNotContain("Coming soon", html);
         Assert.Contains("<label class=\"form-label\" for=\"Input_Email\">Email address</label>", html);
     }
 

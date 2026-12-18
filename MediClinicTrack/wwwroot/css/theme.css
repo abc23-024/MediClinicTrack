@@ -1,0 +1,227 @@
+/* ===== Pastel theme layer (loaded after site.css, which it overrides) =====
+   Delete the <link> to this file and the <script> for ui.js to get the old look back. */
+:root {
+  --primary: #4063C4;          /* soft blue, 5.6:1 with white text */
+  --primary-hover: #3554AD;
+  --primary-active: #2C4793;
+  --secondary: #1F2A44;
+  --neutral: #55627A;
+  --bg: #EDF3FC;               /* pale blue page, so white cards stand out */
+  --surface: #FFFFFF;
+  --surface-tint: #E3ECFF;
+  --surface-soft: #F6F9FF;
+  --line: #DCE6F5;
+  --border: #7784A0;           /* form field edges, 3:1+ */
+  --focus: #3554AD;
+  --radius-card: 1.25rem;
+  --radius-field: .75rem;
+  --shadow-card: 0 1px 2px rgba(31,42,68,.04), 0 6px 20px rgba(64,99,196,.06);
+  --fast: .2s ease-out;
+  --bs-primary: #4063C4;
+  --bs-primary-rgb: 64,99,196;
+  --bs-body-bg: #EDF3FC;
+  --bs-body-color: #55627A;
+  --bs-heading-color: #1F2A44;
+  --bs-link-color: #4063C4;
+  --bs-link-color-rgb: 64,99,196;
+  --bs-link-hover-color: #2C4793;
+  --bs-body-font-family: var(--font);
+}
+html[data-bs-theme="dark"] { --surface-soft: #0F1930; --shadow-card: 0 6px 20px rgba(0,0,0,.3); }
+
+/* ----- Typography ----- */
+html { font-size: 17px; }
+body { line-height: 1.55; }
+h1, h2, h3, h4, h5, h6 { font-family: var(--font); font-weight: 600; letter-spacing: -.01em; }
+.dash-header h1, .dash-panel h2 { font-weight: 600; }
+.eyebrow, .stat-label, .app-nav-label { text-transform: none; letter-spacing: .01em; font-weight: 600; }
+.eyebrow { color: var(--primary-active); font-size: .8rem; }
+.stat-value { font-family: var(--font); font-weight: 600; }
+.row-title, .user-chip-name { font-weight: 600; }
+
+/* ----- Page and negative space ----- */
+body, .app-body, .auth-body { background: var(--bg); }
+.app-content { width: 100%; max-width: 78rem; margin: 0 auto; padding: 2rem 2.25rem 3rem; }
+.dash-header { padding: 1.75rem 2rem; margin-bottom: 2rem; }
+.dash-panel { padding: 1.75rem; }
+.panel-head { margin-bottom: 1.25rem; }
+.row-list { gap: .75rem; }
+
+/* ----- Cards ----- */
+.dash-header, .dash-panel, .stat-tile, .auth-card, .card, .schedule-card, .schedule-empty {
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.schedule-card { padding: .75rem 1rem 1rem; }
+.stat-tile { padding: 1.4rem 1.5rem; }
+.stat-tile-link { border-radius: var(--radius-card); }
+.row-item { background: var(--surface-soft); border-color: transparent; border-radius: 1rem; padding: 1rem 1.15rem; transition: background-color var(--fast), border-color var(--fast); }
+.row-item:hover { border-color: var(--line); background: var(--surface-tint); }
+.info-box, .not-built, .identity-card, .auth-alert, .alert { border-radius: 1rem; }
+.alert { border: 0; }
+.not-built { border: 1px dashed var(--line); }
+.schedule-scroll, .table-responsive, .triage-scroll { border-radius: 1rem; }
+.schedule-scroll { border-color: var(--line); }
+
+/* ----- Tables ----- */
+.table { --bs-table-bg: transparent; --bs-table-border-color: var(--line); margin-bottom: 0; }
+.table > :not(caption) > * > * { padding: .85rem .9rem; vertical-align: middle; }
+.table thead th { font-size: .85rem; font-weight: 600; color: var(--neutral); border-bottom-width: 1px; }
+.table tbody tr > * { transition: background-color var(--fast); }
+.table:not(.schedule-table) tbody tr:hover > * { background-color: var(--surface-soft); }
+
+/* ----- Fields ----- */
+.form-control, .form-select { border-radius: var(--radius-field); background-color: var(--surface); transition: border-color var(--fast), box-shadow var(--fast); }
+.form-control:hover:not(:disabled), .form-select:hover:not(:disabled) { border-color: var(--primary); }
+.input-icon > .form-control { border-radius: var(--radius-field); }
+.form-label { font-size: .9rem; }
+.form-check-input { cursor: pointer; transition: background-color var(--fast), border-color var(--fast); }
+
+/* ----- Buttons ----- */
+.btn {
+  --bs-btn-padding-x: 1.15rem; --bs-btn-padding-y: .6rem;
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  position: relative; min-width: 2.75rem; min-height: 2.75rem;
+  transition: background-color var(--fast), border-color var(--fast), color var(--fast), transform var(--fast), box-shadow var(--fast);
+}
+.btn-sm { --bs-btn-padding-x: .75rem; --bs-btn-padding-y: .4rem; min-width: 2.5rem; min-height: 2.5rem; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(64,99,196,.16); }
+.btn:active:not(:disabled) { box-shadow: none; }
+.btn-secondary { --bs-btn-bg: var(--surface-tint); --bs-btn-border-color: var(--surface-tint); --bs-btn-hover-bg: #D2DFFD; --bs-btn-hover-border-color: #D2DFFD; }
+.btn-outline-primary, .btn-outline-secondary, .btn-outline-danger { --bs-btn-bg: var(--surface); }
+.btn-outline-primary { --bs-btn-color: var(--primary); --bs-btn-border-color: var(--line); --bs-btn-hover-bg: var(--surface-tint); --bs-btn-hover-color: var(--primary-active); --bs-btn-hover-border-color: var(--primary); --bs-btn-active-bg: var(--surface-tint); --bs-btn-active-color: var(--primary-active); }
+.btn-outline-secondary { --bs-btn-color: var(--neutral); --bs-btn-border-color: var(--line); --bs-btn-hover-bg: var(--surface-tint); --bs-btn-hover-color: var(--secondary); --bs-btn-hover-border-color: var(--border); --bs-btn-active-bg: var(--surface-tint); --bs-btn-active-color: var(--secondary); }
+.btn-outline-danger { --bs-btn-border-color: #F3CACA; --bs-btn-hover-bg: #FDE8E8; --bs-btn-hover-color: #991B1B; --bs-btn-hover-border-color: #B91C1C; --bs-btn-active-bg: #FBD5D5; --bs-btn-active-color: #991B1B; }
+.btn-auth { box-shadow: none; }
+.btn .icon { flex: none; width: 1.1rem; height: 1.1rem; }
+
+/* ----- Navigation ----- */
+.app-sidebar, .app-topbar { border-color: var(--line); }
+.app-sidebar-top { border-color: transparent; }
+.app-topbar { background: color-mix(in srgb, var(--surface) 90%, transparent); }
+.app-nav-link { position: relative; border-radius: .9rem; font-weight: 600; transition: background-color var(--fast), color var(--fast), transform var(--fast); }
+.app-nav-link.active, .app-nav-link.active:hover { background: var(--surface-tint); color: var(--primary-active); }
+.app-nav-link.active .icon, html[data-bs-theme="dark"] .app-nav-link.active .icon { color: var(--primary-active); }
+.app-help { background: var(--surface-soft); border-color: transparent; border-radius: 1rem; }
+.user-chip { background: transparent; }
+.app-icon-btn { border-radius: 999px; }
+.brand-mark { display: none; }
+.account-tab, .password-toggle, .back-button, .schedule-summary, .auth-links a, a.stat-tile { transition: background-color var(--fast), color var(--fast), border-color var(--fast), transform var(--fast), box-shadow var(--fast); }
+.account-tab { border-color: var(--line); }
+.account-tab:active, .password-toggle:active, .schedule-summary:active, .segmented label:active { opacity: .7; }
+.account-tab.active, .account-tab.active:hover { background: var(--surface-tint); border-color: var(--primary); color: var(--primary-active); }
+.segmented label { transition: background-color var(--fast), color var(--fast); }
+.stat-link:hover, .stat-link:focus-visible { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(64,99,196,.14); }
+
+/* Desktop with a mouse: the sidebar becomes a calm icon rail. Names show on hover/focus.
+   Touch screens and the slide-out menu keep the names, because they cannot hover. */
+@media (min-width: 992px) and (hover: hover) {
+  .app-sidebar { width: 5.25rem; }
+  .app-sidebar-top { justify-content: center; padding: 1.1rem .5rem; }
+  .app-brand img { display: none; }
+  .brand-mark { display: flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border-radius: .9rem; background: var(--surface-tint); color: var(--primary-active); font: 700 1.5rem/1 var(--font); }
+  .app-nav { padding: .75rem .9rem; }
+  .app-nav-link { justify-content: center; height: 3.25rem; padding: 0; margin-bottom: .5rem; }
+  .app-nav-link .icon { width: 1.35rem; height: 1.35rem; }
+  .app-nav-label, .app-nav-link > span:not(.badge), .app-help > div { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .app-nav-link .badge { position: absolute; top: .15rem; right: .1rem; margin: 0 !important; }
+  .app-help { justify-content: center; margin: .9rem; padding: .8rem 0; }
+}
+
+/* ----- Icon buttons made by ui.js ----- */
+@media (hover: hover) {
+  .btn.icon-only { padding-inline: .65rem; }
+  .btn.icon-only .btn-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.tip {
+  position: fixed; z-index: 3000; pointer-events: none; max-width: 16rem;
+  padding: .35rem .7rem; border-radius: .6rem; background: #1F2A44; color: #fff;
+  font-size: .8rem; line-height: 1.35; box-shadow: 0 6px 18px rgba(31,42,68,.22);
+  animation: rise var(--fast);
+}
+.tip[hidden] { display: none; }
+
+/* ----- New states: short, transform/opacity only ----- */
+@keyframes rise { from { opacity: 0; transform: translateY(5px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+.app-content > *, .auth-card { animation: rise .2s ease-out backwards; }
+.alert, .auth-alert, .field-validation-error, .validation-summary-errors, #copy-status:not(:empty), .schedule-error:not(:empty) { animation: rise .2s ease-out; }
+details[open] > :not(summary) { animation: fade .2s ease-out; }
+
+/* ----- Loading ----- */
+.btn.is-loading { pointer-events: none; color: transparent !important; }
+.btn.is-loading > * { visibility: hidden; }
+.btn.is-loading::after {
+  content: ""; position: absolute; left: calc(50% - .55rem); top: calc(50% - .55rem);
+  width: 1.1rem; height: 1.1rem; border-radius: 50%;
+  border: 2px solid var(--primary); border-right-color: transparent; animation: spin .7s linear infinite;
+}
+.btn-primary.is-loading::after, .btn-danger.is-loading::after, .btn-success.is-loading::after { border-color: #fff; border-right-color: transparent; }
+.page-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 3000; overflow: hidden; pointer-events: none; }
+.page-progress[hidden] { display: none; }
+.page-progress::before { content: ""; display: block; width: 30%; height: 100%; border-radius: 3px; background: var(--primary); animation: slide 1s ease-in-out infinite; }
+#schedule-board { transition: opacity var(--fast); }
+#schedule-board[data-loading] { opacity: .75; }
+
+@media (max-width: 575.98px) {
+  .app-content { padding: 1.25rem .9rem 2rem; }
+  .dash-header, .dash-panel { padding: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .btn:hover:not(:disabled), .stat-link:hover { transform: none; }
+  /* loading still has to move: slow it instead */
+  .btn.is-loading::after { animation-duration: 1.6s !important; }
+  .page-progress::before { animation-duration: 2.5s !important; }
+}
+.app-brand { text-decoration: none; }
+@media (min-width: 992px) { .app-sidebar { background-color: var(--surface) !important; } }
+
+/* ----- Every transition is 0.2s (loading loops repeat, so they are slower) ----- */
+.offcanvas, .offcanvas-lg, .collapsing, .fade, .modal.fade .modal-dialog { transition-duration: .2s !important; }
+
+/* ----- Press: everything clickable shrinks a little. "scale" adds to other transforms. ----- */
+button, .btn, a.stat-tile, .stat-tile-link, .app-nav-link, .account-tab, .view-toggle a, summary, .segmented label, .back-button, input[type="submit"] { transition-property: background-color, border-color, color, box-shadow, transform, scale, opacity; transition-duration: .2s; }
+button:active:not(:disabled), .btn:active:not(:disabled), a.stat-tile:active, .stat-tile-link:active, .app-nav-link:active, .account-tab:active, .view-toggle a:active, summary:active, .segmented label:active, .back-button:active, input[type="submit"]:active { scale: .95; }
+
+/* ----- View toggle ----- */
+.view-toggle { display: inline-flex; flex-wrap: wrap; gap: .3rem; padding: .3rem; margin-bottom: 1.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1.6rem; box-shadow: var(--shadow-card); }
+.view-toggle a { display: inline-flex; align-items: center; gap: .45rem; min-height: 2.6rem; padding: .35rem 1.1rem; border-radius: 2rem; color: var(--neutral); font-weight: 600; text-decoration: none; }
+.view-toggle a:hover { background: var(--surface-soft); color: var(--secondary); }
+.view-toggle a.active { background: var(--surface-tint); color: var(--primary-active); }
+.account-tabs { display: inline-flex; padding: .3rem; gap: .3rem; background: var(--surface); border: 1px solid var(--line); border-radius: 1.6rem; }
+.account-tabs .account-tab { border-color: transparent; }
+
+/* ----- Line chart ----- */
+.line-chart { display: block; width: 100%; overflow: visible; }
+.line-chart .grid { stroke: var(--line); }
+.line-chart .area { fill: var(--primary); opacity: .08; animation: chart-fade .2s ease-out; }
+.line-chart .line { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; animation: draw .2s ease-out; }
+.line-chart circle { fill: var(--surface); stroke: var(--primary); stroke-width: 2.5; }
+.line-chart text { fill: var(--neutral); font-size: 12px; }
+.line-chart text.value { fill: var(--secondary); font-weight: 600; }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes chart-fade { from { opacity: 0; } }
+
+/* ----- Skeleton while the next page loads ----- */
+.is-skeleton > :not(.skeleton) { display: none !important; }
+.skeleton { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; animation: chart-fade .2s ease-out; }
+.skeleton span { height: 8rem; border-radius: var(--radius-card); background: var(--surface-tint); animation: pulse 1s ease-in-out infinite alternate; }
+.skeleton span:first-child, .skeleton span:last-child { grid-column: 1 / -1; }
+.skeleton span:last-child { height: 16rem; }
+.auth-card .skeleton span { height: 3rem; grid-column: 1 / -1; }
+@keyframes pulse { to { opacity: .45; } }
+
+/* ----- Split sign-in page ----- */
+.auth-visual { display: none; }
+@media (min-width: 992px) {
+  .auth-split { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; }
+  .auth-visual { display: block; position: sticky; top: 0; height: 100vh; }
+  .auth-visual img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+  .auth-split .auth-main { width: 100%; align-self: center; }
+}
+.view-toggle .icon, .back-button .icon { width: 1.15rem; height: 1.15rem; flex: none; }

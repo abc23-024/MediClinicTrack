@@ -1,5 +1,6 @@
 /* ===== MediClinicTrack design tokens ===== */
 :root {
+  --font: Helvetica, "Helvetica Neue", Arial, sans-serif;
   --primary: #2563EB;
   --primary-hover: #1D4ED8;
   --primary-active: #1E40AF;
@@ -24,7 +25,7 @@
   --bs-heading-color: #0F172A;
   --bs-link-color: #2563EB;
   --bs-link-hover-color: #1D4ED8;
-  --bs-body-font-family: "Lexend", system-ui, sans-serif;
+  --bs-body-font-family: var(--font);
 }
 
 /* ===== Base ===== */
@@ -40,7 +41,7 @@ body {
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  font-family: var(--font);
 }
 
 /* ===== Focus: one visible ring for everything ===== */
@@ -127,7 +128,7 @@ a:focus-visible,
 }
 
 .site-nav .navbar-brand {
-  font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  font-family: var(--font);
   font-weight: 700;
   color: var(--secondary);
 }
@@ -766,7 +767,7 @@ a:focus-visible,
 .stat-value {
   margin: 0;
   color: var(--secondary);
-  font-family: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  font-family: var(--font);
   font-size: 2.25rem;
   font-weight: 700;
   line-height: 1.1;
@@ -797,11 +798,11 @@ a:focus-visible,
 .stat-link {
   color: inherit;
   text-decoration: none;
-  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .stat-link .stat-icon {
-  transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease;
 }
 
 .stat-link:hover,
@@ -841,11 +842,11 @@ a:focus-visible,
   border: 1px solid var(--border);
   color: var(--secondary);
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
-  transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .back-button .icon {
-  transition: transform 0.18s ease;
+  transition: transform 0.2s ease;
 }
 
 .back-button:hover,

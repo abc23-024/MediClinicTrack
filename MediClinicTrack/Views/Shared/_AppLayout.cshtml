@@ -21,12 +21,10 @@
 
     <partial name="_ThemeInit" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Lexend:wght@400;600&display=swap" rel="stylesheet" />
 
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
 </head>
 <body class="app-body">
     <a class="skip-link visually-hidden-focusable" href="#main-content">Skip to main content</a>
@@ -35,8 +33,9 @@
         @* Sidebar: always visible on large screens, a slide-out menu on phones and tablets. *@
         <aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="app-sidebar" aria-labelledby="sidebar-label">
             <div class="app-sidebar-top">
-                <a asp-controller="Dashboard" asp-action="Index" class="app-brand">
+                <a asp-controller="Dashboard" asp-action="Index" class="app-brand" aria-label="MediClinicTrack home">
                     <img src="~/img/logo.svg" alt="MediClinicTrack home" width="190" height="35" />
+                    <span class="brand-mark" aria-hidden="true">+</span>
                 </a>
                 <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#app-sidebar" aria-label="Close menu"></button>
             </div>
@@ -46,10 +45,11 @@
                 <ul class="list-unstyled mb-0">
                     @foreach (var item in nav)
                     {
-                        var active = item.Controller == currentController && item.Action == currentAction;
+                        var active = (item.Controller == currentController && item.Action == currentAction)
+                            || (item.Controller == "ManagerReports" && Context.Request.Path.StartsWithSegments("/Manager/Reports"));
                         <li>
                             <a asp-controller="@item.Controller" asp-action="@item.Action"
-                               class="@(active ? "app-nav-link active" : "app-nav-link")" aria-current="@(active ? "page" : null)">
+                               class="@(active ? "app-nav-link active" : "app-nav-link")" aria-current="@(active ? "page" : null)" data-tip="@item.Label">
                                 <partial name="_Icon" model="@item.Icon" />
                                 <span>@item.Label</span>
                                 @if (item.Controller == "FollowUps" && openFollowUps is int count)
@@ -62,7 +62,7 @@
                 </ul>
             </nav>
 
-            <div class="app-help">
+            <div class="app-help" tabindex="0" data-tip="Need help? @(role == "Patient" ? "Contact your clinic's reception." : "Contact your system administrator.")">
                 <partial name="_Icon" model="@("help")" />
                 <div>
                     <p class="fw-semibold mb-0">Need help?</p>
@@ -107,6 +107,7 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/ui.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
